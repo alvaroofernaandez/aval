@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/alvaroofernaandez/aval/internal/agent/fmthook"
 	"github.com/alvaroofernaandez/aval/internal/agent/guard"
+	"github.com/alvaroofernaandez/aval/internal/agent/hookprofile"
 	"github.com/alvaroofernaandez/aval/internal/agent/lessons"
 	"github.com/alvaroofernaandez/aval/internal/agent/rateguard"
 	"github.com/alvaroofernaandez/aval/internal/agent/repoprofile"
@@ -27,6 +29,9 @@ func runHook(args []string, c cmdIO) error {
 	name := ""
 	if len(args) > 0 {
 		name = args[0]
+	}
+	if !hookAllowed(name, c) {
+		return nil
 	}
 	switch name {
 	case "repo-profile":
@@ -56,6 +61,21 @@ func runHook(args []string, c cmdIO) error {
 		return newUsage("usage: aval hook lessons|repo-profile|relay-precompact|relay-sessionstart|relay-prompt|relay-sessionend|design-gate|plan-gate|design-shot-stop|rate-guard|guard|rtk-rewrite|pre-push|fmt (reads hook JSON on stdin)")
 	}
 	return nil
+}
+
+// hookAllowed applies AVAL_HOOK_PROFILE: a hook the profile turns off exits 0
+// with one line on stderr, never silently. An unknown value warns once and
+// runs as strict.
+func hookAllowed(name string, c cmdIO) bool {
+	p, warn := hookprofile.Active(c.env)
+	if warn != "" {
+		fmt.Fprintln(c.stderr, "aval hook "+name+": "+warn)
+	}
+	if hookprofile.Enabled(name, p) {
+		return true
+	}
+	fmt.Fprintln(c.stderr, hookprofile.OffLine(name, p))
+	return false
 }
 
 // gateHook runs the design and plan gates: PreToolUse (and Stop for the shot
