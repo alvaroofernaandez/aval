@@ -222,7 +222,7 @@ func TestLessonsInjectionAgainstTheRealLessons(t *testing.T) {
 		return v.H.C
 	}
 	cases := []struct{ what, payload, want string }{
-		{"editing a .tsx file injects the screenshot lesson", `{"session_id":"u1","tool_name":"Edit","tool_input":{"file_path":"/p/web/src/Card.tsx"}}`, `screenshot|shot.mjs`},
+		{"editing a .tsx file injects the screenshot lesson", `{"session_id":"u1","tool_name":"Edit","tool_input":{"file_path":"/p/web/src/Card.tsx"}}`, `screenshot|aval shot`},
 		{"editing a .tsx file injects the native-elements lesson", `{"session_id":"u2","tool_name":"Write","tool_input":{"file_path":"/p/web/src/Card.tsx"}}`, `native`},
 		{"editing a Dockerfile injects the Kiri lesson", `{"session_id":"d1","tool_name":"Edit","tool_input":{"file_path":"/p/api/Dockerfile"}}`, `Kiri`},
 		{"running docker injects the Kiri lesson", `{"session_id":"d2","tool_name":"Bash","tool_input":{"command":"docker compose up -d"}}`, `Kiri`},

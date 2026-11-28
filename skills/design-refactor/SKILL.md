@@ -58,7 +58,7 @@ check it in the render; no gate covers it.
 ## Verification is not optional
 
 Run the gates against a states harness, then render it with
-`~/.claude/skills/design-pipeline/scripts/shot.mjs` and look at the screenshots.
+`aval shot` and look at the screenshots.
 That is the step that catches what no gate does: mismatched stroke weights, a
 control that reads too heavy, a transition artefact mid-animation.
 

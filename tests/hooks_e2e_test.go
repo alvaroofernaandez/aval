@@ -181,7 +181,7 @@ func TestHooksE2EScriptedSession(t *testing.T) {
 	eq(t, "a fresh design-ack allows it again", "", a.pre("Edit", btn, main))
 
 	// end of turn
-	stopBlock := `{"decision":"block","reason":"UI files were edited this session but .design/shots has no render newer than the last edit. Run ` + "`node ~/.claude/skills/design-pipeline/scripts/shot.mjs <url|file.html>`" + ` and quote its paths and numbers, or say \"not visually verified\" in your reply."}`
+	stopBlock := `{"decision":"block","reason":"UI files were edited this session but .design/shots has no render newer than the last edit. Run ` + "`aval shot <url|file.html>`" + ` and quote its paths and numbers, or say \"not visually verified\" in your reply."}`
 	jsonEq(t, "Stop after a UI edit with no shots blocks (exact JSON)", stopBlock, a.stop(main, false))
 	eq(t, "the second Stop is allowed (blocks once)", "", a.stop(main, false))
 	eq(t, "Stop with stop_hook_active never blocks", "", a.stop(main, true))

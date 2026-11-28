@@ -16,7 +16,7 @@ type StopOptions struct {
 
 // stopMessage is verbatim what the shell hook printed.
 const stopMessage = `{"decision":"block","reason":"UI files were edited this session but .design/shots has no render newer than the last edit. Run ` +
-	"`node ~/.claude/skills/design-pipeline/scripts/shot.mjs <url|file.html>`" +
+	"`aval shot <url|file.html>`" +
 	` and quote its paths and numbers, or say \"not visually verified\" in your reply."}` + "\n"
 
 // ShotStop is the Stop hook: a turn that edited a UI file must end with a render

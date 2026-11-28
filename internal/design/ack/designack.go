@@ -123,7 +123,7 @@ func Ack(w io.Writer, o Options) error {
   1. laws       - which Laws of UX govern this surface and the number each forces (laws-of-ux)
   2. direction  - %s; it outranks default taste
   3. gates      - after the code: `+"`aval design gate`"+` (contrast, hardcodes, overflow) and
-                  shot.mjs for 390/768/1440 renders; quote real output, unrun = "not run"
+                  aval shot for 390/768/1440 renders; quote real output, unrun = "not run"
 `, dnote)
 	return nil
 }
