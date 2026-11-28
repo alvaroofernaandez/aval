@@ -46,6 +46,7 @@ Layers, from the top: `cmd/aval` may import anything; `ui/cli` sits on `ui`, `ui
 | `internal/deck` | leaf | Renders a JSON slide spec into a PDF deck. |
 | `internal/agent/budget` | leaf | Measures always-on context and hook latency per agent. |
 | `internal/agent/skills` | leaf | Discovers skills by scope with their cost and recent use; creates, moves and switches them. |
+| `internal/agent/mcp` | leaf | Lists MCP servers by scope, probes their always-on cost, counts their use and switches them on or off. |
 | `internal/agent/fmthook` | leaf | Hook that formats the file an agent just edited with its project's formatter. |
 | `internal/agent/lessons` | leaf | Hook that injects a short lesson when a tool call matches it. |
 | `internal/agent/prepush` | leaf | The git pre-push gate against employer material and secrets. |

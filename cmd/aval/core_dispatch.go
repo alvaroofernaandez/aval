@@ -60,6 +60,8 @@ func runStandalone(name string, sub []string, repoFlag string, ui uiFlags, c cmd
 		return true, runUsage(sub, c)
 	case "skills":
 		return true, runSkills(sub, c)
+	case "mcp":
+		return true, runMCP(sub, c)
 	case "shot":
 		return true, runShot(sub, c)
 	}

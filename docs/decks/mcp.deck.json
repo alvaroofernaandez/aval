@@ -1,0 +1,24 @@
+{
+  "title": "aval mcp",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · aval mcp (#42)", "title": "What do my MCP servers cost?", "lede": "One list of every server, its weight in tokens and whether you use it."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "Idle servers are not free", "items": [
+      {"title": "Every chat", "text": "Tool schemas load before you type.", "tone": "warn"},
+      {"title": "No view", "text": "Nothing says what comes from where.", "tone": "warn"},
+      {"title": "Hand policy", "text": "Only a note documents the rules.", "tone": "warn"}
+    ]},
+    {"layout": "flow", "eyebrow": "The solution", "title": "List, weigh, switch off", "items": [
+      {"title": "List", "text": "User, local, project and connectors."},
+      {"title": "Weigh", "text": "Probe once, estimate bytes/4, cache."},
+      {"title": "Switch", "text": "Off the ones unused for 30 days.", "tone": "good"}
+    ]},
+    {"layout": "checklist", "eyebrow": "Guarantees", "title": "Safe by design", "items": [
+      {"title": "No secrets", "text": "Env and headers never printed."},
+      {"title": "Silent server", "text": "Marked no data, the list goes on."},
+      {"title": "Off is reversible", "text": "Backup, one key, idempotent."},
+      {"title": "Honest numbers", "text": "Stated as an estimate."}
+    ]},
+    {"layout": "closing", "eyebrow": "Left out", "title": "Not an MCP client", "lede": "Only initialize and tools/list."}
+  ]
+}

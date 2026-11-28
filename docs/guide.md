@@ -1062,6 +1062,22 @@ interactive shell has no repeated entries, and another that startup fits in 80 m
 [ -r "$HOME/.config/zsh/secrets.zsh" ] && source "$HOME/.config/zsh/secrets.zsh"
 ```
 
+### 🔌 MCP servers
+
+`aval mcp` lists the MCP servers Claude Code can load for the current repository: user, local (per project), project
+(`.mcp.json`) and claude.ai connectors. Each row shows scope, state, the always-on cost in tokens and the calls in
+the last 30 days. Env and header values are never printed.
+
+| Command | What it does |
+| :--- | :--- |
+| `aval mcp [--json]` | The list. Needs no server to start (about 30 ms). |
+| `aval mcp --probe` | Starts each enabled server once (5 s cap, 4 at a time) and counts its tool list. Cached in `~/.cache/aval/mcp-cost.json` by definition hash, so a changed server is measured again. |
+| `aval mcp --recommend` | Enabled servers with a known cost and no calls in 30 days, biggest saving first. |
+| `aval mcp off\|on <name>` | Edits only the project's switched-off list in `~/.claude.json` (backup `.aval-mcp.bak`, atomic write, repeatable). Connectors are managed in claude.ai. |
+
+Tokens are an estimate (bytes of the instructions and tool list divided by 4), not a tokenizer count. Claude Code
+reads the switch-off list at start: restart it after `off` or `on`.
+
 ### 🎚️ Hook profiles
 
 `AVAL_HOOK_PROFILE` chooses how many hooks run. Unset means `strict`.
