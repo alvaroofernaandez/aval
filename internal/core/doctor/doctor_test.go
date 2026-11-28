@@ -321,6 +321,7 @@ func TestSkillsIgnoresSupportDirs(t *testing.T) {
 	o := healthy(t)
 	w(t, filepath.Join(o.Home, ".claude/skills/_shared/README.md"), "support")
 	w(t, filepath.Join(o.Home, ".claude/skills/synced/state"), "x")
+	w(t, filepath.Join(o.Home, ".claude/skills/.trash/old/note.md"), "removed")
 	expect(t, Run(o), "skills", OK, false)
 }
 
