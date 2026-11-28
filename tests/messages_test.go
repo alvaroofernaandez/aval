@@ -332,6 +332,8 @@ Undo
 Agent tooling
   aval rules              mirror CLAUDE.md's shared rules into OpenCode's AGENTS.md
                             sync [--check]
+  aval shot               screenshots at 390, 768 and 1440 px plus an overflow, clipping and overlap check
+                            <url | file.html> [--widths=390,768,1440] [--out=dir]
   aval review             git-only risk tier and reviewer lenses
                             assess [--base] [--json]
   aval design             design gates for the project in the current directory
@@ -425,6 +427,8 @@ Deshacer
 Herramientas de agentes
   aval rules              refleja las reglas compartidas de CLAUDE.md en el AGENTS.md de OpenCode
                             sync [--check]
+  aval shot               capturas a 390, 768 y 1440 px y revisión de desbordes, texto cortado y controles superpuestos
+                            <url | file.html> [--widths=390,768,1440] [--out=dir]
   aval review             nivel de riesgo según git y lentes de revisión
                             assess [--base] [--json]
   aval design             controles de diseño para el proyecto del directorio actual

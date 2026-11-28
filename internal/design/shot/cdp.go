@@ -3,9 +3,13 @@ package shot
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 )
+
+// ErrProtocol is an error the browser answered a command with.
+var ErrProtocol = errors.New("devtools protocol error")
 
 // client is a DevTools protocol session over one WebSocket. Commands run one
 // at a time, which is all a screenshot run needs.
@@ -56,7 +60,7 @@ func (c *client) call(ctx context.Context, method string, params any) (json.RawM
 			continue
 		}
 		if r.Error != nil {
-			return nil, fmt.Errorf("%s: %s (%d)", method, r.Error.Message, r.Error.Code)
+			return nil, fmt.Errorf("%s: %w: %s (%d)", method, ErrProtocol, r.Error.Message, r.Error.Code)
 		}
 		return r.Result, nil
 	}

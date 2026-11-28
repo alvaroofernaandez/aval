@@ -256,6 +256,7 @@ func TestCIRunsOnPullRequestsWithoutSecrets(t *testing.T) {
 // Empty today: the only gate is `!windows` (tmux e2e), which runs on Linux and
 // macOS. Add `"e2e": "needs a real X; run locally with go test -tags e2e ./pkg"`.
 var ciExemptTags = map[string]string{
+	"browser":     "needs an installed Chromium browser whose version CI runners do not pin; run locally with go test -tags browser ./internal/design/shot",
 	"integration": "needs a real OS keychain (login keychain, Secret Service, Credential Manager) that CI runners do not unlock; run locally with go test -tags integration ./internal/core/secrets",
 }
 

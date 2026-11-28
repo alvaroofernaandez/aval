@@ -4,9 +4,9 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"net"
 	"strconv"
-	"strings"
 	"testing"
 )
 
@@ -43,7 +43,7 @@ func TestClient_ProtocolErrorIsReturned(t *testing.T) {
 	ws, _ := dial(context.Background(), url)
 	defer ws.close()
 	_, err := newClient(ws).call(context.Background(), "Nope.nope", nil)
-	if err == nil || !strings.Contains(err.Error(), "not found") {
+	if !errors.Is(err, ErrProtocol) {
 		t.Fatalf("err %v, want the protocol message", err)
 	}
 }

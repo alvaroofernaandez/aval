@@ -67,7 +67,7 @@ func TestRun_NoBrowserProcessIsLeftBehind(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if alive(fakePID(t)) {
+	if aliveSupported && alive(fakePID(t)) {
 		t.Fatal("the browser outlived the run")
 	}
 }
