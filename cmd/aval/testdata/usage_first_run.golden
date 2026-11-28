@@ -43,6 +43,8 @@ Undo
 Agent tooling
   aval rules              mirror CLAUDE.md's shared rules into OpenCode's AGENTS.md
                             sync [--check]
+  aval skills             skills, their scope, cost in tokens and calls in the last 30 days; create, move, switch off or on
+                            [--json] | new <name> | move <name> --to global|project | off|on <name>
   aval review             git-only risk tier and reviewer lenses
                             assess [--base] [--json]
   aval design             design gates for the project in the current directory

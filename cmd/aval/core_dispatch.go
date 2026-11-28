@@ -56,6 +56,8 @@ func runStandalone(name string, sub []string, repoFlag string, ui uiFlags, c cmd
 		return true, runContext(sub, wd, c)
 	case "usage":
 		return true, runUsage(sub, c)
+	case "skills":
+		return true, runSkills(sub, c)
 	}
 	return false, nil
 }
