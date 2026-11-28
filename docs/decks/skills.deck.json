@@ -1,0 +1,25 @@
+{
+  "title": "aval skills",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · aval skills (#44)", "title": "See what your skills cost, and use", "lede": "One command lists every skill with its scope, its fixed cost in tokens and how often it was really used."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "Skills load in every session", "items": [
+      {"title": "Fixed cost", "text": "Each description is read before you type anything.", "tone": "warn"},
+      {"title": "No usage data", "text": "Nobody knows which skills are dead.", "tone": "warn"},
+      {"title": "Manual chores", "text": "New, move and disable mean folders and JSON by hand.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "The commands", "title": "Five small commands", "items": [
+      {"title": "aval skills", "text": "Scope, state, tokens and calls in 30 days."},
+      {"title": "new", "text": "A valid template that passes the lint."},
+      {"title": "move", "text": "Global to project and back, with a backup."},
+      {"title": "off and on", "text": "Only skillOverrides changes.", "tone": "good"}
+    ]},
+    {"layout": "checklist", "eyebrow": "What is guaranteed", "title": "Nothing is lost or overwritten", "items": [
+      {"title": "Move verifies", "text": "Every file is checked before the source goes."},
+      {"title": "Collisions stop", "text": "An existing name in the target is an error."},
+      {"title": "Atomic settings", "text": "Backup first, then one rename."},
+      {"title": "Totals match budget", "text": "Same unit as aval budget."}
+    ]},
+    {"layout": "closing", "eyebrow": "Left out", "title": "Plugin skills are read only", "lede": "They are listed and counted; the plugin owns them."}
+  ]
+}
