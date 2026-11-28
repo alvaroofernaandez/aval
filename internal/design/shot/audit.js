@@ -1,4 +1,3 @@
-// The render audit: clipped text and overlapping controls. Evaluated in the page as (audit)().
 () => {
   const name = (el) => {
     const id = el.id ? '#' + el.id : (typeof el.className === 'string' && el.className.trim()
