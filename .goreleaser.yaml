@@ -28,6 +28,7 @@ checksum:
 release:
   prerelease: auto # vX.Y.Z-rc.N and -beta.N become GitHub prereleases
   replace_existing_artifacts: true # a re-run replaces assets instead of failing
+  mode: replace # a re-run starts from a fresh commit list; release.yml then sets the full body
 
 changelog:
   sort: asc

@@ -980,6 +980,27 @@ func TestReleaseNpmTagComesFromTheRule(t *testing.T) {
 	}
 }
 
+// A release never ships with GoReleaser's bare commit list: preflight builds the
+// body (so a missing notes file or diagram table stops the release before it
+// publishes) and publish sets it, with the generated list folded in, right
+// after GoReleaser creates the release.
+func TestReleaseBodyIsBuiltBeforeAndSetAfterPublishing(t *testing.T) {
+	js := jobs(workflows(t)["release.yml"])
+	if !strings.Contains(js["preflight"], `go run ./cmd/aval release notes "$TAG" >/dev/null`) {
+		t.Error("release.yml: preflight must build the release body with `aval release notes \"$TAG\"` so missing notes fail before publishing")
+	}
+	pub := js["publish"]
+	build := strings.Index(pub, `go run ./cmd/aval release notes "$TAG" --commits`)
+	edit := strings.Index(pub, `gh release edit "$TAG"`)
+	gor := strings.Index(pub, "goreleaser release --clean")
+	if gor < 0 || build < gor || edit < build {
+		t.Errorf("release.yml: publish must run goreleaser, then build the body with --commits, then gh release edit (positions %d, %d, %d)", gor, build, edit)
+	}
+	if !strings.Contains(pub, "--notes-file") {
+		t.Error("release.yml: gh release edit must take the built body with --notes-file")
+	}
+}
+
 // --- ci.yml has no quality steps of its own (issue #55) --------------------------
 //
 // What "green" means is one table, internal/devmode/check/table.go, and ci.yml

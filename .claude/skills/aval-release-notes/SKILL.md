@@ -1,11 +1,11 @@
 ---
 name: aval-release-notes
-description: "Use when writing the changelog or release notes of an aval version, before cutting it, or when setting the GitHub release body after publish. Detailed, bilingual (English and Spanish), visual notes."
+description: "Use when writing the changelog or release notes of an aval version, before cutting it, or when checking the GitHub release body after publish. Detailed, bilingual (English and Spanish), visual notes."
 ---
 
 ## Activation contract
 
-Load before writing `docs/releases/vX.Y.Z.md`, its Spanish twin or the `CHANGELOG.md` section of a version, and again after publish to set the GitHub release body. `aval-release` owns the cut; `aval-docs` owns images and links. This skill owns what the notes say and how they look. The owner's standard: **detailed, explanatory, in English and Spanish, visually beautiful, very visual.**
+Load before writing `docs/releases/vX.Y.Z.md`, its Spanish twin or the `CHANGELOG.md` section of a version, and again after publish to check the GitHub release body. `aval-release` owns the cut; `aval-docs` owns images and links. This skill owns what the notes say and how they look. The owner's standard: **detailed, explanatory, in English and Spanish, visually beautiful, very visual.**
 
 ## Hard rules
 
@@ -16,7 +16,7 @@ Load before writing `docs/releases/vX.Y.Z.md`, its Spanish twin or the `CHANGELO
 - **Every number is measured** from the repo or a run: catalog keys, views, themes, goldens. Write down how you measured each one for the report, and never invent a capability. If a claim is unverified, the notes say so, under Known limits.
 - **House style in both languages:** sentence case, no emoji, no em dashes, no exclamation marks. The Spanish is neutral and professional, uses usted or impersonal forms, and follows the catalog's terms: copia de seguridad (short form copia), fijar, sincronizar. Hook, overlay and sandbox stay in English.
 - **Visuals are real.** Use the GIFs, PNGs and SVGs the generators make (`aval-docs` table). A new GIF comes from a `.tape` file through vhs. A Spanish feature shows a Spanish recording, for example `docs/hub-demo-es.tape`. Never hand-edit an image.
-- **Links:** relative in the repo files. In the release body they are absolute and pinned to the tag (see the release body steps).
+- **Links:** relative in the repo files. In the release body they are absolute and pinned to the tag (the builder does it).
 
 ## Structure (both files, this order; drop what a release lacks)
 
@@ -34,17 +34,16 @@ Copy [assets/template.md](assets/template.md).
 10. **Verify this release:** the exact commands from `aval-release`.
 11. `<details>` for contributors: the engineering changes.
 
-## Release body (after publish)
+## Release body (automatic)
 
-1. Save GoReleaser's list with `gh release view <tag> --json body -q .body`.
-2. Build the body: the English notes, `---`, the Spanish notes, `---`, then `<details><summary>All commits · Todos los commits</summary>` wrapping the generated list.
-3. Rewrite relative paths, resolving them from `docs/releases/`:
-   - images to `https://raw.githubusercontent.com/alvaroofernaandez/aval/<tag>/<path>`;
-   - links to `https://github.com/alvaroofernaandez/aval/blob/<tag>/<path>`.
-   - after a `promote`, the notes written after the rc are not in the tag: the body comes from `main`, so pin those links and images to `main` instead.
-4. **Mermaid does not render in a release body.** Replace each diagram with a table that says the same, for example numbered columns for a flow or an Order, Source, Example table for a precedence.
-5. Run `gh release edit <tag> --notes-file <file>`. This is a remote action: only with the owner's authorization.
-6. Check the rendered HTML with `gh api repos/alvaroofernaandez/aval/releases/tags/<tag> -H "Accept: application/vnd.github.html+json" --jq .body_html`. It must contain no `highlight-source-mermaid`, every `src=` must be absolute, and the alerts must be there.
+`release.yml` builds the body with `aval release notes <tag>` and runs `gh release edit` after publish, so you never edit it by hand. What the notes must do for it:
+
+1. **A table under every Mermaid diagram.** Mermaid does not render in a release body. Put the table that says the same (numbered columns for a flow, Order, Source, Example for a precedence) in a comment right after the fence: `<!-- release-body-table`, the table, `-->`. The repo keeps the diagram; a diagram without its table fails preflight and `tests/release_notes_test.go`.
+2. **Relative paths, resolved from `docs/releases/`.** The builder rewrites images to `https://raw.githubusercontent.com/alvaroofernaandez/aval/<tag>/<path>` and links to `https://github.com/alvaroofernaandez/aval/blob/<tag>/<path>`, pinned to the tag. Write them relative in the files.
+3. **Write the notes before the rc.** The body comes from the files in the tagged commit; a promoted stable reuses the rc's, and a missing file fails preflight.
+4. **An rc takes the base version's notes.** The builder changes the heading to the tag, the label to `prerelease` and the first `> [!NOTE]` to a prerelease note in both languages.
+
+The body is the English notes, the Spanish notes, then GoReleaser's list inside `<details>`. To preview it, run `aval release notes <tag>`. After a release, check the rendered HTML with `gh api repos/alvaroofernaandez/aval/releases/tags/<tag> -H "Accept: application/vnd.github.html+json" --jq .body_html`: no `highlight-source-mermaid`, every `src=` absolute, the alerts present.
 
 ## Before finishing
 
@@ -52,4 +51,4 @@ Copy [assets/template.md](assets/template.md).
 - the files written;
 - the numbers measured, and how each was measured;
 - what is unverified, such as rendering or a native read of the Spanish;
-- whether the release body was set.
+- whether the release body was checked.
