@@ -11,7 +11,7 @@ import (
 )
 
 const stopBlock = `{"decision":"block","reason":"UI files were edited this session but .design/shots has no render newer than the last edit. Run ` +
-	"`node ~/.claude/skills/design-pipeline/scripts/shot.mjs <url|file.html>`" +
+	"`aval shot <url|file.html>`" +
 	` and quote its paths and numbers, or say \"not visually verified\" in your reply."}` + "\n"
 
 var old = time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC)

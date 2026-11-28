@@ -275,7 +275,7 @@ hand). Stage per work unit, never `git add -A` blindly; never push unasked.
 Lightpanda is the default headless browser for Playwright/Puppeteer (via CDP),
 E2E flows, scraping and page reading. Its screenshots and PDFs ignore CSS and its
 layout is approximate (measured 2026-11-21), so anything visual stays on a
-Chromium browser; `shot.mjs` uses any installed one (Chrome, Brave, Edge). Load
+Chromium browser; `aval shot` uses any installed one (Chrome, Brave, Edge). Load
 the `lightpanda-browser` skill before launching any headless browser.
 
 ### herdr-workspace
@@ -305,7 +305,7 @@ which must exit 0; the `design-refactor` skill covers each replacement.
 
 ### ui-visual-verification
 Before claiming a visual fix or a finished screen, render it and look:
-`node ~/.claude/skills/design-pipeline/scripts/shot.mjs <url|file>` (Chromium
+`aval shot <url|file>` (Chromium
 screenshot at the user's viewport), then quote its paths and numbers. Never
 call a visual bug fixed from reading code; a gate you did not run is "not run".
 ~1 in 5 user messages used to be a screenshot saying "sigue igual".

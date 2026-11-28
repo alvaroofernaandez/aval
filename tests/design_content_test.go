@@ -1,9 +1,6 @@
 package tests
 
 import (
-	"github.com/alvaroofernaandez/aval/internal/testenv"
-	"os"
-	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -86,7 +83,7 @@ func TestDesignPipelineTextDiet(t *testing.T) {
 	isTrue(t, "the skill names the three steps",
 		strings.Contains(skill, "laws-of-ux") && strings.Contains(skill, "direction") && strings.Contains(skill, "gates"))
 	mustContain(t, skill, "aval design ack <surface>", "the skill tells the model to run design-ack")
-	mustHave(t, `shot\.mjs`, skill, "the skill points at shot.mjs for render evidence")
+	mustHave(t, `aval shot`, skill, "the skill points at aval shot for render evidence")
 	isTrue(t, "the skill says .design/ belongs in .gitignore", strings.Contains(skill, ".design/") && strings.Contains(skill, "gitignore"))
 	schema := read(t, "skills/design-pipeline/references/design-md-schema.md")
 	isTrue(t, "the DESIGN.md schema moved to references/",
@@ -150,7 +147,7 @@ func TestDesignPipelineAlwaysOnSection(t *testing.T) {
 	// The path-scoped half moved to lessons (aval hook lessons), which inject it
 	// when a UI file is touched instead of on every turn.
 	for _, pair := range [][2]string{
-		{"ui-visual-verification", "shot.mjs"}, {"ui-visual-verification", "not run"},
+		{"ui-visual-verification", "aval shot"}, {"ui-visual-verification", "not run"},
 		{"ui-native-elements", "aval design gate native"}, {"ui-native-elements", "components/ui"},
 		{"ui-native-elements", "shadcn/ui"},
 	} {
@@ -163,62 +160,21 @@ func TestDesignPipelineAlwaysOnSection(t *testing.T) {
 	mustHave(t, `DESIGN_PIPELINE_OFF`, claude, "CLAUDE.md still states the gate is blocking")
 }
 
-// shot.mjs: verification by rendering. About one user message in five was a
-// screenshot saying a "fixed" visual bug was not fixed. shot.mjs renders in
-// Chromium at 390/768/1440, writes screenshots into .design/shots/, runs the
-// overflow audit and never passes silently when it cannot render.
-func TestDesignPipelineShotMjs(t *testing.T) {
-	testenv.SkipWindows(t, "drives node and Playwright Chromium; covered on Linux and macOS")
-	shot := p("skills/design-pipeline/scripts/shot.mjs")
-	isTrue(t, "shot.mjs exists", exists(shot))
-	needTool(t, "node", "git")
-	env := isoEnv(t.TempDir())
-
-	r := run(repo, env, "", "node", shot)
-	isTrue(t, "shot.mjs without a target fails with usage", r.Code != 0 && has(`(?i)usage`, r.Out()))
-
-	r = run(repo, withEnv(env, "SHOT_PLAYWRIGHT=playwright-that-is-not-installed"), "", "node", shot, "/nonexistent.html")
-	isTrue(t, "a missing Playwright is a failure, never a silent pass", r.Code != 0 && has(`(?i)playwright`, r.Out()))
-
-	slow(t)
-	sp := t.TempDir()
-	git(t, sp, "init", "-q")
-	write(t, sp+"/clean.html", `<!doctype html><meta name=viewport content="width=device-width"><h1>ok</h1><p>short</p>`)
-	write(t, sp+"/wide.html", `<!doctype html><meta name=viewport content="width=device-width"><div style="width:900px;height:20px;background:#ccc">wide</div>`)
-
-	r = run(sp, env, "", "node", shot, "clean.html")
-	if has(`(?i)not installed|executable doesn|not found`, r.Out()) {
-		t.Skip("Playwright Chromium unavailable here; render assertions skipped")
+// `aval shot` replaced shot.mjs and verify_overflow.mjs: the design flow has no
+// Node script and no Playwright left. The command itself is tested in
+// internal/design/shot and cmd/aval; this guards that the old files stay gone
+// and that nothing in the design flow points at them.
+func TestDesignPipelineHasNoNodeRender(t *testing.T) {
+	for _, gone := range []string{"shot.mjs", "verify_overflow.mjs"} {
+		isTrue(t, gone+" is removed", !exists(p("skills/design-pipeline/scripts/"+gone)))
 	}
-	eq(t, "a clean page exits 0\n"+r.Out(), 0, r.Code)
-	for _, w := range []string{"390", "768", "1440"} {
-		m, _ := filepath.Glob(filepath.Join(sp, ".design/shots", "*"+w+".png"))
-		eq(t, "it writes a "+w+"px screenshot into .design/shots", 1, len(m))
+	for _, f := range []string{
+		"skills/design-pipeline/SKILL.md", "skills/design-refactor/SKILL.md",
+		"config/claude/lessons/ui-visual-verification.md", "config/claude/lessons/headless-browser.md",
+		"config/opencode/AGENTS.md",
+	} {
+		src := read(t, f)
+		isTrue(t, f+" does not point at shot.mjs", !strings.Contains(src, "shot.mjs"))
+		isTrue(t, f+" does not use verify_overflow.mjs", !strings.Contains(src, "verify_overflow"))
 	}
-	mustHave(t, `\.design/shots/.*390\.png`, r.Out(), "it prints the screenshot paths")
-	mustHave(t, `scrollWidth=[0-9]+`, r.Out(), "it prints measured numbers (scrollWidth)")
-
-	// Playwright's downloaded Chromium drifts per project version; an installed
-	// Chromium browser (Chrome, Brave, Edge, Chromium) must be enough to render.
-	if isDir("/Applications/Brave Browser.app") || isDir("/Applications/Google Chrome.app") {
-		_ = os.RemoveAll(sp + "/.design")
-		r2 := run(sp, withEnv(env, "PLAYWRIGHT_BROWSERS_PATH=/nonexistent"), "", "node", shot, "clean.html")
-		eq(t, "it renders with an installed browser when Playwright's Chromium is missing\n"+r2.Out(), 0, r2.Code)
-	}
-
-	r = run(sp, env, "", "node", shot, "wide.html")
-	eq(t, "a page that scrolls sideways at 390px fails", 1, r.Code)
-	isTrue(t, "...and says so with the number", has(`(?i)overflow.*390|390.*overflow`, r.Out()))
-}
-
-// shot.mjs loads its overflow audit from verify_overflow.mjs (one source of
-// truth). The file was lost once in a cleanup and every render then failed
-// with "cannot load the overflow audit", while the render test skipped
-// silently on machines without Playwright. Guard the contract itself.
-func TestShotMjsOverflowAuditExists(t *testing.T) {
-	audit := p("skills/design-pipeline/scripts/verify_overflow.mjs")
-	isTrue(t, "verify_overflow.mjs sits next to shot.mjs", exists(audit))
-	src := read(t, "skills/design-pipeline/scripts/verify_overflow.mjs")
-	mustHave(t, `const AUDIT = `, src, "it defines the AUDIT function shot.mjs extracts")
-	mustHave(t, "\nconst browser", src, "the AUDIT block ends where shot.mjs expects")
 }

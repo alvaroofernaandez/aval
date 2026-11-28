@@ -28,7 +28,7 @@ Then run `aval design ack <surface>` (it prints this reminder) and write the cod
 
 Prove it with output:
 
-- `node ~/.claude/skills/design-pipeline/scripts/shot.mjs <url|file.html>` renders
+- `aval shot <url|file.html>` renders
   390/768/1440 px into `.design/shots/` and prints paths and overflow numbers.
   Run it before claiming a visual fix or finished screen. Add `.design/` to the
   project's `.gitignore`. A Stop hook asks for it once per UI turn.
