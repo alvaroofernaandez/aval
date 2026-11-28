@@ -97,8 +97,8 @@ AI provider you choose. What stays is what the product is built with, ships
 through or drives: Go, npm and Homebrew; Git, gitleaks and a headless browser.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/stack-dark.d49559e6.svg">
-  <img src="docs/assets/stack-light.0ef176bf.svg" alt="Today: Ghostty is replaced by aval desktop (v0.9.0); tmux, Herdr and yazi by aval core and the aval TUI (v0.7.0); Engram and RTK move behind aval memory and context ports (v0.3.0); Claude Code and OpenCode are driven through aval agent adapters (v0.4.0). Kept: Go, npm, Homebrew, Git, gitleaks, Lightpanda, macOS, Linux and Windows" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/stack-dark.f4f52894.svg">
+  <img src="docs/assets/stack-light.bd67341a.svg" alt="Today: Ghostty is replaced by aval desktop (v0.9.0); tmux, Herdr and yazi by aval core and the aval TUI (v0.7.0); Engram and RTK move behind aval memory and context ports (v0.4.0); Claude Code and OpenCode are driven through aval agent adapters (v0.4.0). Kept: Go, npm, Homebrew, Git, gitleaks, Lightpanda, macOS, Linux and Windows" width="100%">
 </picture>
 
 <sub>Official logos of each project (<a href="docs/logos/SOURCES.md">sources</a>).</sub>
@@ -110,10 +110,10 @@ through or drives: Go, npm and Homebrew; Git, gitleaks and a headless browser.
 | Terminal window | Ghostty | **aval desktop**: a native window over `aval core` with an embedded terminal | [v0.9.0](https://github.com/alvaroofernaandez/aval/milestone/5) |
 | Sessions, panes and agents | tmux, Herdr | **aval core**: persistent PTYs, spaces, tabs and panes, a socket API, worktree per task | [v0.6.0](https://github.com/alvaroofernaandez/aval/milestone/3) |
 | Multiplexer UI, file panel, status bar | tmux, yazi | **aval TUI**: panes, agent list with status, diff review with line comments, file panel | [v0.7.0](https://github.com/alvaroofernaandez/aval/milestone/4) |
-| Memory and context | Engram, RTK, code-review-graph | **aval memory** and **aval context**: native ports; today's tools become adapters | [v0.3.0](https://github.com/alvaroofernaandez/aval/milestone/1) |
-| Harness glue | agnix, Node screenshot script | **native aval commands**: `aval lint`, `aval shot` (CDP from Go), hook guard and done gate | [v0.3.0](https://github.com/alvaroofernaandez/aval/milestone/1) |
-| Agent configuration | One config file per agent | **aval agents**: one config model with an adapter each for Claude Code, OpenCode, Codex and Gemini | [v0.4.0](https://github.com/alvaroofernaandez/aval/milestone/2) |
-| Agent runtime | Claude Code, OpenCode | Stays. An own runtime on the provider's SDK is only **evaluated** for v1.0 | [v1.0.0](https://github.com/alvaroofernaandez/aval/milestone/6) |
+| Memory and context | Engram, RTK, code-review-graph | **aval memory** and **aval context**: native ports; today's tools become adapters | [v0.4.0](https://github.com/alvaroofernaandez/aval/milestone/2) |
+| Harness glue | agnix, Node screenshot script | **native aval commands**: `aval shot` (CDP from Go), hook guard and done gate in v0.3.0, then `aval lint` | [v0.3.0](https://github.com/alvaroofernaandez/aval/milestone/1), [v0.4.0](https://github.com/alvaroofernaandez/aval/milestone/2) |
+| Agent configuration | One config file per agent | **aval agents**: one config model (shipped in v0.3.0) with an adapter each for Claude Code, OpenCode, Codex and Gemini | [v0.4.0](https://github.com/alvaroofernaandez/aval/milestone/2) |
+| Agent runtime | Claude Code, OpenCode | Stays. An own runtime was discarded on 2026-11-26: aval drives runtimes through adapters | [v1.0.0](https://github.com/alvaroofernaandez/aval/milestone/6) |
 
 ### The desktop app
 
@@ -133,14 +133,17 @@ terminal cursor.
 | :--- | :--- |
 | [v0.1.0](https://github.com/alvaroofernaandez/aval/milestone/12) | Released: signed binaries, SHA256SUMS and attestations, npm packages with provenance |
 | [v0.2.0](https://github.com/alvaroofernaandez/aval/milestone/13) | Released: the hub, a rebuilt installer, themes and settings, English and Spanish, plan decks ([notes](docs/releases/v0.2.0.md)) |
-| [v0.3.0](https://github.com/alvaroofernaandez/aval/milestone/1) | Maintainability first (one local check equal to CI, generated CLI reference, architecture map, dependency and size budgets), then the native harness core: guard, secrets, formatter, done gate, lint, shot, memory and context ports |
-| [v0.4.0](https://github.com/alvaroofernaandez/aval/milestone/2) | Agent runtime adapters |
-| [v0.5.0](https://github.com/alvaroofernaandez/aval/milestone/7) | Local observability and distribution: insights, usage, history, bench, update channels, Homebrew tap, Windows support and `install.ps1` |
+| [v0.3.0](https://github.com/alvaroofernaandez/aval/milestone/1) | Maintainability first (one local check equal to CI, generated CLI reference, architecture map, dependency and size budgets), then the native harness core: guard, secrets, formatter, done gate, shot, the single config model, generations and `aval usage` |
+| [v0.3.1](https://github.com/alvaroofernaandez/aval/milestone/14) | Relay hardening and secrets follow-ups |
+| [v0.4.0](https://github.com/alvaroofernaandez/aval/milestone/2) | Agent adapters and ports: OpenCode, Codex and Gemini adapters, the memory and context ports, `aval lint` |
+| [v0.4.1](https://github.com/alvaroofernaandez/aval/milestone/15) | Relay on every runtime |
+| [v0.5.0](https://github.com/alvaroofernaandez/aval/milestone/7) | Distribution: update channels, install profiles, Homebrew tap, Windows support and `install.ps1` |
+| [v0.5.1](https://github.com/alvaroofernaandez/aval/milestone/16) | Local observability: insights, history, bench, lessons and bug reports |
 | [v0.6.0](https://github.com/alvaroofernaandez/aval/milestone/3) | aval core |
 | [v0.7.0](https://github.com/alvaroofernaandez/aval/milestone/4) | aval TUI, and the retirement of tmux, Herdr and yazi |
 | [v0.8.0](https://github.com/alvaroofernaandez/aval/milestone/9) | Development workflow: `aval init`, commands, rule-compliance evals |
 | [v0.9.0](https://github.com/alvaroofernaandez/aval/milestone/5) | Desktop app, remote machines and personalization |
-| [v1.0.0](https://github.com/alvaroofernaandez/aval/milestone/6) | Stable contract, and an evaluation of an own agent runtime |
+| [v1.0.0](https://github.com/alvaroofernaandez/aval/milestone/6) | Stable contract: the public contract freeze (the own runtime was discarded; generations shipped in v0.3.0) |
 
 Each issue is written as a spec an AI agent can implement directly. The full
 plan lives in the [pinned roadmap issue](https://github.com/alvaroofernaandez/aval/issues/23).
