@@ -1,0 +1,24 @@
+{
+  "title": "The done gate",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · done gate (#26)", "title": "Check before saying done", "lede": "A Stop hook runs the typecheck and the tests for what changed, and blocks once."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "Done can be wrong", "items": [
+      {"title": "Broken types", "text": "The agent stops anyway.", "tone": "warn"},
+      {"title": "Red tests", "text": "Found later, in pre-push or CI.", "tone": "warn"},
+      {"title": "Costly fix", "text": "More cycles, less context.", "tone": "warn"}
+    ]},
+    {"layout": "flow", "eyebrow": "The solution", "title": "Mark, check, block once", "items": [
+      {"title": "Mark", "text": "Save the state at the start of the turn."},
+      {"title": "Check", "text": "Only the packages that changed."},
+      {"title": "Block", "text": "Return the failing lines, once.", "tone": "good"}
+    ]},
+    {"layout": "checklist", "eyebrow": "Guarantees", "title": "It never gets in the way", "items": [
+      {"title": "Docs only", "text": "Nothing runs."},
+      {"title": "Second stop", "text": "Always allowed."},
+      {"title": "Out of time", "text": "No block, a partial warning."},
+      {"title": "No tests found", "text": "No block."}
+    ]},
+    {"layout": "closing", "eyebrow": "Left out", "title": "Not a CI replacement", "lede": "The full suite stays with pre-push and CI."}
+  ]
+}

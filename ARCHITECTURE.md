@@ -50,6 +50,7 @@ Layers, from the top: `cmd/aval` may import anything; `ui/cli` sits on `ui`, `ui
 | `internal/agent/lessons` | leaf | Hook that injects a short lesson when a tool call matches it. |
 | `internal/agent/prepush` | leaf | The git pre-push gate against employer material and secrets. |
 | `internal/agent/guard` | leaf | Hook that denies destructive Bash commands in bypass mode, with a private allow-list. |
+| `internal/agent/donegate` | leaf | Stop gate: runs the typecheck and tests of what changed in the turn and blocks once with the failures. |
 | `internal/agent/hookprofile` | leaf | Which hooks run under `AVAL_HOOK_PROFILE` (minimal, standard, strict); the guard is always on. |
 | `internal/agent/rateguard` | leaf | Hook that stops bursts of requests to hosts that ban rapid clients. |
 | `internal/agent/repoprofile` | leaf | SessionStart hook that tells the agent the project's stack. |
