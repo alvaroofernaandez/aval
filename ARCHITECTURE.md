@@ -61,6 +61,7 @@ Layers, from the top: `cmd/aval` may import anything; `ui/cli` sits on `ui`, `ui
 | `internal/design/ack` | leaf | Records that the design pipeline ran for a project. |
 | `internal/design/gate` | leaf | Design gates: contrast, tokens, hardcoded values, specs, emoji. |
 | `internal/design/hook` | hook | The design hooks: deny UI edits until ack, ask for a render. |
+| `internal/design/shot` | leaf | Renders a page in an installed Chromium browser over DevTools and audits the layout. |
 | `internal/devops/dockerclean` | leaf | Reclaims Docker space on Kiri, never touching volumes. |
 | `internal/devops/kiri` | leaf | Makes Docker ready on Kiri, idempotently. |
 | `internal/devops/reaper` | leaf | Ends orphaned test processes. |

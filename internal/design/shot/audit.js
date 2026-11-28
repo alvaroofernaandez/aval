@@ -1,58 +1,4 @@
-#!/usr/bin/env node
-/**
- * CONTENT-OVERFLOW gate — enforces the handoff rule in CLAUDE.md that nothing
- * else enforced: "Edge cases addressed (long text, empty, overflow, single item,
- * many items)."
- *
- * Every other render gate in the kit runs on well-behaved demo copy, where each
- * label happens to fit. Real products carry a 60-character email, a German
- * compound noun, a pasted API token, a 10-digit figure. This gate measures what
- * that content does to the layout.
- *
- *   A. CLIPPED    text is silently cut off: the element scrolls its own content
- *                 while overflow is hidden/clip and no ellipsis admits it. The
- *                 user simply never sees the rest. An explicit ellipsis is
- *                 deliberate truncation and is NOT flagged.
- *   B. OVERLAP    two interactive controls physically overlap by more than a
- *                 quarter of the smaller one — long content has pushed the
- *                 layout on top of itself, so one control is partly untappable.
- *
- * verify_responsive.mjs covers the third failure (the page itself scrolling
- * sideways); this covers the two that stay inside the page and so look fine in a
- * screenshot of the happy path.
- *
- * Usage: node $HOME/.claude/skills/design-pipeline/scripts/verify_overflow.mjs <file.html | dir> [--widths=320,414,1280]
- * Exit 1 on any signal.
- */
-import { readdirSync, statSync } from 'node:fs';
-import { resolve, join } from 'node:path';
-let chromium;
-try { ({ chromium } = await import('playwright')); }
-catch {
-  // A missing browser must not read as a pass. Without DS_REQUIRE_BROWSER the gate
-  // stays skippable for local convenience; CI and accuracy_report set it to 1, so a
-  // machine that cannot render fails loudly instead of reporting green on nothing.
-  const required = process.env.DS_REQUIRE_BROWSER === "1";
-  console.log(`verify_overflow: playwright not installed — ${required ? "REQUIRED, FAILING" : "SKIPPED"}`);
-  process.exit(required ? 1 : 0);
-}
-
-const argv = process.argv.slice(2);
-const targets = argv.filter(a => !a.startsWith('--'));
-if (!targets.length) {
-  console.log('usage: node $HOME/.claude/skills/design-pipeline/scripts/verify_overflow.mjs <file.html | dir> [--widths=320,414,1280]');
-  process.exit(0);
-}
-const widths = (argv.find(a => a.startsWith('--widths=')) || '--widths=320,414,1280').split('=')[1].split(',').map(Number);
-
-const files = targets.flatMap(t => {
-  const abs = resolve(t);
-  return statSync(abs).isDirectory()
-    ? readdirSync(abs).filter(f => f.endsWith('.html')).map(f => join(abs, f))
-    : [abs];
-}).sort();
-
-const AUDIT = () => {
+() => {
   const name = (el) => {
     const id = el.id ? '#' + el.id : (typeof el.className === 'string' && el.className.trim()
       ? '.' + el.className.trim().split(/\s+/)[0] : '');
@@ -140,30 +86,4 @@ const AUDIT = () => {
     }
   }
   return { clipped, overlaps };
-};
-
-const browser = await chromium.launch({ channel: 'chrome' }).catch(() => chromium.launch());
-const problems = [];
-
-for (const w of widths) {
-  const page = await browser.newPage({ viewport: { width: w, height: 900 } });
-  for (const f of files) {
-    await page.goto('file://' + f);
-    await page.waitForTimeout(120);
-    const { clipped, overlaps } = await page.evaluate(AUDIT);
-    const fname = f.split('/').pop();
-    for (const c of clipped.slice(0, 5)) problems.push(`${fname} @${w}px  [A clipped]  ${c}`);
-    for (const o of overlaps.slice(0, 5)) problems.push(`${fname} @${w}px  [B overlap]  ${o}`);
-  }
-  await page.close();
 }
-await browser.close();
-
-if (problems.length) {
-  console.log('verify_overflow: FAIL — content does not survive its container');
-  for (const p of [...new Set(problems)].slice(0, 40)) console.log('  x ' + p);
-  console.log('  Fix A: let the text wrap, or truncate on purpose with text-overflow:ellipsis + a title/tooltip.');
-  console.log('  Fix B: allow the row to wrap (flex-wrap) or give the control min-width:0 so it can shrink.');
-  process.exit(1);
-}
-console.log(`verify_overflow: OK — ${files.length} file(s) @${widths.join('/')}px: no silently clipped text, no overlapping controls`);

@@ -372,7 +372,7 @@ func TestDesignShotStop(t *testing.T) {
 	eq(t, "UI edited and no shot: block", "block", stopDecision(out))
 	var v struct{ Reason string }
 	_ = json.Unmarshal([]byte(out), &v)
-	for _, want := range []string{"shot.mjs", "not visually verified"} {
+	for _, want := range []string{"aval shot", "not visually verified"} {
 		if !strings.Contains(v.Reason, want) {
 			t.Errorf("the reason %q does not name %q", v.Reason, want)
 		}

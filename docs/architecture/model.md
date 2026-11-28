@@ -21,6 +21,7 @@ flowchart TD
     deck["deck"]
     design_ack["design/ack"]
     design_gate["design/gate"]
+    design_shot["design/shot"]
     devmode["devmode"]
     devmode_check["devmode/check"]
     devops["devops/*"]
@@ -47,6 +48,7 @@ flowchart TD
   cmd_aval --> design_ack
   cmd_aval --> design_gate
   cmd_aval --> design_hook
+  cmd_aval --> design_shot
   cmd_aval --> devmode
   cmd_aval --> devmode_check
   cmd_aval --> devops
@@ -96,6 +98,7 @@ flowchart TD
 | `internal/core/*` | `internal/core/*`, `internal/release` | - | domain: install, sync, doctor, update |
 | `internal/design/hook` | `internal/design/ack` | - | the PreToolUse gate reads the ack it checks |
 | `internal/design/ack` | nothing internal | - | leaf |
+| `internal/design/shot` | nothing internal | - | leaf |
 | `internal/design/gate` | nothing internal | - | leaf |
 | `internal/agent/*` | nothing internal | - | leaf: agent hooks and helpers |
 | `internal/devops/*` | nothing internal | - | leaf: docker and runtime helpers |

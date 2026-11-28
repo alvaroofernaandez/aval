@@ -48,6 +48,7 @@ var archRules = []archRule{
 	{pkg: "internal/core/*", allow: []string{"internal/core/*", "internal/release"}, why: "domain: install, sync, doctor, update"},
 	{pkg: "internal/design/hook", allow: []string{"internal/design/ack"}, why: "the PreToolUse gate reads the ack it checks"},
 	{pkg: "internal/design/ack", why: "leaf"},
+	{pkg: "internal/design/shot", why: "leaf"},
 	{pkg: "internal/design/gate", why: "leaf"},
 	{pkg: "internal/agent/*", why: "leaf: agent hooks and helpers"},
 	{pkg: "internal/devops/*", why: "leaf: docker and runtime helpers"},
