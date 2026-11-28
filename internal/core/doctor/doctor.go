@@ -456,9 +456,9 @@ func checkSkills(opt Options) Result {
 	var bad []string
 	n := 0
 	for _, e := range entries {
-		// Not skills: "_name" support dirs, and Claude Code's state for
+		// Not skills: "_name" support dirs, dot-directories such as .trash, and Claude Code's state for
 		// claude.ai-synced skills.
-		if strings.HasPrefix(e.Name(), "_") || e.Name() == "synced" {
+		if strings.HasPrefix(e.Name(), "_") || strings.HasPrefix(e.Name(), ".") || e.Name() == "synced" {
 			continue
 		}
 		p := filepath.Join(dir, e.Name())
