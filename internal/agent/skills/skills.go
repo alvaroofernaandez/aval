@@ -136,27 +136,34 @@ func Frontmatter(path string) (map[string]string, bool) {
 		if strings.TrimSpace(ln) == "---" {
 			return out, true
 		}
-		if key != "" && (strings.HasPrefix(ln, " ") || strings.HasPrefix(ln, "\t")) {
-			out[key] = strings.TrimSpace(out[key] + " " + strings.TrimSpace(ln))
-			continue
-		}
-		k, v, ok := strings.Cut(ln, ":")
-		if !ok {
-			key = ""
-			continue
-		}
-		key = strings.TrimSpace(k)
-		v = strings.TrimSpace(v)
-		if v == ">" || v == "|" || v == ">-" || v == "|-" {
-			v = ""
-		}
-		if len(v) >= 2 && (v[0] == '"' && v[len(v)-1] == '"' || v[0] == '\'' && v[len(v)-1] == '\'') {
-			v = v[1 : len(v)-1]
-		}
-		out[key] = v
+		key = addLine(out, key, ln)
 	}
 	return nil, false
 }
 
 // Tokens is the token estimate for chars, the unit `aval budget` uses.
 func Tokens(chars int) int { return (chars + 3) / 4 }
+
+// addLine records one header line in out and returns the key later indented
+// lines continue.
+func addLine(out map[string]string, key, ln string) string {
+	if key != "" && (strings.HasPrefix(ln, " ") || strings.HasPrefix(ln, "\t")) {
+		out[key] = strings.TrimSpace(out[key] + " " + strings.TrimSpace(ln))
+		return key
+	}
+	k, v, ok := strings.Cut(ln, ":")
+	if !ok {
+		return ""
+	}
+	v = strings.TrimSpace(v)
+	switch v {
+	case ">", "|", ">-", "|-":
+		v = ""
+	}
+	if len(v) >= 2 && (v[0] == '"' && v[len(v)-1] == '"' || v[0] == '\'' && v[len(v)-1] == '\'') {
+		v = v[1 : len(v)-1]
+	}
+	key = strings.TrimSpace(k)
+	out[key] = v
+	return key
+}
