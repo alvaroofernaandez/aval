@@ -8,10 +8,14 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 
 	"github.com/alvaroofernaandez/aval/internal/release"
 )
+
+// releaseRepoSlug is where the release bodies point their links and images.
+const releaseRepoSlug = "alvaroofernaandez/aval"
 
 const releaseUsage = `usage: aval release <command>
 
@@ -21,6 +25,8 @@ const releaseUsage = `usage: aval release <command>
   promote                turn the latest rc into the stable release (same commit)
   environment <tag>      the GitHub environment the tag publishes from (used by CI)
   npm-tag <tag>          the npm dist-tag the tag publishes under (used by CI)
+  notes <tag>            the full release body: both notes, links pinned to the tag, the
+                         commit list from --commits <file> folded in (used by CI)
 
   cut commands take --yes (skip the prompt) and --dry-run (show only)`
 
@@ -91,6 +97,8 @@ func runRelease(wd string, args []string, in io.Reader, out io.Writer) error {
 		return releaseRule(g, args[1:], out, release.Environment)
 	case "npm-tag":
 		return releaseRule(g, args[1:], out, release.NpmTag)
+	case "notes":
+		return releaseNotes(wd, args[1:], out)
 	case "patch", "minor", "major", "rc", "beta", "promote":
 		fs := flag.NewFlagSet("release "+kind, flag.ContinueOnError)
 		fs.SetOutput(io.Discard)
@@ -124,6 +132,54 @@ func releaseRule(g release.Git, args []string, out io.Writer, rule func(release.
 		return err
 	}
 	_, err = fmt.Fprintln(out, rule(v, st.Tags))
+	return err
+}
+
+// releaseNotes prints the body of a release from the notes files of the
+// repository in wd. release.yml runs it before publishing, so a tag without
+// notes fails there, and again after GoReleaser with its commit list.
+func releaseNotes(wd string, args []string, out io.Writer) error {
+	if len(args) == 0 {
+		return newUsage(releaseUsage)
+	}
+	tag := args[0]
+	fs := flag.NewFlagSet("release notes", flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	commits := fs.String("commits", "", "")
+	if err := fs.Parse(args[1:]); err != nil {
+		return &usageError{msg: err.Error() + "\n" + releaseUsage, err: err}
+	}
+	enPath, esPath, err := release.NotesFiles(tag)
+	if err != nil || fs.NArg() != 0 {
+		return newUsage(releaseUsage)
+	}
+	in := release.BodyInput{Tag: tag, Repo: releaseRepoSlug}
+	for _, f := range []struct {
+		rel  string
+		into *string
+	}{{enPath, &in.EN}, {esPath, &in.ES}} {
+		b, err := os.ReadFile(filepath.Join(wd, f.rel))
+		if err != nil {
+			return fmt.Errorf("%w: %s: %w", release.ErrNoNotes, f.rel, err)
+		}
+		*f.into = string(b)
+	}
+	if *commits != "" {
+		file := *commits
+		if !filepath.IsAbs(file) {
+			file = filepath.Join(wd, file)
+		}
+		b, err := os.ReadFile(file)
+		if err != nil {
+			return err
+		}
+		in.Commits = string(b)
+	}
+	body, err := release.Body(in)
+	if err != nil {
+		return err
+	}
+	_, err = io.WriteString(out, body)
 	return err
 }
 

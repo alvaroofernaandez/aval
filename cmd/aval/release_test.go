@@ -248,3 +248,42 @@ func TestReleaseNpmTag(t *testing.T) {
 		}
 	}
 }
+
+func TestReleaseNotesPrintsTheBody(t *testing.T) {
+	dir := t.TempDir()
+	notes := filepath.Join(dir, "docs", "releases")
+	if err := os.MkdirAll(notes, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	write := func(p, s string) {
+		t.Helper()
+		if err := os.WriteFile(p, []byte(s), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(filepath.Join(notes, "v1.0.0.md"), "# v1.0.0\n\nsee [x](../adr/a.md)\n")
+	write(filepath.Join(notes, "v1.0.0.es.md"), "# v1.0.0\n\nvea [x](../adr/a.md)\n")
+	write(filepath.Join(dir, "commits.md"), "## Changelog\n\n* abc feat: y\n")
+
+	out, err := release1(t, dir, "", "notes", "v1.0.0-rc.2", "--commits", filepath.Join(dir, "commits.md"))
+	if err != nil {
+		t.Fatalf("notes: %v", err)
+	}
+	for _, want := range []string{"# v1.0.0-rc.2\n", "blob/v1.0.0-rc.2/docs/adr/a.md", "vea [x]", "<details>", "* abc feat: y"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("body missing %q:\n%s", want, out)
+		}
+	}
+
+	if _, err := release1(t, dir, "", "notes", "v1.0.0"); err != nil {
+		t.Errorf("without --commits: %v", err)
+	}
+	if _, err := release1(t, dir, "", "notes", "v1.1.0"); !errors.Is(err, release.ErrNoNotes) {
+		t.Errorf("missing notes: err = %v, want ErrNoNotes", err)
+	}
+	for _, args := range [][]string{{"notes"}, {"notes", "main"}, {"notes", "v1.0.0", "extra"}} {
+		if _, err := release1(t, dir, "", args...); !isUsage(err) {
+			t.Errorf("%v: err = %v, want usage", args, err)
+		}
+	}
+}

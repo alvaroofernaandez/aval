@@ -3,8 +3,8 @@
 aval uses [SemVer](https://semver.org): `vX.Y.Z` for stable releases and `vX.Y.Z-rc.N` / `vX.Y.Z-beta.N`
 for prereleases. A release is an **annotated tag** on `main`; pushing it makes `release.yml` do
 the rest. A summarised history is in [CHANGELOG.md](../CHANGELOG.md); the full notes of each
-release are written by hand in [docs/releases/](releases/) in English and Spanish, and the GitHub
-release body is those notes followed by GoReleaser's generated commit list.
+release are written by hand in [docs/releases/](releases/) in English and Spanish, and the workflow
+sets the GitHub release body from them, followed by GoReleaser's generated commit list.
 
 ## Release notes
 
@@ -13,24 +13,49 @@ a prerelease `vX.Y.Z-rc.N` uses the base version's files), and give the `CHANGEL
 `## vX.Y.Z-rc.N (date)` a line linking both. `tests/release_notes_test.go` fails if a section from
 v0.2.0 on lacks either link or file. Every number in the notes is measured from the repo.
 
-After the publish succeeds (GoReleaser has created the release with its generated list), set the
-body once:
+The notes must be in the tagged commit: `release.yml` builds the GitHub release body from them, so
+write them before cutting the rc (a promoted stable reuses the rc's files).
 
-```sh
-gh release view vX.Y.Z-rc.N -R alvaroofernaandez/aval --json body -q .body > generated.md
-cat docs/releases/vX.Y.Z.md docs/releases/vX.Y.Z.es.md generated.md > body.md   # English, Spanish, generated
-gh release edit vX.Y.Z-rc.N -R alvaroofernaandez/aval --notes-file body.md
-```
+### The release body
 
-The release page does not resolve repo-relative paths, so rewrite them in `body.md` first: links
-(`../adr/x.md`, `../../CHANGELOG.md`, `v0.2.0.es.md`) to
-`https://github.com/alvaroofernaandez/aval/blob/<tag>/<path from the repo root>`, and images
-(`../assets/x.gif`, `../assets/x.svg`) to `https://raw.githubusercontent.com/alvaroofernaandez/aval/<tag>/<path>`.
-Resolve each against `docs/releases/`. Mermaid does not render in a release body (checked on
-v0.2.0-rc.1: the page shows it as a code block), so replace each diagram in `body.md` with a
-table that says the same; the files in the repo keep the diagrams. Put the generated list inside
-`<details><summary>All commits · Todos los commits</summary>` so the notes lead. Keep `body.md`
-out of the repo.
+Nothing is edited by hand. `aval release notes <tag> [--commits <file>]` prints the body, and the
+workflow runs it twice:
+
+1. **`preflight`**, without commits: a tag whose `docs/releases/vX.Y.Z.md` or `.es.md` is missing, or
+   whose Mermaid diagram has no table, fails here, before anything publishes.
+2. **`publish`**, right after GoReleaser creates the release: it saves GoReleaser's generated list,
+   builds the body and sets it with `gh release edit --notes-file`. `.goreleaser.yaml` uses
+   `release.mode: replace`, so a re-run starts from a fresh list instead of nesting the old body.
+
+The body is the English notes, the Spanish notes, then the generated list inside
+`<details><summary>All commits · Todos los commits</summary>` so the notes lead. The builder
+(`release.Body`, `internal/release/notes.go`) also:
+
+- rewrites every repo-relative link and image, resolved against `docs/releases/`, to an absolute URL
+  pinned to the tag: `https://github.com/alvaroofernaandez/aval/blob/<tag>/<path>` for links and
+  `https://raw.githubusercontent.com/alvaroofernaandez/aval/<tag>/<path>` for images (code fences stay
+  as they are);
+- replaces each Mermaid diagram with the table written right after it, because a release body does
+  not render Mermaid (checked on v0.2.0-rc.1: the page shows a code block). In the notes, put the
+  table in a comment under the fence; it is invisible in the repo and the diagram stays:
+
+  ````md
+  ```mermaid
+  flowchart LR
+    A[Edit] --> B[Format]
+  ```
+  <!-- release-body-table
+  | 1 | 2 |
+  | :-- | :-- |
+  | Edit | Format |
+  -->
+  ````
+
+  A diagram without its table fails the build; `tests/release_notes_test.go` finds it in the PR;
+- for `-rc.N` and `-beta.N` tags, takes the base version's notes and changes the heading to the tag,
+  the `stable` label to `prerelease`, and the first `> [!NOTE]` to a prerelease note in each language.
+
+To preview a body: `aval release notes v0.3.0 > /tmp/body.md` (from the repository root).
 
 ## The flow (3 commands)
 
@@ -87,15 +112,16 @@ If `main` has moved on since the rc, promote still tags the rc and lists the com
 will not contain. When one of them changes shipped code (anything outside `docs/`, `tests/`,
 `odd/`, `.claude/` and `*.md`), it warns and suggests a new rc; the decision is yours.
 
-The notes and the `CHANGELOG.md` section written after the rc are not in the promoted tag. The
-GitHub release body comes from `main`, so its links to those files point at `main`, not at the tag.
+The notes and the `CHANGELOG.md` section written after the rc are not in the promoted tag, and the
+release body is built from the tag's files, so write them before the rc (the stable's preflight
+fails without them).
 
 ## What each job does
 
 | Job | Permissions | Checks / does |
 | :--- | :--- | :--- |
-| `preflight` | read-only | the tag has the form `vX.Y.Z[-rc.N\|-beta.N]`, is annotated and is on `origin/main`; `ci.yml` finished successfully on that commit; `goreleaser check` and a `release --snapshot` build all 6 targets |
-| `publish` | `contents: write`, `id-token`, `attestations`; **`release` environment** | GoReleaser builds, creates the release (a prerelease if it contains `-`) and uploads archives + `SHA256SUMS`; provenance attestation on each archive |
+| `preflight` | read-only | the tag has the form `vX.Y.Z[-rc.N\|-beta.N]`, is annotated and is on `origin/main`; `ci.yml` finished successfully on that commit; the release notes build (`aval release notes`); `goreleaser check` and a `release --snapshot` build all 6 targets |
+| `publish` | `contents: write`, `id-token`, `attestations`; **`release` environment** | GoReleaser builds, creates the release (a prerelease if it contains `-`) and uploads archives + `SHA256SUMS`; `gh release edit` sets the full body; provenance attestation on each archive |
 | `verify` | read-only | downloads what was published: `sha256sum -c SHA256SUMS`, `gh attestation verify` on each archive, and that the binary prints the tag's version |
 | `npm` | the environment preflight picks, `id-token` | reuses the same already-verified binaries; publishes under the dist-tag `aval release npm-tag` picks: `latest` for the newest stable, `next` for a prerelease newer than every tag, else `superseded`, which it removes right after, so an older release published late (an rc approved out of order, a re-run) never moves `latest` or `next` back |
 

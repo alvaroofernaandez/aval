@@ -215,7 +215,7 @@ usage: aval pdf <init|assets> ...
 ```text
 aval release: cut a release
 
-usage: aval release <status|next|patch|minor|major|rc|beta|promote>
+usage: aval release <status|next|patch|minor|major|rc|beta|promote|notes>
 ```
 
 ## Plumbing

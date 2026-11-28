@@ -54,7 +54,7 @@ var commands = []command{
 	{"docker", "cleanup [--dry-run]", "Plumbing"},
 	{"deck", "<build|check|example> ...", "Agent tooling"},
 	{"pdf", "<init|assets> ...", "Agent tooling"},
-	{"release", "<status|next|patch|minor|major|rc|beta|promote>", "Agent tooling"},
+	{"release", "<status|next|patch|minor|major|rc|beta|promote|notes>", "Agent tooling"},
 	{"version", "", "Health"},
 	{"help", "", "Health"},
 }

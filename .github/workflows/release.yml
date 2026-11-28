@@ -3,7 +3,9 @@
 #
 #   preflight  read-only: the tag is annotated, on main, CI passed on that exact
 #              commit, and the GoReleaser config builds (a snapshot dry run)
-#   publish    GoReleaser builds the archives and the GitHub release; the
+#   publish    GoReleaser builds the archives and the GitHub release; then
+#              `aval release notes` builds the full body (notes in English and
+#              Spanish, the commit list folded in) and gh sets it; the
 #              archives get a provenance attestation. It runs in the environment
 #              preflight picks with `aval release environment`: "release-patch"
 #              (no approval) for prereleases, patches and minors after 1.0,
@@ -103,6 +105,12 @@ jobs:
           echo "npm_tag=${npm_tag}" >> "$GITHUB_OUTPUT"
           echo "$TAG publishes from the \"${environment}\" environment under the npm tag \"${npm_tag}\"" >> "$GITHUB_STEP_SUMMARY"
 
+      # The release body is built from docs/releases/ (English, Spanish, diagram
+      # tables, links pinned to the tag). A tag without them fails here, before
+      # anything publishes, so a release can never ship with only the commit list.
+      - name: release notes exist and build
+        run: go run ./cmd/aval release notes "$TAG" >/dev/null
+
       - name: install goreleaser
         run: |
           set -euo pipefail
@@ -161,6 +169,18 @@ jobs:
             export GORELEASER_PREVIOUS_TAG="${prev:-$(git rev-list --max-parents=0 HEAD | tail -n1)}"
           fi
           goreleaser release --clean
+
+      # GoReleaser just created the release with only its commit list (mode:
+      # replace in .goreleaser.yaml, so a re-run starts from a fresh list too).
+      # The body becomes the notes in both languages, then that list folded in.
+      - name: set the release body
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body -q .body > "$RUNNER_TEMP/commits.md"
+          go run ./cmd/aval release notes "$TAG" --commits "$RUNNER_TEMP/commits.md" > "$RUNNER_TEMP/body.md"
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file "$RUNNER_TEMP/body.md"
 
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:

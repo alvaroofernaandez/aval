@@ -1,0 +1,30 @@
+{
+  "title": "Release body automation",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · release body", "title": "A release never ships bare again", "lede": "The full notes, in English and Spanish, are set by the release workflow itself. No manual step left to forget."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "Three releases went out with only a commit list", "items": [
+      {"title": "A manual step", "text": "gh release edit ran after the publish, by hand.", "tone": "warn"},
+      {"title": "Easy to skip", "text": "v0.3.0-rc.10, rc.11 and v0.3.0 skipped it.", "tone": "warn"},
+      {"title": "Fixed by hand", "text": "Each body had to be repaired afterwards.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "How it works", "title": "Four steps, all inside the workflow", "items": [
+      {"title": "Preflight checks the notes", "text": "Missing file or diagram table: the release stops before publishing."},
+      {"title": "GoReleaser publishes", "text": "Archives and its generated commit list, as today."},
+      {"title": "aval builds the body", "text": "English, Spanish, then the commits folded in details."},
+      {"title": "gh release edit sets it", "text": "Links pinned to the tag; rc tags get their own note.", "tone": "good"}
+    ]},
+    {"layout": "table", "eyebrow": "Decisions", "title": "What we chose and why", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["Builder in Go, unit tested", "Pure function, no remote needed", "A Python script"],
+      ["Table comment after each diagram", "A flowchart has no automatic table", "Guessing from the diagram"],
+      ["gh release edit after publish", "Simple, testable, idempotent", "GoReleaser header and footer"]
+    ]},
+    {"layout": "checklist", "eyebrow": "Safety", "title": "What stays guaranteed", "items": [
+      {"title": "Fails before publish", "text": "No notes, no release."},
+      {"title": "Re-run safe", "text": "The body is rebuilt from GoReleaser's fresh list."},
+      {"title": "No new release", "text": "This change cuts no tag."},
+      {"title": "Proved on v0.3.0", "text": "Output compared with the hand-fixed body."}
+    ]},
+    {"layout": "closing", "eyebrow": "Next", "title": "Tests first, then the builder", "lede": "RED on the body function, then the command, the workflow and the docs."}
+  ]
+}

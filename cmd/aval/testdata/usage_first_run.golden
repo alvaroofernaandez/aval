@@ -58,7 +58,7 @@ Agent tooling
   aval pdf                scaffold PDF report projects and their brand assets
                             <init|assets> ...
   aval release            cut a release
-                            <status|next|patch|minor|major|rc|beta|promote>
+                            <status|next|patch|minor|major|rc|beta|promote|notes>
 
 Plumbing
   Called by hooks and scripts, rarely by hand.
