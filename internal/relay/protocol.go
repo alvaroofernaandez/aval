@@ -87,6 +87,7 @@ const (
 	ReasonEvent     = "event"
 	ReasonNoGain    = "no_gain" // the tail keeps every message
 	ReasonTrigger   = "trigger" // a compaction trigger the relay does not answer
+	ReasonReading   = "reading" // the reading is smaller than the messages it should hold
 )
 
 // Handle answers one protocol request. Any input it cannot use yields a
@@ -114,7 +115,13 @@ func Handle(in []byte, p Policy, b Brakes) []byte {
 		if brake != BrakeNone {
 			return answer(Response{Action: AnswerPassthrough, Reason: "brake:" + brake.String()})
 		}
-		keep := SelectTail(req.messages(), p.TailTokens)
+		msgs := req.messages()
+		if r := req.snapshot().Reading; compactReadingMisfit(r, msgs) {
+			return answer(Response{Action: AnswerPassthrough, Reason: ReasonReading})
+		} else if int(float64(r.Tokens)*(1+r.ErrPct))-r.FloorTokens < p.MinFreedTokens {
+			return answer(Response{Action: AnswerSteer, Reason: ReasonNoGain, Instructions: SteerText(req.Capsule.capsule())})
+		}
+		keep := SelectTail(msgs, p.TailTokens)
 		if len(keep) == len(req.Messages) {
 			return answer(Response{Action: AnswerSteer, Reason: ReasonNoGain, Instructions: SteerText(req.Capsule.capsule())})
 		}
@@ -127,6 +134,18 @@ func Handle(in []byte, p Policy, b Brakes) []byte {
 		return answer(measure(p.Decide(req.snapshot()), brake))
 	}
 	return answer(Response{Action: AnswerPassthrough, Reason: ReasonEvent})
+}
+
+// compactReadingMisfit reports a reading that cannot belong to msgs: the
+// messages hold more than the reading's upper bound. A runtime that reads the
+// wrong thread (a subagent compaction with the main thread's usage) shows up
+// here, and replacing a context on that reading would discard the wrong one.
+func compactReadingMisfit(r Reading, msgs []Message) bool {
+	total := 0
+	for _, m := range msgs {
+		total += m.Tokens
+	}
+	return total > int(float64(r.Tokens)*(1+r.ErrPct))
 }
 
 func measure(d Decision, brake BrakeReason) Response {

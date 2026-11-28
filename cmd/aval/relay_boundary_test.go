@@ -68,3 +68,29 @@ func TestRelayBoundary_ThresholdFromTheEnvironment(t *testing.T) {
 		t.Fatalf("got %+v, want none: junk keeps the default threshold", a)
 	}
 }
+
+func TestRelayBoundary_ALogsTheClearItAnswers(t *testing.T) {
+	state := t.TempDir()
+	env := map[string]string{"XDG_STATE_HOME": state, "AVAL_RELAY": "1"}
+	if a := boundary(t, env, boundaryCommit); a.Action != relay.AnswerClear {
+		t.Fatalf("got %+v, want clear", a)
+	}
+	store := statefs.Store{Dir: filepath.Join(state, "aval", "relay")}
+	metrics, err := store.ReadMetrics()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(metrics) != 1 || metrics[0].Trigger != "boundary" || metrics[0].Action != relay.AnswerClear || metrics[0].Before != 150000 {
+		t.Fatalf("metrics %+v, want one boundary/clear entry holding 150000 tokens", metrics)
+	}
+}
+
+func TestRelayBoundary_NothingIsLoggedWhenItDoesNotClear(t *testing.T) {
+	state := t.TempDir()
+	env := map[string]string{"XDG_STATE_HOME": state, "AVAL_RELAY": "1"}
+	boundary(t, env, strings.Replace(boundaryCommit, "150000", "5000", 1))
+	store := statefs.Store{Dir: filepath.Join(state, "aval", "relay")}
+	if metrics, err := store.ReadMetrics(); err != nil || len(metrics) != 0 {
+		t.Fatalf("metrics %+v (%v), want none", metrics, err)
+	}
+}

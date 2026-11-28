@@ -6,7 +6,13 @@ import (
 	"time"
 
 	"github.com/alvaroofernaandez/aval/internal/relay"
+	"github.com/alvaroofernaandez/aval/internal/relay/adapter/claudemod"
+	"github.com/alvaroofernaandez/aval/internal/relay/adapter/statefs"
 )
+
+// triggerBoundary is the trigger of a boundary clear in metrics.jsonl, apart
+// from the compaction triggers (auto, manual).
+const triggerBoundary = "boundary"
 
 const reasonRecent = "recent" // a relay just happened: no second clear on its heels
 
@@ -51,6 +57,20 @@ func boundaryAnswer(c cmdIO) relay.BoundaryAnswer {
 		if store.RelayedSince(time.Now().Add(-boundaryRecent)) {
 			return boundaryNone(reasonRecent)
 		}
+		recordBoundary(store, req, time.Now())
 	}
 	return a
+}
+
+// recordBoundary logs a clear to metrics.jsonl so `aval relay log` shows it.
+// It writes no journal entry: one this recent would make SessionStart take the
+// clear for a mod relay and skip the handoff capsule the clear depends on. The
+// tokens after are unknown here (the new session measures itself), so they
+// stay 0. A failure does not change the answer.
+func recordBoundary(store statefs.Store, req relay.BoundaryRequest, now time.Time) {
+	repo, _ := relayRoot()
+	_ = store.AppendMetric(statefs.Metric{
+		At: now, Session: "boundary", Trigger: triggerBoundary, Action: relay.AnswerClear,
+		Source: claudemod.Source, Before: req.Tokens, Repo: repo,
+	})
 }

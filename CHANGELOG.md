@@ -9,6 +9,18 @@ list GoReleaser generates from conventional commits (see [docs/releasing.md](doc
 This file keeps a short, dated summary per release and links the notes; the section
 "Before v0.1.0" is the history before versions existed.
 
+## v0.3.1 (2026-11-29)
+
+[Release notes](docs/releases/v0.3.1.md) · [Notas en español](docs/releases/v0.3.1.es.md)
+
+Patch for the experimental relay (off by default).
+
+### Fixes
+
+- **relay:** the mod leaves subagent `session.compact`, `session.measure` and `prompt.submit` events to Claude Code; a subagent compaction was read with the main thread's usage and replaced with the main session's capsule
+- **relay:** boundary clears are logged to `aval relay log` with trigger `boundary` and action `clear`
+- **relay:** `aval relay compact` never answers replace on a reading that frees under 20000 tokens or is smaller than the messages it should hold
+
 ## v0.3.0 (2026-11-28)
 
 [Release notes](docs/releases/v0.3.0.md) · [Notas en español](docs/releases/v0.3.0.es.md)
