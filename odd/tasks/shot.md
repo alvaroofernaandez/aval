@@ -23,13 +23,13 @@ cannot run, the render proof is never produced.
 
 ## Tasks
 
-- [ ] **S1 websocket**: RED `TestWS_RoundTrip` against an in-test server (small, large, fragmented, ping).
-- [ ] **S2 cdp**: RED `TestClient_CallMatchesResponseByID` (ignores events, surfaces protocol errors).
-- [ ] **S3 detect**: RED `TestDetect_*` with simulated paths for the three OS and `$AVAL_BROWSER`.
-- [ ] **S4 launch**: RED `TestLaunch_KillsAHangingBrowser` with the test binary as fake browser.
-- [ ] **S5 run**: RED `TestRun_WritesOnePNGPerWidth` against a fake CDP browser, plus `browser`-tagged tests on real pages (clean, overflow, clipped, overlap).
-- [ ] **S6 CLI**: `aval shot`, i18n en/es, usage pinned, docs/cli.md, ARCHITECTURE row.
-- [ ] **S7 hook and removal**: shotstop message, delete the .mjs files, parity measured against `shot.mjs` first.
+- [x] **S1 websocket**: RED `TestWS_RoundTrip` against an in-test server (small, large, fragmented, ping).
+- [x] **S2 cdp**: RED `TestClient_CallMatchesResponseByID` (ignores events, surfaces protocol errors).
+- [x] **S3 detect**: RED `TestDetect_*` with simulated paths for the three OS and `$AVAL_BROWSER`.
+- [x] **S4 launch**: RED `TestLaunch_KillsAHangingBrowser` with the test binary as fake browser.
+- [x] **S5 run**: RED `TestRun_WritesOnePNGPerWidth` against a fake CDP browser, plus `browser`-tagged tests on real pages (clean, overflow, clipped, overlap).
+- [x] **S6 CLI**: `aval shot`, i18n en/es, usage pinned, docs/cli.md, ARCHITECTURE row.
+- [x] **S7 hook and removal**: shotstop message, delete the .mjs files, parity measured against `shot.mjs` first.
 
 ## Decisions
 

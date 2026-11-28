@@ -45,7 +45,9 @@ func TestBrowser_Pages(t *testing.T) {
 	}))
 	defer srv.Close()
 	cases := []struct{ name, want string }{
-		{"clean", ""}, {"overflow", "horizontal overflow"}, {"clipped", "[clipped]"}, {"overlap", "[overlap]"},
+		{"clean", ""},
+		// The numbers are what shot.mjs printed on the same pages (parity, issue #43).
+		{"overflow", "scrollWidth 2000 > viewport 390 (+1610px)"}, {"clipped", "151px of text cut off horizontally, no ellipsis"}, {"overlap", `button "A" overlaps button "B" by 44%`},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
