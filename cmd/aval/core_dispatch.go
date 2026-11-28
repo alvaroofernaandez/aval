@@ -42,10 +42,7 @@ func runStandalone(name string, sub []string, repoFlag string, ui uiFlags, c cmd
 	case "deck":
 		return true, runDeck(sub, c.stdout, realDeckDeps())
 	case "dev":
-		if len(sub) > 0 && sub[0] == "check" {
-			return true, runDevCheck(sub[1:], repoFlag, ui, c)
-		}
-		return true, runDev(repoFlag, sub)
+		return true, runDevSub(sub, repoFlag, ui, c)
 	case "deps":
 		return true, runDeps(sub, ui, c)
 	case "relay":

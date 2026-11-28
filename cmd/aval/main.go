@@ -110,18 +110,10 @@ func userHomeDir(getenv func(string) string) (string, error) {
 }
 
 func dispatch(argv []string, c cmdIO) error {
-	fs := flag.NewFlagSet("aval", flag.ContinueOnError)
-	fs.SetOutput(c.stderr)
-	var (
-		dryRun    = fs.Bool("dry-run", false, "show what would happen, change nothing")
-		yes       = fs.Bool("yes", false, "install everything applicable without the TUI")
-		repoFlag  = fs.String("repo", "", "path to the aval repository (default: $AVAL_REPO, then the one aval install recorded)")
-		showVer   = fs.Bool("version", false, "print the version and exit")
-		forceCopy = fs.Bool("copy", false, "copy files instead of symlinking them")
-		themeFlag = fs.String("theme", "", "colour theme for this run (default: $AVAL_THEME, then the config file, then aval)")
-		plainFlag = fs.Bool("plain", false, "monochrome, ASCII glyphs and no motion")
-		langFlag  = fs.String("lang", "", "language for human output: auto, en or es (default: $AVAL_LANG, then the config file, then the locale)")
-	)
+	var g globalFlags
+	fs := globalFlagSet(c.stderr, &g)
+	dryRun, yes, repoFlag, showVer, forceCopy := &g.dryRun, &g.yes, &g.repo, &g.showVer, &g.copy
+	themeFlag, plainFlag, langFlag := &g.theme, &g.plain, &g.lang
 	fs.Usage = func() { printUsageFor(fs.Output(), c.env, *langFlag) }
 	// The exit codes flag.ExitOnError used: 0 for -h, 2 for a bad flag; the
 	// message and the usage are already on stderr.
@@ -140,6 +132,9 @@ func dispatch(argv []string, c cmdIO) error {
 	// A bare `aval` prints the usage (or opens the hub on a terminal, which
 	// writes nothing): installing writes to HOME, so it is never the default. Unknown commands fail here, before any repository lookup.
 	legacyInstall := fs.NArg() == 0 && installFlagsGiven(fs)
+	if done, err := checkCommand(fs, legacyInstall, c.stdout); done {
+		return err
+	}
 	if fs.Arg(0) == "help" {
 		printUsageFor(c.stdout, c.env, *langFlag)
 		return nil
@@ -147,9 +142,6 @@ func dispatch(argv []string, c cmdIO) error {
 	if fs.NArg() == 0 && !legacyInstall {
 		// On a terminal this opens the hub; everywhere else, the usage.
 		return runBare(c.stdout, *repoFlag, uiFlags{Theme: *themeFlag, Plain: *plainFlag, Lang: *langFlag}, realHubEnv().with(c))
-	}
-	if !legacyInstall && !knownCommand(fs.Arg(0)) {
-		return fmt.Errorf("unknown command %q; run 'aval help'", fs.Arg(0))
 	}
 	sub := fs.Args()[min(1, fs.NArg()):]
 

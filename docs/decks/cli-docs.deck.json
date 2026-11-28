@@ -1,0 +1,24 @@
+{
+  "title": "CLI reference from code",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · cli docs (#56)", "title": "The command docs write themselves", "lede": "docs/cli.md is generated from the command table, and a test fails when it drifts."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "Every new command means three edits", "items": [
+      {"title": "Usage text", "text": "Written in the command table.", "tone": "warn"},
+      {"title": "README table", "text": "Repeated by hand.", "tone": "warn"},
+      {"title": "Guide", "text": "Described a third time.", "tone": "warn"}
+    ]},
+    {"layout": "flow", "eyebrow": "The solution", "title": "One table, three outputs", "items": [
+      {"title": "Command table", "text": "Name, summary, usage, group."},
+      {"title": "Generator", "text": "aval dev docs --write", "tone": "good"},
+      {"title": "docs/cli.md", "text": "Plus aval cmd --help."}
+    ]},
+    {"layout": "checklist", "eyebrow": "What is guaranteed", "title": "Docs and code cannot diverge", "items": [
+      {"title": "Drift fails the build", "text": "The message says how to regenerate."},
+      {"title": "No command without docs", "text": "A case not in the table fails a test."},
+      {"title": "Flags come from the code", "text": "Read from the real flag sets."},
+      {"title": "Same text everywhere", "text": "Help and the document match."}
+    ]},
+    {"layout": "closing", "eyebrow": "Left out", "title": "No cobra, no man pages", "lede": "Commands that parse arguments by hand keep their usage string for now."}
+  ]
+}
