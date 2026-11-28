@@ -21,11 +21,11 @@ and the guide describes it again. A new command means three edits and the docs f
 
 ## Tasks
 
-- [ ] **C1 generator**: RED `TestCLIDocs_RendersGroupsAndFlags` (golden for a test table), then the renderer.
-- [ ] **C2 drift**: `TestCLIDocsInSync` against `docs/cli.md`; the message names `aval dev docs --write`.
-- [ ] **C3 coverage**: `TestCLIDocs_EveryDispatchedCommandIsInTheTable` reads the Go syntax of the dispatch; both directions.
-- [ ] **C4 help**: `aval <cmd> --help` equals the section in `docs/cli.md`.
-- [ ] **C5 docs**: README links `docs/cli.md` instead of the command table; guide link; benchmark under 200 ms.
+- [x] **C1 generator**: RED `TestCLIDocs_RendersGroupsAndFlags` (golden for a test table), then the renderer.
+- [x] **C2 drift**: `TestCLIDocsInSync` against `docs/cli.md`; the message names `aval dev docs --write`.
+- [x] **C3 coverage**: `TestCLIDocs_EveryDispatchedCommandIsInTheTable` reads the Go syntax of the dispatch; both directions.
+- [x] **C4 help**: `aval <cmd> --help` equals the section in `docs/cli.md`.
+- [x] **C5 docs**: README links `docs/cli.md` instead of the command table; guide link; benchmark under 200 ms.
 
 ## Decisions
 

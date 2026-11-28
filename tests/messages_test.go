@@ -305,7 +305,7 @@ Setup
   aval config             show or change aval settings (theme, glyphs, motion)
                             [list | get <key> | set <key> <value> | path]
   aval dev                sandboxed HOME for developing aval
-                            [run | diff | check | reset | ls | rm | project]
+                            [run | diff | check | docs | reset | ls | rm | project]
 
 Health
   aval doctor             check this machine against the repo
@@ -398,7 +398,7 @@ Preparación
   aval config             muestra o cambia los ajustes de aval (tema, glifos, animación)
                             [list | get <key> | set <key> <value> | path]
   aval dev                HOME aislado para desarrollar aval
-                            [run | diff | check | reset | ls | rm | project]
+                            [run | diff | check | docs | reset | ls | rm | project]
 
 Salud
   aval doctor             comprueba este equipo frente al repositorio

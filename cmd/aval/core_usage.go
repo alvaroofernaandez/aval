@@ -1,7 +1,6 @@
 package main
 
 import (
-	"flag"
 	"fmt"
 	"io"
 	"os"
@@ -39,7 +38,7 @@ var commands = []command{
 	{"restore", "[--list | latest | <id> | --pin <id>]", "Undo"},
 	{"generations", "<build | list | diff <a> <b> | activate <id> | rollback [<id>]> [--json]", "Undo"},
 	{"uninstall", "[--dry-run] [--yes]", "Undo"},
-	{"dev", "[run | diff | check | reset | ls | rm | project]", "Setup"},
+	{"dev", "[run | diff | check | docs | reset | ls | rm | project]", "Setup"},
 	{"hook", "<lessons|design-gate|pre-push|...>", "Plumbing"},
 	{"statusline", "", "Plumbing"},
 	{"relay", "<subcommand>", "Plumbing"},
@@ -208,11 +207,7 @@ func renderUsage(w io.Writer, tr i18n.Translator, version string, configured boo
 // subcommand, on top of any given as global flags.
 func parseInstallArgs(base installOpts, args []string) (installOpts, error) {
 	o := base
-	fs := flag.NewFlagSet("install", flag.ContinueOnError)
-	fs.SetOutput(io.Discard)
-	fs.BoolVar(&o.dryRun, "dry-run", base.dryRun, "show what would happen, change nothing")
-	fs.BoolVar(&o.yes, "yes", base.yes, "install everything applicable without the TUI")
-	fs.BoolVar(&o.copy, "copy", base.copy, "copy files instead of symlinking them")
+	fs := installFlagSet(&o, base)
 
 	const usage = "usage: aval install [--dry-run] [--yes] [--copy]"
 	if err := fs.Parse(args); err != nil {

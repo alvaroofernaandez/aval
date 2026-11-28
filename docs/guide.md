@@ -279,7 +279,7 @@ Everything deliberately installed with Homebrew is in the `Brewfile`: `brew bund
 
 ## ⌨️ Commands
 
-Full reference. `aval help` prints the usage, and so does a bare `aval` without a terminal (on a terminal it opens the hub). Global flags: `--repo`, `--version`.
+Full reference. `aval help` prints the usage, and so does a bare `aval` without a terminal (on a terminal it opens the hub). Global flags: `--repo`, `--version`. The usage and flags of every command are generated in [cli.md](cli.md).
 
 | Command | What it does | Needs the repo |
 | :--- | :--- | :---: |

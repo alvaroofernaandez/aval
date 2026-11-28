@@ -287,32 +287,13 @@ The deck fonts (Space Grotesk, IBM Plex Sans, SIL Open Font License 1.1) are emb
 
 ## Commands
 
-| Command | What it does |
-| :--- | :--- |
-| `aval doctor` | Checks links, hooks, agents and settings (`--fix`, `--json`, `--security`) |
-| `aval sync` | Writes what the repo manages into `~/.claude/settings.json` and Codex/Gemini; transactional (`--dry-run`, `--check`) |
-| `aval update` | `git pull` and links what is new (`--dry-run`) |
-| `aval restore` · `aval uninstall` | Undo an install or sync from `~/.aval-backup` (`--list`, `latest`, `<id>`, `--pin`) · remove only this repo's links |
-| `aval generations` | Immutable, content-addressed snapshots of what aval renders for Claude Code and Pi (`build`, `list`, `diff`, `activate`, `rollback`, `pin`, `prune`, `consumer`, `--json`); `aval sync` builds and activates one |
-| `aval budget` | Always-on context per agent and the latency of each hook; exits 1 when over budget |
-| `aval usage` | Tokens, and cost or plan share, from the local agent transcripts per project, session, day and consumer; 5 h and 7 d windows, budgets with `--check` (`--by`, `--window`, `--json`) |
-| `aval deps` | The external tools aval relies on, by layer, and which are missing; offline, no repo needed (`--json`, `--layer`) |
-| `aval review assess` | Risk level of the diff, from git alone, and which reviewers to run |
-| `aval rules sync` | Mirrors the shared rules of `CLAUDE.md` and the lessons into OpenCode's `AGENTS.md` (`--check`) |
-| `aval hook <name>` | `lessons` · `design-gate` · `plan-gate` · `design-shot-stop` · `rtk-rewrite` · `repo-profile` · `pre-push` · `fmt` (formats the file an agent just edited) |
-| `aval statusline` | Claude Code status line |
-| `aval deck build <spec> -o <pdf> --plan <plan>` | Plan deck as a PDF, rendered with the local browser; unlocks the plan gate in Claude Code and OpenCode |
-| `aval design ack <surface>` · `aval design gate <…>` | Design pipeline ack · measured gates: `contrast`, `tokens`, `pairs`, `hardcodes`, `theme-refs`, `component`, `emoji`, `native` |
-| `aval tmux <…>` | `sidebar-toggle`, `sidebar-follow`, `sidebar-watch`, `open-file`, `close-file`, `paste-router`, `statusbar`, `launch` |
-| `aval macos <…>` | `defaults`, `screenshot-clipboard install` / `copy` |
-| `aval kiri up` · `aval docker cleanup` | Gets Docker ready on Kiri · safe prunes (`--dry-run`) |
-| `aval pdf init` · `aval pdf assets` | PDF report project · `assets/brand.css` |
-| `aval reap-orphan-tests` | Ends orphaned test processes (`--min-age`, `--dry-run`) |
-| `aval release <…>` | Cuts versions, release candidates and promotions: [releasing](docs/releasing.md) |
-| `aval dev` | Try aval in a sandbox that never touches your machine: [dev mode](docs/devmode.md) |
-| `aval dev check` | Runs locally exactly what CI runs, one table of steps and one verdict: [dev mode](docs/devmode.md#aval-dev-check-what-ci-runs-locally) |
+Every command, its usage and its flags are in the [CLI reference](docs/cli.md), generated from the command table (`aval dev docs --write`); `aval <command> --help` prints the same text. The most used:
 
-Details for each one are in the [guide](docs/guide.md#️-commands).
+- `aval doctor` checks links, hooks, agents and settings.
+- `aval sync` writes what the repo manages into your live agent settings.
+- `aval restore` and `aval uninstall` undo an install or a sync.
+
+Narrative guides for each area are in the [guide](docs/guide.md#️-commands).
 
 <br/>
 
