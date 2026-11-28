@@ -60,8 +60,7 @@ type Report struct {
 	Agents []Agent `json:"agents"`
 	Hooks  []Hook  `json:"hooks"`
 	Over   bool    `json:"over_budget"`
-	// Profile is AVAL_HOOK_PROFILE; Skipped are the hooks it turns off, which
-	// are listed but never executed.
+	// Profile and the Skipped hooks it turns off (never executed).
 	Profile string   `json:"hook_profile,omitempty"`
 	Skipped []string `json:"hooks_skipped,omitempty"`
 	Note    string   `json:"note"`
@@ -353,17 +352,6 @@ func hookSpecs(s settingsFile) []hookSpec {
 	return out
 }
 
-var hookNameRe = regexp.MustCompile(`\bhook\s+([a-z][a-z-]*)`)
-
-// hookName is the NAME of an `aval hook NAME` command, or "".
-func hookName(h hookSpec) string {
-	m := hookNameRe.FindStringSubmatch(h.command + " " + strings.Join(h.args, " "))
-	if m == nil {
-		return ""
-	}
-	return m[1]
-}
-
 var simpleTool = regexp.MustCompile(`^[A-Za-z]+$`)
 
 // payload is a representative stdin for the event: the tool the matcher is
@@ -456,13 +444,7 @@ func Render(w io.Writer, r *Report) {
 	}
 	tw.Flush()
 	fmt.Fprintf(w, "\n%s\n", r.Note)
-	if r.Profile != "" {
-		fmt.Fprintf(w, "hook profile: %s", r.Profile)
-		if len(r.Skipped) > 0 {
-			fmt.Fprintf(w, " (not measured, off: %s)", strings.Join(r.Skipped, ", "))
-		}
-		fmt.Fprintln(w)
-	}
+	renderProfile(w, r)
 
 	if len(r.Hooks) == 0 {
 		return

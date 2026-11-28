@@ -513,6 +513,7 @@ func TestMessagesDoctor(t *testing.T) {
 				"WARN    hooks-resolve   ~/.claude/settings.json is missing; hooks not checked (fixable: aval doctor --fix)\n" +
 				"WARN    hooks-retired   ~/.claude/settings.json is missing; hooks not checked (fixable: aval doctor --fix)\n" +
 				"FAIL    hooks-drift     ~/.claude/settings.json is missing (fixable: aval doctor --fix)\n" +
+				"OK      hook-profile    profile strict: every hook active\n" +
 				"OK      agents          no ~/.claude/agents directory\n" +
 				"OK      skills          no ~/.claude/skills directory\n" +
 				"OK      plugins         no live settings.json to check\n" +
@@ -521,7 +522,7 @@ func TestMessagesDoctor(t *testing.T) {
 				"OK      overlay         absent (optional): ~/.config/aval/private\n" +
 				"OK      config          no config file, using defaults\n" +
 				"FAIL    deps            blocking tools missing: git (aval deps lists all)\n" +
-				"\n8 ok, 2 warn, 3 fail\n"},
+				"\n9 ok, 2 warn, 3 fail\n"},
 		{name: "doctor in Spanish", setup: bare, args: []string{"--lang", "es", "doctor", "--repo", "DIR/repo"}, env: []string{"PATH=DIR/empty"}, code: 1,
 			stdout: "ESTADO  COMPROBACIÓN    MENSAJE\n" +
 				"OK      links           0 manifest links in place\n" +
@@ -529,6 +530,7 @@ func TestMessagesDoctor(t *testing.T) {
 				"AVISO   hooks-resolve   ~/.claude/settings.json is missing; hooks not checked (reparable: aval doctor --fix)\n" +
 				"AVISO   hooks-retired   ~/.claude/settings.json is missing; hooks not checked (reparable: aval doctor --fix)\n" +
 				"FALLO   hooks-drift     ~/.claude/settings.json is missing (reparable: aval doctor --fix)\n" +
+				"OK      hook-profile    profile strict: every hook active\n" +
 				"OK      agents          no ~/.claude/agents directory\n" +
 				"OK      skills          no ~/.claude/skills directory\n" +
 				"OK      plugins         no live settings.json to check\n" +
@@ -537,7 +539,7 @@ func TestMessagesDoctor(t *testing.T) {
 				"OK      overlay         absent (optional): ~/.config/aval/private\n" +
 				"OK      config          no config file, using defaults\n" +
 				"FALLO   deps            blocking tools missing: git (aval deps lists all)\n" +
-				"\n8 correctos, 2 avisos, 3 fallos\n"},
+				"\n9 correctos, 2 avisos, 3 fallos\n"},
 	})
 }
 

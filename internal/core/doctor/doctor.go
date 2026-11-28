@@ -64,10 +64,7 @@ func Run(opt Options) []Result {
 		checkLinks(opt),
 		checkBroken(opt),
 	}
-	rs = append(rs, checkHooks(opt, live, liveErr)...)
-	if opt.HookProfile != nil {
-		rs = append(rs, checkHookProfile(*opt.HookProfile))
-	}
+	rs = append(append(rs, checkHooks(opt, live, liveErr)...), hookProfileResults(opt)...)
 	rs = append(rs,
 		checkAgents(opt),
 		checkSkills(opt),
@@ -376,18 +373,6 @@ func checkHooks(opt Options, live map[string]any, liveErr error) []Result {
 	}
 
 	return append(rs, checkHooksDrift(opt, cmds))
-}
-
-// checkHookProfile warns, never fails, when the profile is below strict or the
-// variable held an unknown value: degrading is allowed but never silent.
-func checkHookProfile(p HookProfile) Result {
-	switch {
-	case p.Warning != "":
-		return result("hook-profile", Warn, false, "%s", p.Warning)
-	case len(p.Inactive) > 0:
-		return result("hook-profile", Warn, false, "profile %s: inactive hooks: %s", p.Name, strings.Join(p.Inactive, ", "))
-	}
-	return result("hook-profile", OK, false, "profile %s: every hook active", p.Name)
 }
 
 func resolves(word, home string, lookPath func(string) (string, error)) bool {

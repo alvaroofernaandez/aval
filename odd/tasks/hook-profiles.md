@@ -18,11 +18,11 @@ Issue: #27 (v0.3.0 · 11). Closes #27. Unblocked by the guard (#24, merged).
 
 ## Tasks
 
-- [ ] **P1 package**: RED `TestActive_DefaultsToStrict`; table, unknown value, guard invariant, benchmark.
-- [ ] **P2 hook gate**: RED a hook off under minimal prints its line and does nothing; guard still runs.
-- [ ] **P3 doctor**: check `hook-profile`, warn below strict, lists inactive hooks.
-- [ ] **P4 session start and budget**: the notice in the SessionStart context; budget skips inactive hooks and reports the profile.
-- [ ] **P5 docs**: guide, ARCHITECTURE row, model.md.
+- [x] **P1 package**: RED `TestActive_DefaultsToStrict`; table, unknown value, guard invariant, benchmark.
+- [x] **P2 hook gate**: RED a hook off under minimal prints its line and does nothing; guard still runs.
+- [x] **P3 doctor**: check `hook-profile`, warn below strict, lists inactive hooks.
+- [x] **P4 session start and budget**: the notice in the SessionStart context; budget skips inactive hooks and reports the profile.
+- [x] **P5 docs**: guide, ARCHITECTURE row, model.md.
 
 ## Not in scope
 
