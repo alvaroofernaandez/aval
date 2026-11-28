@@ -24,6 +24,10 @@ First stable release of the native harness core. Summary of `main` since rc.9; t
 - **usage:** `aval usage` with `--by`, `--window`, `--json`, `--check` and plan share from the rate limits the status line keeps
 - **skills:** `aval skills` lists cost and use, creates, moves and switches skills
 - **dev:** `aval dev check` runs what CI runs, and CI calls it; `docs/cli.md` is generated from the command table
+- **shot:** `aval shot` captures and audits a page at several widths over CDP, replacing `shot.mjs`
+- **hooks:** `AVAL_HOOK_PROFILE` minimal, standard or strict; `aval hook done-gate`, a Stop gate that checks the diff and blocks once (the TypeScript and Python paths are unverified on real projects)
+- **mcp:** `aval mcp` lists servers with token cost and use, probes, recommends and switches them
+- **guard:** `FuzzGuardCommand` holds a deny under `sh -c`, variables and spacing
 - **relay:** clear at commit and plan-task boundaries, a capsule across `/clear`, a cold-cache advisor, exact token reading, `aval context floor` and `aval relay doctor`
 
 ### Fixes
