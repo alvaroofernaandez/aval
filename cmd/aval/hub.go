@@ -250,6 +250,7 @@ func newHubServices(e hubEnv, home, repoFlag string, us uiSettings) (ui.Services
 		return doctor.Options{
 			Repo: repo, Home: home, PrivateDir: avalsync.PrivateDir(home), GOOS: goos,
 			Security: security, ConfigPath: cfgPath, DepsProber: deps.SystemProber{GOOS: goos, Getenv: e.getenv, NoVersion: true},
+			HookProfile: doctorHookProfile(e.getenv),
 		}
 	}
 	svc.Doctor = func(security bool) []doctor.Result { return doctor.Run(pathOpt(security)) }

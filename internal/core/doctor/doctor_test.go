@@ -481,3 +481,35 @@ func TestRenderStyledAddsGlyphAndKeepsWord(t *testing.T) {
 		t.Errorf("got: %q\nwant: %q", b.String(), want)
 	}
 }
+
+func TestHookProfileCheck(t *testing.T) {
+	o := healthy(t)
+	if rs := Run(o); len(filterID(rs, "hook-profile")) != 0 {
+		t.Fatal("no profile given: the check must not run")
+	}
+
+	o.HookProfile = &HookProfile{Name: "strict"}
+	expect(t, Run(o), "hook-profile", OK, false)
+
+	o.HookProfile = &HookProfile{Name: "standard", Inactive: []string{"design-shot-stop", "done-gate"}}
+	r := expect(t, Run(o), "hook-profile", Warn, false)
+	if !strings.Contains(r.Message, "standard") || !strings.Contains(r.Message, "done-gate") {
+		t.Errorf("message must name the profile and the inactive hooks: %q", r.Message)
+	}
+
+	o.HookProfile = &HookProfile{Name: "strict", Warning: "AVAL_HOOK_PROFILE=x is not valid"}
+	r = expect(t, Run(o), "hook-profile", Warn, false)
+	if !strings.Contains(r.Message, "AVAL_HOOK_PROFILE=x") {
+		t.Errorf("message must carry the warning: %q", r.Message)
+	}
+}
+
+func filterID(rs []Result, id string) []Result {
+	var out []Result
+	for _, r := range rs {
+		if r.ID == id {
+			out = append(out, r)
+		}
+	}
+	return out
+}

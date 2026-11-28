@@ -29,4 +29,14 @@ type Options struct {
 	DepsProber deps.Prober
 	// DepsTimeout is the budget of one probe; zero means deps.DefaultTimeout.
 	DepsTimeout time.Duration
+	// HookProfile reports the hook profile; nil skips the check.
+	HookProfile *HookProfile
+}
+
+// HookProfile is the active AVAL_HOOK_PROFILE as the caller resolved it.
+type HookProfile struct {
+	Name     string
+	Inactive []string
+	// Warning is set when the variable held an unknown value.
+	Warning string
 }

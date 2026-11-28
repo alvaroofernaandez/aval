@@ -15,6 +15,7 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/agent/rateguard"
 	"github.com/alvaroofernaandez/aval/internal/agent/repoprofile"
 	"github.com/alvaroofernaandez/aval/internal/agent/rtkhook"
+	"github.com/alvaroofernaandez/aval/internal/core/doctor"
 	"github.com/alvaroofernaandez/aval/internal/deck"
 	"github.com/alvaroofernaandez/aval/internal/design/ack"
 	"github.com/alvaroofernaandez/aval/internal/design/hook"
@@ -133,4 +134,10 @@ func lessonsOptions(getenv func(string) string) lessons.Options {
 func rateGuardHosts(getenv func(string) string) ([]string, error) {
 	home, _ := userHomeDir(getenv)
 	return rateguard.Hosts(getenv, os.ReadFile, runtime.GOOS, home)
+}
+
+// doctorHookProfile is what `aval doctor` shows about AVAL_HOOK_PROFILE.
+func doctorHookProfile(getenv func(string) string) *doctor.HookProfile {
+	p, warn := hookprofile.Active(getenv)
+	return &doctor.HookProfile{Name: p.String(), Inactive: hookprofile.Inactive(p), Warning: warn}
 }

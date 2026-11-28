@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -71,4 +72,24 @@ func TestRunHookUnknownProfileWarnsAndRunsStrict(t *testing.T) {
 	if !strings.Contains(errb.String(), "AVAL_HOOK_PROFILE=paranoid") {
 		t.Errorf("want a warning naming the value, got %q", errb.String())
 	}
+}
+
+func TestRunDoctorShowsTheHookProfile(t *testing.T) {
+	repo, home := fakeMachine(t)
+	t.Setenv("AVAL_HOOK_PROFILE", "minimal")
+	var out bytes.Buffer
+	_ = runDoctor(repo, home, []string{"--json"}, &out, uiSettings{})
+	var rs []struct{ ID, Status, Message string }
+	if err := json.Unmarshal(out.Bytes(), &rs); err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range rs {
+		if r.ID == "hook-profile" {
+			if r.Status != "warn" || !strings.Contains(r.Message, "done-gate") {
+				t.Errorf("hook-profile = %+v", r)
+			}
+			return
+		}
+	}
+	t.Fatalf("no hook-profile check in %s", out.String())
 }
