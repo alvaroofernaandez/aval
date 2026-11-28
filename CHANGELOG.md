@@ -9,6 +9,30 @@ list GoReleaser generates from conventional commits (see [docs/releasing.md](doc
 This file keeps a short, dated summary per release and links the notes; the section
 "Before v0.1.0" is the history before versions existed.
 
+## v0.3.0 (2026-11-28)
+
+[Release notes](docs/releases/v0.3.0.md) · [Notas en español](docs/releases/v0.3.0.es.md)
+
+First stable release of the native harness core. Summary of `main` since rc.9; the relay stays experimental and off by default (`AVAL_RELAY`).
+
+### Features
+
+- **guard:** `aval hook guard`, a PreToolUse Bash guard with a tokenizer, rules for `rm`, force push, SQL, prune, pipe-to-shell and secrets, wrapper unwrapping, a private allow-list and a 10 ms budget
+- **secrets:** `aval secrets set, get, list, rm and exec` over macOS, Linux and Windows keychain adapters; `aval doctor --security --fix` moves inline MCP tokens into the keychain
+- **agentcfg:** a single configuration model, the Adapter interface and contract suite, the Claude Code adapter (`aval sync` renders through it) and the Pi adapter
+- **generations:** immutable content-addressed generations built and activated by `aval sync`, with `aval generations build, list, diff, activate, rollback, pin, unpin, prune and consumer`, an append-only history and a doctor check that re-hashes the active one
+- **usage:** `aval usage` with `--by`, `--window`, `--json`, `--check` and plan share from the rate limits the status line keeps
+- **skills:** `aval skills` lists cost and use, creates, moves and switches skills
+- **dev:** `aval dev check` runs what CI runs, and CI calls it; `docs/cli.md` is generated from the command table
+- **relay:** clear at commit and plan-task boundaries, a capsule across `/clear`, a cold-cache advisor, exact token reading, `aval context floor` and `aval relay doctor`
+
+### Fixes
+
+- **doctor:** the skills check skips dot-directories
+- **usage:** the price table follows the official pricing page and drops what it does not list
+- **context:** the Claude project dir is encoded like Claude Code on every OS
+- **devmode:** tree hashing skips vanished entries; hook latency tests gate on the fastest run
+
 ## v0.3.0-rc.9 (2026-11-24)
 
 [Release notes](docs/releases/v0.3.0.md) · [Notas en español](docs/releases/v0.3.0.es.md)
