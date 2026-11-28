@@ -525,7 +525,7 @@ over. It really executes the hooks; `--skip-hooks` measures context only.
 settings, `install.manifest`, installers, auth, migrations, payments, `.github/workflows` or permissions, or more
 than 400 production lines; `medium` if there is code without test changes (or more than 100 lines); `low` if there
 are only docs/tests or a small change with tests. It returns the level, the reasons and the reviewers: none,
-`review-reliability`, or all four. The `ship` skill uses it to size the self-review.
+`review-reliability`, or all four. Claude Code's built-in `/ship` can use it to size the self-review.
 
 **Usage** (`aval usage`). Tokens, and cost or plan share, from the transcripts already on disk: Claude Code's
 `projects/**/*.jsonl` under `CLAUDE_CONFIG_DIR` (comma separated; else `~/.config/claude` and `~/.claude`, the way
@@ -927,7 +927,7 @@ each tool reinstalls them on its own. Those that ship with a licence carry their
 | :--- | :--- |
 | Discipline | `plan-deck` · `strict-tdd` · `architecture-evidence` · `cognitive-doc-design` · `skill-creator` |
 | Design and UI | `design-pipeline` · `design-refactor` · `laws-of-ux` · `accessibility` · `react-19` · `tailwind-4` · `typescript` · `zod-4` · `ai-sdk-5` |
-| Git and delivery | `ship` · `branch-pr` · `chained-pr` · `prs-pro` · `work-unit-commits` · `issue-creation-pro` · `repo-prep` |
+| Git and delivery | `branch-pr` · `chained-pr` · `prs-pro` · `work-unit-commits` · `issue-creation-pro` · `repo-prep` |
 | Documents | `pdf-report` · `readme-portal` · `readme-guardian` |
 | Environment | `kiri-docker` · `kiri-health` · `docker-build-optimized` · `docker-space-optimizer` · `mac-disk-cleanup` · `lightpanda-browser` · `herdr` |
 
