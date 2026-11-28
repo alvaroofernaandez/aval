@@ -2,6 +2,7 @@ package relay
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -148,5 +149,41 @@ func TestProtocol_OnlyAutoAndManualAreRelayed(t *testing.T) {
 		if r.Action != AnswerPassthrough || r.Reason != ReasonTrigger {
 			t.Errorf("trigger %q: got %q/%q, want passthrough/%s", trig, r.Action, r.Reason, ReasonTrigger)
 		}
+	}
+}
+
+func compactWith(reading string, tokens ...int) string {
+	msgs := make([]string, len(tokens))
+	for i, n := range tokens {
+		role := "user"
+		if i%2 == 1 {
+			role = "assistant"
+		}
+		msgs[i] = fmt.Sprintf(`{"handle":"m%d","role":%q,"tokens":%d}`, i+1, role, n)
+	}
+	return `{"version":1,"event":"compact","trigger":"auto","turn":9,"fingerprint":"f","reading":` + reading +
+		`,"messages":[` + strings.Join(msgs, ",") + `],"capsule":{"first_prompt":"a","last_prompt":"b"}}`
+}
+
+// A subagent compaction once arrived with the main thread's reading (58523 for
+// a context of 203875): the answer replaced a context it had misjudged.
+func TestProtocol_CompactNeverReplacesOnAReadingThatDoesNotFit(t *testing.T) {
+	cases := map[string]struct{ in, reason string }{
+		"GainUnderTheMinimum": {
+			compactWith(`{"tokens":58523,"window":1000000,"floor":58000,"source":"exact"}`, 30000, 4000, 9000, 2000, 9000, 2000),
+			ReasonNoGain,
+		},
+		"MessagesLargerThanTheReading": {
+			compactWith(`{"tokens":58523,"window":1000000,"floor":0,"source":"exact"}`, 90000, 4000, 90000, 2000, 9000, 2000),
+			ReasonReading,
+		},
+	}
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			r := handle(t, c.in)
+			if r.Action == AnswerReplace || r.Reason != c.reason {
+				t.Fatalf("got %q/%q, want anything but replace, reason %q", r.Action, r.Reason, c.reason)
+			}
+		})
 	}
 }
