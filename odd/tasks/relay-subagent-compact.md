@@ -18,17 +18,17 @@ Decisions (owner approved the fix and a patch release, v0.3.1):
   reading below the messages it must have produced, never answers replace.
 
 ## T1 mod guard
-- [ ] RED: register-level test: compact with agentId calls no process and returns next(e)
-- [ ] GREEN: guard in register.js; sibling handlers audited
+- [x] RED: register-level test: compact with agentId calls no process and returns next(e)
+- [x] GREEN: guard in register.js; sibling handlers audited
 
 ## T2 boundary log
-- [ ] RED: Go test: a clear appends a boundary/clear metric; none appends nothing
-- [ ] GREEN: relayBoundary records it
+- [x] RED: Go test: a clear appends a boundary/clear metric; none appends nothing
+- [x] GREEN: relayBoundary records it
 
 ## T3 reading gate in Handle
-- [ ] RED: Go test: small gain and inconsistent reading do not replace
-- [ ] GREEN: gate in protocol.go
+- [x] RED: Go test: small gain and inconsistent reading do not replace
+- [x] GREEN: gate in protocol.go
 
 ## T4 ship
-- [ ] `aval dev check`, PR, merge on green, issue #65 comment
-- [ ] release v0.3.1 notes (EN, ES), changelog, tag, verify body, install, sync, doctor
+- [x] `aval dev check`, PR, merge on green, issue #65 comment
+- [x] release v0.3.1 notes (EN, ES), changelog, tag, verify body, install, sync, doctor
