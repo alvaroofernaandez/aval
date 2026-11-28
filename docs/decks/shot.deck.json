@@ -1,0 +1,24 @@
+{
+  "title": "aval shot in Go",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · shot (#43)", "title": "Render proof without Node", "lede": "aval shot talks to an installed browser directly and checks the layout at three widths."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "The proof needed a second runtime", "items": [
+      {"title": "Node and Playwright", "text": "Required to take a screenshot.", "tone": "warn"},
+      {"title": "A pinned browser", "text": "Hundreds of MB, per version.", "tone": "warn"},
+      {"title": "No proof", "text": "If the tool fails, nothing is rendered.", "tone": "warn"}
+    ]},
+    {"layout": "flow", "eyebrow": "The solution", "title": "One command, your own browser", "items": [
+      {"title": "Detect", "text": "Chrome, Brave, Edge or Chromium."},
+      {"title": "Capture", "text": "390, 768 and 1440 px.", "tone": "good"},
+      {"title": "Audit", "text": "Overflow, clipping, overlaps."}
+    ]},
+    {"layout": "checklist", "eyebrow": "What is guaranteed", "title": "A missing browser is never a pass", "items": [
+      {"title": "Exit 1 without a browser", "text": "With the way to fix it."},
+      {"title": "A hung browser is killed", "text": "No orphan processes."},
+      {"title": "Same audit as before", "text": "Parity measured before deleting the old script."},
+      {"title": "No new dependency", "text": "A small WebSocket client in Go."}
+    ]},
+    {"layout": "closing", "eyebrow": "Left out", "title": "No PDF, no downloads", "lede": "Only the design render check moves; PDF and readme scripts stay."}
+  ]
+}
