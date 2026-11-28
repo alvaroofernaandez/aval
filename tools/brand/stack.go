@@ -29,7 +29,7 @@ var lanes = []lane{
 	{"workspace", []tool{{"tmux", "tmux.svg", ""}, {"Herdr", "herdr.svg", ""}, {"yazi", "yazi.png", ""}},
 		"aval core + TUI", "v0.7.0", "sessions, panes, agents, files", markGroup},
 	{"memory and context", []tool{{"Engram", "engram.png", ""}, {"RTK", "rtk.png", ""}},
-		"aval memory + context", "v0.3.0", "native ports, tools as adapters", markGroup},
+		"aval memory + context", "v0.4.0", "native ports, tools as adapters", markGroup},
 	{"agent runtimes", []tool{{"Claude Code", "claude.svg", ""}, {"OpenCode", "opencode.svg", ""}},
 		"aval agents", "v0.4.0", "one config, one adapter per agent", markGroup},
 }
