@@ -1,6 +1,7 @@
 package mcp
 
 import (
+	"bytes"
 	"encoding/json"
 	"strings"
 )
@@ -15,3 +16,5 @@ func containsAny(s string, subs ...string) bool {
 	}
 	return false
 }
+
+func bytesReader(b []byte) *bytes.Reader { return bytes.NewReader(b) }
