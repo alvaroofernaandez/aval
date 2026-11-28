@@ -1,0 +1,24 @@
+{
+  "title": "Hook profiles",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · hook profiles (#27)", "title": "Choose how many hooks run", "lede": "One variable relaxes the heavy hooks and never the safety floor."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "Every hook decides alone", "items": [
+      {"title": "A long test suite", "text": "Does not want the Stop gate.", "tone": "warn"},
+      {"title": "No formatter", "text": "Does not want the noise.", "tone": "warn"},
+      {"title": "No single switch", "text": "Each hook has its own off flag.", "tone": "warn"}
+    ]},
+    {"layout": "flow", "eyebrow": "The solution", "title": "Three profiles", "items": [
+      {"title": "minimal", "text": "guard and lessons."},
+      {"title": "standard", "text": "adds rtk-rewrite, fmt, design-gate."},
+      {"title": "strict", "text": "default; adds done-gate and the shot stop.", "tone": "good"}
+    ]},
+    {"layout": "checklist", "eyebrow": "What is guaranteed", "title": "Degrading is never silent", "items": [
+      {"title": "Guard always runs", "text": "Under every valid profile."},
+      {"title": "A hook that is off says so", "text": "One line, exit 0."},
+      {"title": "Doctor warns", "text": "Lists the inactive hooks."},
+      {"title": "Unknown value", "text": "Falls back to strict, with a warning."}
+    ]},
+    {"layout": "closing", "eyebrow": "Left out", "title": "No per-project profiles", "lede": "Only the environment variable, for now."}
+  ]
+}

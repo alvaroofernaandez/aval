@@ -63,8 +63,9 @@ func runDoctor(repo, home string, args []string, out io.Writer, ui uiSettings) e
 	opt := doctor.Options{
 		Repo: repo, Home: home, PrivateDir: avalsync.PrivateDir(home), GOOS: runtime.GOOS,
 		Security: *security, Allow: allow,
-		ConfigPath: config.Path(os.Getenv, home, runtime.GOOS),
-		DepsProber: deps.SystemProber{GOOS: runtime.GOOS, Getenv: os.Getenv, NoVersion: true},
+		ConfigPath:  config.Path(os.Getenv, home, runtime.GOOS),
+		DepsProber:  deps.SystemProber{GOOS: runtime.GOOS, Getenv: os.Getenv, NoVersion: true},
+		HookProfile: doctorHookProfile(os.Getenv),
 	}
 
 	if *fix {

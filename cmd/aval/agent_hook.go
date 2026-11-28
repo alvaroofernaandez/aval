@@ -1,18 +1,22 @@
 package main
 
 import (
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"time"
 
 	"github.com/alvaroofernaandez/aval/internal/agent/fmthook"
 	"github.com/alvaroofernaandez/aval/internal/agent/guard"
+	"github.com/alvaroofernaandez/aval/internal/agent/hookprofile"
 	"github.com/alvaroofernaandez/aval/internal/agent/lessons"
 	"github.com/alvaroofernaandez/aval/internal/agent/rateguard"
 	"github.com/alvaroofernaandez/aval/internal/agent/repoprofile"
 	"github.com/alvaroofernaandez/aval/internal/agent/rtkhook"
+	"github.com/alvaroofernaandez/aval/internal/core/doctor"
 	"github.com/alvaroofernaandez/aval/internal/deck"
 	"github.com/alvaroofernaandez/aval/internal/design/ack"
 	"github.com/alvaroofernaandez/aval/internal/design/hook"
@@ -28,9 +32,12 @@ func runHook(args []string, c cmdIO) error {
 	if len(args) > 0 {
 		name = args[0]
 	}
+	if !hookAllowed(name, c) {
+		return nil
+	}
 	switch name {
 	case "repo-profile":
-		repoprofile.Run(in, out) // SessionStart; never fails the session
+		repoprofile.Run(in, out, profileNotes(getenv)...) // SessionStart; never fails the session
 	case "design-gate", "plan-gate", "design-shot-stop":
 		gateHook(name, in, out, getenv, home)
 	case "rate-guard":
@@ -56,6 +63,21 @@ func runHook(args []string, c cmdIO) error {
 		return newUsage("usage: aval hook lessons|repo-profile|relay-precompact|relay-sessionstart|relay-prompt|relay-sessionend|design-gate|plan-gate|design-shot-stop|rate-guard|guard|rtk-rewrite|pre-push|fmt (reads hook JSON on stdin)")
 	}
 	return nil
+}
+
+// hookAllowed applies AVAL_HOOK_PROFILE: a hook the profile turns off exits 0
+// with one line on stderr, never silently. An unknown value warns once and
+// runs as strict.
+func hookAllowed(name string, c cmdIO) bool {
+	p, warn := hookprofile.Active(c.env)
+	if warn != "" {
+		fmt.Fprintln(c.stderr, "aval hook "+name+": "+warn)
+	}
+	if hookprofile.Enabled(name, p) {
+		return true
+	}
+	fmt.Fprintln(c.stderr, hookprofile.OffLine(name, p))
+	return false
 }
 
 // gateHook runs the design and plan gates: PreToolUse (and Stop for the shot
@@ -113,4 +135,23 @@ func lessonsOptions(getenv func(string) string) lessons.Options {
 func rateGuardHosts(getenv func(string) string) ([]string, error) {
 	home, _ := userHomeDir(getenv)
 	return rateguard.Hosts(getenv, os.ReadFile, runtime.GOOS, home)
+}
+
+// doctorHookProfile is what `aval doctor` shows about AVAL_HOOK_PROFILE.
+func doctorHookProfile(getenv func(string) string) *doctor.HookProfile {
+	p, warn := hookprofile.Active(getenv)
+	return &doctor.HookProfile{Name: p.String(), Inactive: hookprofile.Inactive(p), Warning: warn}
+}
+
+// profileNotes is the SessionStart line that makes a degraded hook profile loud.
+func profileNotes(getenv func(string) string) []string {
+	p, warn := hookprofile.Active(getenv)
+	var notes []string
+	if warn != "" {
+		notes = append(notes, warn)
+	}
+	if off := hookprofile.Inactive(p); len(off) > 0 {
+		notes = append(notes, hookprofile.EnvVar+"="+p.String()+": hooks off: "+strings.Join(off, ", "))
+	}
+	return notes
 }

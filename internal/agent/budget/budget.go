@@ -17,6 +17,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"text/tabwriter"
@@ -59,7 +60,10 @@ type Report struct {
 	Agents []Agent `json:"agents"`
 	Hooks  []Hook  `json:"hooks"`
 	Over   bool    `json:"over_budget"`
-	Note   string  `json:"note"`
+	// Profile and the Skipped hooks it turns off (never executed).
+	Profile string   `json:"hook_profile,omitempty"`
+	Skipped []string `json:"hooks_skipped,omitempty"`
+	Note    string   `json:"note"`
 }
 
 // Options configures Run. Everything is a parameter so tests use fixtures.
@@ -75,6 +79,10 @@ type Options struct {
 	// SkipHooks measures context only: hooks are real commands with side
 	// effects, so this is the safe mode.
 	SkipHooks bool
+	// Profile and Inactive describe the hook profile: a hook named in
+	// Inactive is not executed, because the profile turns it off.
+	Profile  string
+	Inactive []string
 }
 
 const note = "tokens are approximate (chars/4); skills from plugins and project files are not counted"
@@ -98,7 +106,12 @@ func Run(opt Options) (*Report, error) {
 		Note:   note,
 	}
 	if !opt.SkipHooks {
+		r.Profile = opt.Profile
 		for _, h := range hookSpecs(settings) {
+			if name := hookName(h); name != "" && slices.Contains(opt.Inactive, name) {
+				r.Skipped = append(r.Skipped, name)
+				continue
+			}
 			m := measure(h, opt)
 			r.Over = r.Over || m.Over
 			r.Hooks = append(r.Hooks, m)
@@ -431,6 +444,7 @@ func Render(w io.Writer, r *Report) {
 	}
 	tw.Flush()
 	fmt.Fprintf(w, "\n%s\n", r.Note)
+	renderProfile(w, r)
 
 	if len(r.Hooks) == 0 {
 		return

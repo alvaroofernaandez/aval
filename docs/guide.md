@@ -1062,6 +1062,22 @@ interactive shell has no repeated entries, and another that startup fits in 80 m
 [ -r "$HOME/.config/zsh/secrets.zsh" ] && source "$HOME/.config/zsh/secrets.zsh"
 ```
 
+### 🎚️ Hook profiles
+
+`AVAL_HOOK_PROFILE` chooses how many hooks run. Unset means `strict`.
+
+| Profile | Hooks that run |
+| :--- | :--- |
+| `minimal` | `guard`, `lessons` |
+| `standard` | adds `rtk-rewrite`, `fmt`, `design-gate` |
+| `strict` (default) | adds `done-gate`, `design-shot-stop` |
+
+The guard runs under every profile. Safety gates outside this table (`rate-guard`, `plan-gate`, `pre-push`) and
+the session plumbing (`repo-profile`, `relay-*`) always run. A hook the profile turns off exits 0 and prints one
+line on stderr, so it never disappears silently. An unknown value runs as `strict` and warns.
+Below `strict`, `aval doctor` warns and lists the inactive hooks, the session start says so, and `aval budget`
+reports the profile and measures only the active hooks.
+
 ### 🛡️ Automatic guard
 
 `tests/secrets_test.go` runs **gitleaks** on every run and verifies:

@@ -64,7 +64,7 @@ func Run(opt Options) []Result {
 		checkLinks(opt),
 		checkBroken(opt),
 	}
-	rs = append(rs, checkHooks(opt, live, liveErr)...)
+	rs = append(append(rs, checkHooks(opt, live, liveErr)...), hookProfileResults(opt)...)
 	rs = append(rs,
 		checkAgents(opt),
 		checkSkills(opt),
