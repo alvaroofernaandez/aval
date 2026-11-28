@@ -192,6 +192,8 @@ func relayReport(sub string, asJSON bool, flags uiFlags, c cmdIO) error {
 	switch sub {
 	case "status":
 		return relayStatusCmd(asJSON, flags, c)
+	case "doctor":
+		return relayDoctorCmd(asJSON, flags, c)
 	case "log":
 		return relayLogCmd(asJSON, flags, c)
 	}

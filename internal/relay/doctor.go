@@ -13,8 +13,8 @@ const SlowHookSeconds = 5
 
 // Finding is one problem the doctor found and what fixes it.
 type Finding struct {
-	Code   string
-	Detail string // what is wrong, ASCII facts only
+	Code   string `json:"code"`
+	Detail string `json:"detail"` // what is wrong, ASCII facts only
 }
 
 // Facts is what the doctor reads; every field comes from local state.
