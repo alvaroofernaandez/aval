@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -92,4 +93,21 @@ func TestRunDoctorShowsTheHookProfile(t *testing.T) {
 		}
 	}
 	t.Fatalf("no hook-profile check in %s", out.String())
+}
+
+func TestSessionStartSaysWhenTheProfileDegrades(t *testing.T) {
+	var out bytes.Buffer
+	c := cmdIO{stdin: strings.NewReader(`{"cwd":` + q(t.TempDir()) + `}`), stdout: &out, stderr: io.Discard, env: profileEnv("standard")}
+	if err := runHook([]string{"repo-profile"}, c); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "AVAL_HOOK_PROFILE=standard") || !strings.Contains(out.String(), "done-gate") {
+		t.Errorf("session start must name the profile and what is off: %q", out.String())
+	}
+	out.Reset()
+	c.stdin, c.env = strings.NewReader(`{"cwd":`+q(t.TempDir())+`}`), profileEnv("")
+	_ = runHook([]string{"repo-profile"}, c)
+	if strings.Contains(out.String(), "AVAL_HOOK_PROFILE") {
+		t.Errorf("strict must add no notice: %q", out.String())
+	}
 }

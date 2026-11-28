@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"time"
 
 	"github.com/alvaroofernaandez/aval/internal/agent/fmthook"
@@ -36,7 +37,7 @@ func runHook(args []string, c cmdIO) error {
 	}
 	switch name {
 	case "repo-profile":
-		repoprofile.Run(in, out) // SessionStart; never fails the session
+		repoprofile.Run(in, out, profileNotes(getenv)...) // SessionStart; never fails the session
 	case "design-gate", "plan-gate", "design-shot-stop":
 		gateHook(name, in, out, getenv, home)
 	case "rate-guard":
@@ -140,4 +141,17 @@ func rateGuardHosts(getenv func(string) string) ([]string, error) {
 func doctorHookProfile(getenv func(string) string) *doctor.HookProfile {
 	p, warn := hookprofile.Active(getenv)
 	return &doctor.HookProfile{Name: p.String(), Inactive: hookprofile.Inactive(p), Warning: warn}
+}
+
+// profileNotes is the SessionStart line that makes a degraded hook profile loud.
+func profileNotes(getenv func(string) string) []string {
+	p, warn := hookprofile.Active(getenv)
+	var notes []string
+	if warn != "" {
+		notes = append(notes, warn)
+	}
+	if off := hookprofile.Inactive(p); len(off) > 0 {
+		notes = append(notes, hookprofile.EnvVar+"="+p.String()+": hooks off: "+strings.Join(off, ", "))
+	}
+	return notes
 }

@@ -19,15 +19,16 @@ type payload struct {
 	Cwd string `json:"cwd"`
 }
 
-// Run reads the SessionStart payload and prints hook JSON, or nothing.
-func Run(in io.Reader, out io.Writer) {
+// Run reads the SessionStart payload and prints hook JSON, or nothing. notes
+// are extra lines the caller wants the session to see (a degraded hook profile).
+func Run(in io.Reader, out io.Writer, notes ...string) {
 	var p payload
 	_ = json.NewDecoder(in).Decode(&p)
 	dir := p.Cwd
 	if dir == "" {
 		dir, _ = os.Getwd()
 	}
-	lines := Profile(dir)
+	lines := append(Profile(dir), notes...)
 	if len(lines) == 0 {
 		return
 	}

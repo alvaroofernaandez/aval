@@ -71,3 +71,11 @@ func TestShortAndSilentWhenNothingKnown(t *testing.T) {
 		t.Errorf("profile must stay within 6 lines: %q", got)
 	}
 }
+
+func TestRunCarriesExtraNotesEvenInAnEmptyRepo(t *testing.T) {
+	var out strings.Builder
+	Run(strings.NewReader(`{"cwd":"`+filepath.ToSlash(t.TempDir())+`"}`), &out, "hook profile minimal: fmt is off")
+	if !strings.Contains(out.String(), "hook profile minimal: fmt is off") {
+		t.Fatalf("note missing: %q", out.String())
+	}
+}
