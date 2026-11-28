@@ -21,11 +21,11 @@ Issue: #26 (v0.3.0 · 04). Closes #26. Gated by the hook profile (#27): it runs 
 
 ## Tasks
 
-- [ ] **D1 classify**: which changed files count as code.
-- [ ] **D2 commands**: scoped Go, TypeScript and Python commands; nothing detected means none.
-- [ ] **D3 gate**: stop_hook_active, no-change path, block with the reason, truncation, budget and partial warning.
-- [ ] **D4 turn marker**: `done-gate mark` and the changed-since-marker computation.
-- [ ] **D5 wiring**: `aval hook done-gate [mark]`, the Stop and UserPromptSubmit entries in settings.json, usage text, docs.
+- [x] **D1 classify**: which changed files count as code.
+- [x] **D2 commands**: scoped Go, TypeScript and Python commands; nothing detected means none.
+- [x] **D3 gate**: stop_hook_active, no-change path, block with the reason, truncation, budget and partial warning.
+- [x] **D4 turn marker**: `done-gate mark` and the changed-since-marker computation.
+- [x] **D5 wiring**: `aval hook done-gate [mark]`, the Stop and UserPromptSubmit entries in settings.json, usage text, docs.
 
 ## Not in scope
 

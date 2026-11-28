@@ -1078,6 +1078,24 @@ line on stderr, so it never disappears silently. An unknown value runs as `stric
 Below `strict`, `aval doctor` warns and lists the inactive hooks, the session start says so, and `aval budget`
 reports the profile and measures only the active hooks.
 
+### ✅ Done gate
+
+On `Stop`, `aval hook done-gate` checks the code before the agent says "done". At the start of each turn
+`aval hook done-gate mark` (UserPromptSubmit) saves HEAD and a hash of every dirty file. At Stop the gate takes the
+code files that changed since then, including commits made in the turn. Docs, JSON and other config never count.
+It runs only what covers those files:
+
+| Repo | Checks |
+| :--- | :--- |
+| Go (`go.mod`) | `go vet` and `go test` on the changed packages only |
+| TypeScript (`package.json`) | `tsc --noEmit` when there is a `tsconfig.json`, then `vitest related` or `jest --findRelatedTests` |
+| Python | `pytest` on the changed test files |
+
+A failure blocks once, with the failing lines (test names first), cut to 40 lines. With `stop_hook_active` set it
+always lets the stop go. A repo with nothing to run is never blocked. The total budget is 90 s
+(`AVAL_DONE_GATE_BUDGET`, in seconds); past it the gate does not block and warns that the check was partial.
+It runs under the `strict` profile only (see Hook profiles).
+
 ### 🛡️ Automatic guard
 
 `tests/secrets_test.go` runs **gitleaks** on every run and verifies:

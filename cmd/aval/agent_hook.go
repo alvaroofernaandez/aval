@@ -6,9 +6,11 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"time"
 
+	"github.com/alvaroofernaandez/aval/internal/agent/donegate"
 	"github.com/alvaroofernaandez/aval/internal/agent/fmthook"
 	"github.com/alvaroofernaandez/aval/internal/agent/guard"
 	"github.com/alvaroofernaandez/aval/internal/agent/hookprofile"
@@ -55,12 +57,14 @@ func runHook(args []string, c cmdIO) error {
 		fmthook.Run(in, c.stderr, fmthook.DefaultOptions())
 	case "relay-precompact", "relay-sessionstart", "relay-prompt", "relay-sessionend":
 		relayHook(name, c)
+	case "done-gate":
+		doneGate(args[1:], c)
 	case "lessons":
 		// Exit 0 whatever happens: a lessons hook that can fail is a hook that
 		// can be mistaken for a block.
 		_ = lessons.Run(in, out, lessonsOptions(getenv))
 	default:
-		return newUsage("usage: aval hook lessons|repo-profile|relay-precompact|relay-sessionstart|relay-prompt|relay-sessionend|design-gate|plan-gate|design-shot-stop|rate-guard|guard|rtk-rewrite|pre-push|fmt (reads hook JSON on stdin)")
+		return newUsage("usage: aval hook lessons|repo-profile|relay-precompact|relay-sessionstart|relay-prompt|relay-sessionend|design-gate|plan-gate|design-shot-stop|rate-guard|guard|rtk-rewrite|pre-push|fmt|done-gate (reads hook JSON on stdin)")
 	}
 	return nil
 }
@@ -154,4 +158,23 @@ func profileNotes(getenv func(string) string) []string {
 		notes = append(notes, hookprofile.EnvVar+"="+p.String()+": hooks off: "+strings.Join(off, ", "))
 	}
 	return notes
+}
+
+// doneGate is `aval hook done-gate [mark]`: Stop runs the gate, UserPromptSubmit
+// (`mark`) saves the turn-start state. Both exit 0 whatever happens.
+func doneGate(args []string, c cmdIO) {
+	home := func() (string, error) { return userHomeDir(c.env) }
+	cache, err := ack.CacheDirFrom(c.env, home)
+	if err != nil {
+		return
+	}
+	opt := donegate.Options{Cache: cache}
+	if n, err := strconv.Atoi(c.env("AVAL_DONE_GATE_BUDGET")); err == nil && n > 0 {
+		opt.Budget = time.Duration(n) * time.Second
+	}
+	if len(args) > 0 && args[0] == "mark" {
+		donegate.Mark(c.stdin, opt)
+		return
+	}
+	donegate.Run(c.stdin, c.stdout, opt)
 }

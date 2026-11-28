@@ -51,6 +51,7 @@ type Options struct {
 
 type stopInput struct {
 	SessionID      string `json:"session_id"`
+	Cwd            string `json:"cwd"`
 	StopHookActive bool   `json:"stop_hook_active"`
 }
 
@@ -66,11 +67,48 @@ func markPath(opt Options, session string) string {
 	return filepath.Join(opt.Cache, "done-gate", "mark."+unsafeID.ReplaceAllString(session, "_")+".json")
 }
 
+// DefaultBudget and DefaultMaxLines are what a zero Options means.
+const (
+	DefaultBudget   = 90 * time.Second
+	DefaultMaxLines = 40
+)
+
+// withDefaults fills what the caller left empty: the real git, runner, clock
+// and working tree, rooted at cwd when Dir is empty.
+func (o Options) withDefaults(cwd string) Options {
+	if o.Dir == "" {
+		o.Dir = cwd
+	}
+	if o.Dir == "" {
+		o.Dir, _ = os.Getwd()
+	}
+	if o.Repo == nil {
+		o.Repo = SystemRepo{Dir: o.Dir}
+	}
+	if o.Git == nil {
+		o.Git = SystemGit{}
+	}
+	if o.Runner == nil {
+		o.Runner = ExecRunner{}
+	}
+	if o.Now == nil {
+		o.Now = time.Now
+	}
+	if o.Budget <= 0 {
+		o.Budget = DefaultBudget
+	}
+	if o.MaxLines <= 0 {
+		o.MaxLines = DefaultMaxLines
+	}
+	return o
+}
+
 // Mark saves the state at the start of the turn (UserPromptSubmit). It never
 // fails the prompt: a mark that could not be saved only widens the next check.
 func Mark(in io.Reader, opt Options) {
 	var p stopInput
 	_ = json.NewDecoder(in).Decode(&p)
+	opt = opt.withDefaults(p.Cwd)
 	head, err := opt.Git.Head(opt.Dir)
 	dirty, err2 := opt.Git.Dirty(opt.Dir)
 	if err != nil || err2 != nil {
@@ -134,6 +172,7 @@ func Run(in io.Reader, out io.Writer, opt Options) {
 	if p.StopHookActive {
 		return
 	}
+	opt = opt.withDefaults(p.Cwd)
 	changed, err := changedCode(opt, p.SessionID)
 	if err != nil || len(changed) == 0 {
 		return
