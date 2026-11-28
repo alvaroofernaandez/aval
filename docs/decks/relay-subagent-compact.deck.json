@@ -1,0 +1,27 @@
+{
+  "title": "Relay: subagent compactions",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · relay subagent compact", "title": "A helper's memory is no longer mistaken for yours", "lede": "The relay treated a helper agent's compaction as the main conversation's. We make it leave helpers alone and make the log tell the truth."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "Three things went wrong at once", "items": [
+      {"title": "Wrong size", "text": "A helper at 203875 tokens was logged as 58523, the main thread's.", "tone": "warn"},
+      {"title": "Wrong summary", "text": "The helper's context was replaced by a summary of the main session.", "tone": "warn"},
+      {"title": "Wrong after", "text": "The after number came from the main thread's next reading.", "tone": "warn"}
+    ]},
+    {"layout": "compare", "eyebrow": "The idea", "title": "Helpers compact on their own", "items": [
+      {"tag": "today", "title": "Helper treated as main", "text": "Shared state is read and written by both.", "tone": "muted"},
+      {"tag": "after", "title": "Helper left alone", "text": "Claude Code compacts it natively; the relay never sees it.", "tone": "good"}
+    ]},
+    {"layout": "steps", "eyebrow": "How", "title": "Three small fixes, each tested first", "items": [
+      {"title": "Guard in the mod", "text": "Events from a helper pass straight through."},
+      {"title": "Log boundary clears", "text": "aval relay log shows them with their own action."},
+      {"title": "Check the reading", "text": "No summary swap when the numbers do not add up.", "tone": "good"}
+    ]},
+    {"layout": "table", "eyebrow": "Decisions", "title": "Why it is built this way", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["Guard every shared handler", "Same bug class, same state", "Only session.compact"],
+      ["Log boundary clears, no journal entry", "A journal entry hides the handoff capsule at SessionStart", "Journalling like a relay"],
+      ["Gate compact on the reading", "A wrong reading must not rewrite a context", "Trusting the mod"]
+    ]},
+    {"layout": "closing", "eyebrow": "Next step", "title": "Fix, test, release v0.3.1", "lede": "One PR, then a patch release."}
+  ]
+}

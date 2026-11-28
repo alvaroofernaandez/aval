@@ -25,9 +25,15 @@ async function aval($, args, input, timeoutMs = TIMEOUT_MS) {
   return r.stdout ? JSON.parse(r.stdout) : null; // commit and notify print nothing
 }
 
+// Subagents and the main session share one session id, one relay chain and
+// one commitPending, and the usage the mod reads is the main thread's. An
+// event from a subagent carries agentId; it is left to Claude Code, so the
+// relay never replaces a subagent's context nor measures it as the main one.
+const fromSubagent = (e) => e.agentId !== undefined;
+
 export const register = (on) => {
   on("session.compact", async ($, e, next) => {
-    if (!(await relayOn($))) return next(e);
+    if (fromSubagent(e) || !(await relayOn($))) return next(e);
     let resp;
     try {
       const usage = await $.session.usage();
@@ -44,7 +50,7 @@ export const register = (on) => {
 
   // Remember the request in flight; no process, no decision (ADR 0007).
   on("prompt.submit", async ($, e, next) => {
-    if (typeof e.text === "string") lastPrompt = e.text;
+    if (!fromSubagent(e) && typeof e.text === "string") lastPrompt = e.text;
     return next(e);
   });
 
@@ -57,7 +63,7 @@ export const register = (on) => {
   // reaches the new session through the SessionEnd and SessionStart hooks, and
   // the submitted text only shows the last reply again (a clear wipes it).
   on("turn.complete", async ($, e, next) => {
-    if (clearing || e.agentId !== undefined) return next(e);
+    if (clearing || fromSubagent(e)) return next(e);
     if (!submitPending && e.reason !== "answer") return next(e);
     clearing = true;
     try {
@@ -89,7 +95,7 @@ export const register = (on) => {
   // then starts the notification without waiting for it (#66): a notifier
   // that hangs or fails never holds the session.
   on("session.measure", async ($, e, next) => {
-    if (!commitPending) return next(e);
+    if (fromSubagent(e) || !commitPending) return next(e);
     commitPending = false;
     try {
       if (await relayOn($)) {

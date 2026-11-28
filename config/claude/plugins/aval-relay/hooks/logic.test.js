@@ -186,3 +186,56 @@ test("boundaryText is the text of a clear answer, else null", () => {
   assert.equal(boundaryText({ version: 99, action: "clear", text: "T" }), null);
   assert.equal(boundaryText(null), null);
 });
+
+// The handlers of register.js, driven with a fake runtime. Subagents and the
+// main session share one session id, one chain and one commitPending, so an
+// event from a subagent (it carries agentId) must reach no aval command and
+// change no shared state.
+async function harness(env = "1") {
+  const { register } = await import("./register.js?" + Math.random());
+  const handlers = {};
+  register((name, fn) => { handlers[name] = fn; });
+  const calls = [];
+  const $ = {
+    env: { get: async () => env },
+    process: { run: async (argv, opt) => { calls.push({ argv, input: JSON.parse(opt.stdin) }); return { exitCode: 0, stdout: "" }; } },
+    session: { usage: async () => ({ context: { tokens: 58523, window: 1000000 } }) },
+  };
+  const next = (e) => ({ passed: e });
+  return { handlers, calls, $, next };
+}
+
+test("session.compact of a subagent is native: next(e), no process, no commit pending", async () => {
+  const { handlers, calls, $, next } = await harness();
+  const e = { trigger: "auto", agentId: "a42f782b1c624011f", messages };
+  assert.deepEqual(await handlers["session.compact"]($, e, next), { passed: e });
+  assert.equal(calls.length, 0);
+  await handlers["session.measure"]($, { context: { tokens: 1000 } }, next);
+  assert.equal(calls.length, 0, "a subagent compaction must not leave a commit pending");
+});
+
+test("session.measure of a subagent leaves the main session's commit pending", async () => {
+  const { handlers, calls, $, next } = await harness();
+  $.process.run = async (argv, opt) => {
+    calls.push({ argv, input: JSON.parse(opt.stdin) });
+    const resp = argv[2] === "compact" ? { version: 1, action: "replace", capsule: "cap", keep: ["h3"] } : "";
+    return { exitCode: 0, stdout: resp ? JSON.stringify(resp) : "" };
+  };
+  await handlers["session.compact"]($, { trigger: "auto", messages }, next);
+  await handlers["session.measure"]($, { agentId: "sub", context: { tokens: 203875 } }, next);
+  assert.equal(calls.filter((c) => c.argv[2] === "commit").length, 0, "a subagent measure committed the main relay");
+  await handlers["session.measure"]($, { context: { tokens: 9000 } }, next);
+  assert.equal(calls.filter((c) => c.argv[2] === "commit").length, 1);
+});
+
+test("prompt.submit of a subagent does not replace the request in flight", async () => {
+  const { handlers, calls, $, next } = await harness();
+  $.process.run = async (argv, opt) => {
+    calls.push({ argv, input: JSON.parse(opt.stdin) });
+    return { exitCode: 0, stdout: JSON.stringify({ version: 1, action: "passthrough" }) };
+  };
+  await handlers["prompt.submit"]($, { text: "main request" }, next);
+  await handlers["prompt.submit"]($, { agentId: "sub", text: "subagent task" }, next);
+  await handlers["session.compact"]($, { trigger: "auto", messages }, next);
+  assert.equal(calls[0].input.prompt, "main request");
+});
