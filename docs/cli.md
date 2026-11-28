@@ -9,7 +9,7 @@ Run `aval <command> --help` for the same text in the terminal.
 - Setup: [install](#aval-install), [update](#aval-update), [sync](#aval-sync), [config](#aval-config), [dev](#aval-dev)
 - Health: [doctor](#aval-doctor), [budget](#aval-budget), [usage](#aval-usage), [deps](#aval-deps), [context](#aval-context), [version](#aval-version), [help](#aval-help)
 - Undo: [restore](#aval-restore), [generations](#aval-generations), [uninstall](#aval-uninstall)
-- Agent tooling: [rules](#aval-rules), [skills](#aval-skills), [shot](#aval-shot), [review](#aval-review), [design](#aval-design), [deck](#aval-deck), [pdf](#aval-pdf), [release](#aval-release)
+- Agent tooling: [rules](#aval-rules), [skills](#aval-skills), [mcp](#aval-mcp), [shot](#aval-shot), [review](#aval-review), [design](#aval-design), [deck](#aval-deck), [pdf](#aval-pdf), [release](#aval-release)
 - Plumbing: [hook](#aval-hook), [statusline](#aval-statusline), [relay](#aval-relay), [secrets](#aval-secrets), [tmux](#aval-tmux), [macos](#aval-macos), [reap-orphan-tests](#aval-reap-orphan-tests), [kiri](#aval-kiri), [docker](#aval-docker)
 - Global flags: [flags](#global-flags)
 
@@ -160,6 +160,14 @@ usage: aval rules sync [--check]
 aval skills: skills, their scope, cost in tokens and calls in the last 30 days; create, move, switch off or on
 
 usage: aval skills [--json] | new <name> | move <name> --to global|project | off|on <name>
+```
+
+### aval mcp
+
+```text
+aval mcp: MCP servers, their scope, always-on cost in tokens and calls in the last 30 days; probe, recommend, switch off or on
+
+usage: aval mcp [--json] [--probe] [--recommend] [--project DIR] | off|on <name>
 ```
 
 ### aval shot

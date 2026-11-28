@@ -334,6 +334,8 @@ Agent tooling
                             sync [--check]
   aval skills             skills, their scope, cost in tokens and calls in the last 30 days; create, move, switch off or on
                             [--json] | new <name> | move <name> --to global|project | off|on <name>
+  aval mcp                MCP servers, their scope, always-on cost in tokens and calls in the last 30 days; probe, recommend, switch off or on
+                            [--json] [--probe] [--recommend] [--project DIR] | off|on <name>
   aval shot               screenshots at 390, 768 and 1440 px plus an overflow, clipping and overlap check
                             <url | file.html> [--widths=390,768,1440] [--out=dir]
   aval review             git-only risk tier and reviewer lenses
@@ -431,6 +433,8 @@ Herramientas de agentes
                             sync [--check]
   aval skills             skills, su ámbito, coste en tokens y llamadas de los últimos 30 días; crear, mover, apagar o encender
                             [--json] | new <name> | move <name> --to global|project | off|on <name>
+  aval mcp                servidores MCP, su ámbito, coste fijo en tokens y llamadas de los últimos 30 días; medir, recomendar, apagar o encender
+                            [--json] [--probe] [--recommend] [--project DIR] | off|on <name>
   aval shot               capturas a 390, 768 y 1440 px y revisión de desbordes, texto cortado y controles superpuestos
                             <url | file.html> [--widths=390,768,1440] [--out=dir]
   aval review             nivel de riesgo según git y lentes de revisión

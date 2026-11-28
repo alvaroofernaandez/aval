@@ -19,12 +19,12 @@ Issue: #42 (v0.3.0 · 12). Closes #42. Reuses the executable lookup of `aval dep
 
 ## Tasks
 
-- [ ] **M1 reader**: the four sources from fixtures, no secrets in any printable form.
-- [ ] **M2 probe**: stdio and HTTP `initialize` plus `tools/list`, timeout, parallel cap, the cost cache.
-- [ ] **M3 usage**: count `mcp__<server>__` calls in the transcripts.
-- [ ] **M4 switch**: `off` and `on`, backup, atomic write, idempotent.
-- [ ] **M5 recommend**: sort by tokens saved, skip servers with recent use.
-- [ ] **M6 command**: `aval mcp`, usage text, i18n, docs.
+- [x] **M1 reader**: the four sources from fixtures, no secrets in any printable form.
+- [x] **M2 probe**: stdio and HTTP `initialize` plus `tools/list`, timeout, parallel cap, the cost cache.
+- [x] **M3 usage**: count `mcp__<server>__` calls in the transcripts.
+- [x] **M4 switch**: `off` and `on`, backup, atomic write, idempotent.
+- [x] **M5 recommend**: sort by tokens saved, skip servers with recent use.
+- [x] **M6 command**: `aval mcp`, usage text, i18n, docs.
 
 ## Not in scope
 
