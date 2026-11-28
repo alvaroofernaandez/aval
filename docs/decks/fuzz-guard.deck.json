@@ -1,0 +1,18 @@
+{
+  "title": "Fuzzing the guard",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · fuzz guard (#45)", "title": "Try to fool the guard", "lede": "Random commands, wrapped three ways, must never turn a deny into an allow."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "Hand-written cases miss the odd ones", "items": [
+      {"title": "A panic", "text": "Breaks the hook on every action.", "tone": "warn"},
+      {"title": "A slow input", "text": "Stalls the whole session.", "tone": "warn"},
+      {"title": "A wrapper", "text": "sh -c or VAR=1 hides a dangerous command.", "tone": "warn"}
+    ]},
+    {"layout": "flow", "eyebrow": "The solution", "title": "One target, three checks", "items": [
+      {"title": "Generate", "text": "Seeds from the real corpus."},
+      {"title": "Wrap", "text": "sh -c, variables, spacing.", "tone": "good"},
+      {"title": "Compare", "text": "A deny must stay a deny."}
+    ]},
+    {"layout": "closing", "eyebrow": "Result", "title": "Findings become tests", "lede": "Each failure is saved in the corpus and fixed with a regression test."}
+  ]
+}
