@@ -17,6 +17,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"text/tabwriter"
@@ -59,7 +60,11 @@ type Report struct {
 	Agents []Agent `json:"agents"`
 	Hooks  []Hook  `json:"hooks"`
 	Over   bool    `json:"over_budget"`
-	Note   string  `json:"note"`
+	// Profile is AVAL_HOOK_PROFILE; Skipped are the hooks it turns off, which
+	// are listed but never executed.
+	Profile string   `json:"hook_profile,omitempty"`
+	Skipped []string `json:"hooks_skipped,omitempty"`
+	Note    string   `json:"note"`
 }
 
 // Options configures Run. Everything is a parameter so tests use fixtures.
@@ -75,6 +80,10 @@ type Options struct {
 	// SkipHooks measures context only: hooks are real commands with side
 	// effects, so this is the safe mode.
 	SkipHooks bool
+	// Profile and Inactive describe the hook profile: a hook named in
+	// Inactive is not executed, because the profile turns it off.
+	Profile  string
+	Inactive []string
 }
 
 const note = "tokens are approximate (chars/4); skills from plugins and project files are not counted"
@@ -98,7 +107,12 @@ func Run(opt Options) (*Report, error) {
 		Note:   note,
 	}
 	if !opt.SkipHooks {
+		r.Profile = opt.Profile
 		for _, h := range hookSpecs(settings) {
+			if name := hookName(h); name != "" && slices.Contains(opt.Inactive, name) {
+				r.Skipped = append(r.Skipped, name)
+				continue
+			}
 			m := measure(h, opt)
 			r.Over = r.Over || m.Over
 			r.Hooks = append(r.Hooks, m)
@@ -339,6 +353,17 @@ func hookSpecs(s settingsFile) []hookSpec {
 	return out
 }
 
+var hookNameRe = regexp.MustCompile(`\bhook\s+([a-z][a-z-]*)`)
+
+// hookName is the NAME of an `aval hook NAME` command, or "".
+func hookName(h hookSpec) string {
+	m := hookNameRe.FindStringSubmatch(h.command + " " + strings.Join(h.args, " "))
+	if m == nil {
+		return ""
+	}
+	return m[1]
+}
+
 var simpleTool = regexp.MustCompile(`^[A-Za-z]+$`)
 
 // payload is a representative stdin for the event: the tool the matcher is
@@ -431,6 +456,13 @@ func Render(w io.Writer, r *Report) {
 	}
 	tw.Flush()
 	fmt.Fprintf(w, "\n%s\n", r.Note)
+	if r.Profile != "" {
+		fmt.Fprintf(w, "hook profile: %s", r.Profile)
+		if len(r.Skipped) > 0 {
+			fmt.Fprintf(w, " (not measured, off: %s)", strings.Join(r.Skipped, ", "))
+		}
+		fmt.Fprintln(w)
+	}
 
 	if len(r.Hooks) == 0 {
 		return

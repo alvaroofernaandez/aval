@@ -360,3 +360,26 @@ func TestGuardBudgetNeverRaisesAStricterGlobalBudget(t *testing.T) {
 		t.Errorf("a lookalike keeps the generic budget, got %v", got)
 	}
 }
+
+func TestHooksTheProfileTurnsOffAreNotMeasured(t *testing.T) {
+	home := t.TempDir()
+	write(t, filepath.Join(home, ".claude", "settings.json"),
+		`{"hooks":{"PostToolUse":[{"matcher":"Edit","hooks":[{"type":"command","command":"aval hook fmt"}]}],
+		"Stop":[{"hooks":[{"type":"command","command":"aval hook done-gate"}]}]}}`)
+	rep, err := Run(Options{Home: home, Runs: 1, Timeout: time.Second, HookBudget: time.Second,
+		Profile: "minimal", Inactive: []string{"done-gate", "fmt"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rep.Hooks) != 0 {
+		t.Errorf("measured %d hooks, want 0: %+v", len(rep.Hooks), rep.Hooks)
+	}
+	if rep.Profile != "minimal" || len(rep.Skipped) != 2 {
+		t.Errorf("profile = %q skipped = %v", rep.Profile, rep.Skipped)
+	}
+	var out strings.Builder
+	Render(&out, rep)
+	if !strings.Contains(out.String(), "hook profile: minimal") || !strings.Contains(out.String(), "done-gate") {
+		t.Errorf("render must report the profile and what was skipped:\n%s", out.String())
+	}
+}

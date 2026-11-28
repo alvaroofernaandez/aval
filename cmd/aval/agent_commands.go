@@ -2,9 +2,11 @@ package main
 
 import (
 	"io"
+	"os"
 	"time"
 
 	"github.com/alvaroofernaandez/aval/internal/agent/budget"
+	"github.com/alvaroofernaandez/aval/internal/agent/hookprofile"
 	"github.com/alvaroofernaandez/aval/internal/agent/review"
 )
 
@@ -21,8 +23,10 @@ func runBudget(home string, args []string, out io.Writer) error {
 		return err
 	}
 
+	prof, _ := hookprofile.Active(os.Getenv)
 	rep, err := budget.Run(budget.Options{
 		Home: home, Runs: *runs, Timeout: *timeout, HookBudget: *hookBudget, SkipHooks: *skip,
+		Profile: prof.String(), Inactive: hookprofile.Inactive(prof),
 	})
 	if err != nil {
 		return err
