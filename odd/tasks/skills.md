@@ -25,13 +25,13 @@ JSON by hand. `aval budget` already reads `skillOverrides` but nothing manages t
 
 ## Tasks
 
-- [ ] **K1 discovery and cost**: RED `TestDiscover_ScopesStateAndCost`.
-- [ ] **K2 usage**: `TestCountCalls_Last30Days` on a transcript fixture.
-- [ ] **K3 new and lint**: invalid and duplicate names fail.
-- [ ] **K4 move**: collision, verify, backup.
-- [ ] **K5 off and on**: only `skillOverrides` changes; idempotent.
-- [ ] **K6 CLI**: `aval skills`, text pinned in `tests/messages_test.go`, golden, docs/cli.md, ARCHITECTURE.md row, design ack.
-- [ ] **K7 cross-check**: the global-scope total equals the `skills` row of `aval budget` for the same set.
+- [x] **K1 discovery and cost**: RED `TestDiscover_ScopesStateAndCost`.
+- [x] **K2 usage**: `TestCountCalls_Last30Days` on a transcript fixture.
+- [x] **K3 new and lint**: invalid and duplicate names fail.
+- [x] **K4 move**: collision, verify, backup.
+- [x] **K5 off and on**: only `skillOverrides` changes; idempotent.
+- [x] **K6 CLI**: `aval skills`, text pinned in `tests/messages_test.go`, golden, docs/cli.md, ARCHITECTURE.md row, design ack.
+- [x] **K7 cross-check**: the global-scope total equals the `skills` row of `aval budget` for the same set.
 
 ## Decisions
 
