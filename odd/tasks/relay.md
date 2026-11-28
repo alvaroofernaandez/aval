@@ -357,9 +357,11 @@ line cannot match it. `session_id` from the status line input is not used. Bench
 
 Branch `feat/relay-doctor`.
 
-- [ ] RED `TestDoctor_FlagsModNotLoaded`. Expected failure: no finding.
-- [ ] Then `_FlagsWindowMismatch`, `_FlagsSlowSessionStartHooks`,
-      `_PrintsCapabilityVectorAndTier`, `_ExitCodeForScripts`.
+- [x] RED `TestDoctor_FlagsModNotLoaded` (`internal/relay`, then `TestRelayDoctor_*` in the command).
+      Expected failure: no finding. Done: `_FlagsWindowMismatch`, `_FlagsSlowSessionStartHooks`
+      (declared timeout over 5 s, aval hooks skipped: a hook is never run to time it),
+      tier row, exit 1 on a finding. No version-floor check: it needs the engine version
+      the mod does not send (S2).
 - [ ] Prints proven and unverified tiers against the probed 2.1.330.
 - [ ] PR `Closes #66` only if the in-app criterion is struck by an issue comment.
 

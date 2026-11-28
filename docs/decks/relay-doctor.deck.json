@@ -1,0 +1,24 @@
+{
+  "title": "aval relay doctor",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · relay doctor (#66, T16)", "title": "Know why a relay did not happen", "lede": "One command that checks the relay setup and prints the fix for each problem it finds."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "A relay that never runs looks like a relay that works", "items": [
+      {"title": "Mod not loaded", "text": "The plugin folder is missing from Claude Code, so nothing answers.", "tone": "warn"},
+      {"title": "Wrong window", "text": "The compaction window no longer matches aval's threshold.", "tone": "warn"},
+      {"title": "Slow start hooks", "text": "Other SessionStart hooks add delay after every relay.", "tone": "warn"}
+    ]},
+    {"layout": "flow", "eyebrow": "How it works", "title": "Read settings, decide, print", "items": [
+      {"title": "Read", "text": "Live settings and the plugin folder. No process is started."},
+      {"title": "Diagnose", "text": "A pure function turns facts into findings.", "tone": "good"},
+      {"title": "Print", "text": "Tier, findings with their fix, and an exit code."}
+    ]},
+    {"layout": "checklist", "eyebrow": "What is guaranteed", "title": "What the doctor always does", "items": [
+      {"title": "Shows the tier", "text": "And why it is that tier."},
+      {"title": "Names the fix", "text": "Every finding says what to run."},
+      {"title": "Exit code for scripts", "text": "Zero when healthy, non-zero when something is wrong."},
+      {"title": "Writes nothing", "text": "Read only, never touches the network."}
+    ]},
+    {"layout": "closing", "eyebrow": "Left out", "title": "In-app notices wait for spike S2", "lede": "The in-app marker and toast need the owner's interactive probe."}
+  ]
+}

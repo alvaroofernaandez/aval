@@ -963,6 +963,7 @@ aval relay pause     # this repository answers passthrough until `aval relay res
 aval relay disable   # removes exactly the keys enable added
 aval relay status    # on or off, tier, reading source and error bound, pause, last relay
 aval relay log       # every applied relay, tokens before and after (`--json` on both)
+aval relay doctor    # mod loaded, window matches, slow SessionStart hooks; exit 1 on a finding
 ```
 
 - `enable` sets `CLAUDE_CODE_AUTO_COMPACT_WINDOW` to the hard threshold (200,000 tokens by
