@@ -86,8 +86,19 @@ func TestRelayDoctor_HealthyExitsZeroAndPrintsTier(t *testing.T) {
 
 func TestRelayDoctor_FlagsSlowSessionStartHooks(t *testing.T) {
 	home := relayDoctorHome(t, "{}", true)
-	s := `{"env":` + `{"AVAL_RELAY":"1","CLAUDE_CODE_AUTO_COMPACT_WINDOW":"` + jsonInt(relayPolicy(func(string) string { return "" }).HardTokens+compactionBuffer) + `","CLAUDE_CODE_PLUGIN_DIRS":"` + filepath.Join(home, ".claude", "aval-relay") + `"},` +
-		`"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"slowtool start","timeout":30},{"type":"command","command":"aval hook x","timeout":30},{"type":"command","command":"quick","timeout":2}]}]}}`
+	b, _ := json.Marshal(map[string]any{
+		"env": map[string]any{
+			envRelay:      "1",
+			envWindow:     jsonInt(relayPolicy(func(string) string { return "" }).HardTokens + compactionBuffer),
+			envPluginDirs: filepath.Join(home, ".claude", "aval-relay"),
+		},
+		"hooks": map[string]any{"SessionStart": []any{map[string]any{"hooks": []any{
+			map[string]any{"type": "command", "command": "slowtool start", "timeout": 30},
+			map[string]any{"type": "command", "command": "aval hook x", "timeout": 30},
+			map[string]any{"type": "command", "command": "quick", "timeout": 2},
+		}}}},
+	})
+	s := string(b)
 	if err := os.WriteFile(filepath.Join(home, ".claude", "settings.json"), []byte(s), 0o600); err != nil {
 		t.Fatal(err)
 	}
