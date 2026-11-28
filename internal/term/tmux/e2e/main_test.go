@@ -94,7 +94,7 @@ func setupAndRun(m *testing.M, tmp string) int {
 			avalBin = v
 		} else {
 			avalBin = filepath.Join(tmp, "aval")
-			cmd := exec.Command("go", "build", "-o", avalBin, "./cmd/aval")
+			cmd := exec.Command("go", "build", "-buildvcs=false", "-o", avalBin, "./cmd/aval")
 			cmd.Dir = repoRoot
 			if out, err := cmd.CombinedOutput(); err != nil {
 				fmt.Fprintf(os.Stderr, "e2e: go build failed: %v\n%s", err, out)
