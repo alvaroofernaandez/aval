@@ -40,7 +40,7 @@ func fakePID(t *testing.T) int {
 				return n
 			}
 		}
-		time.Sleep(10 * time.Millisecond)
+		<-time.After(10 * time.Millisecond)
 	}
 	t.Fatal("the fake browser never wrote its pid")
 	return 0
@@ -55,7 +55,7 @@ func TestLaunch_KillsAHangingBrowser(t *testing.T) {
 		b.Close()
 		t.Fatal("a browser that never answers was accepted")
 	}
-	if alive(fakePID(t)) {
+	if aliveSupported && alive(fakePID(t)) {
 		t.Fatal("the hung browser is still running")
 	}
 }

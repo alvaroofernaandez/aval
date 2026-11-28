@@ -26,7 +26,7 @@ func runFakeBrowser(mode string) {
 	}
 	switch mode {
 	case "hang":
-		time.Sleep(time.Hour)
+		<-time.After(time.Hour)
 	case "serve":
 		serveFakeCDP()
 	}

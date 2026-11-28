@@ -8,6 +8,9 @@ import (
 // ErrNoBrowser is the absence of a Chromium-based browser.
 var ErrNoBrowser = errors.New("no Chromium-based browser found")
 
+// ErrBadBrowser is an $AVAL_BROWSER that does not point at a file.
+var ErrBadBrowser = errors.New("AVAL_BROWSER does not exist")
+
 const noBrowserAdvice = "install Chrome, Brave, Edge or Chromium, or set AVAL_BROWSER to its executable; without a browser nothing is rendered, so this is not a pass"
 
 // Detect returns the browser to render with: $AVAL_BROWSER, else the first
@@ -17,7 +20,7 @@ const noBrowserAdvice = "install Chrome, Brave, Edge or Chromium, or set AVAL_BR
 func Detect(goos string, getenv func(string) string, exists func(string) bool) (string, error) {
 	if p := getenv("AVAL_BROWSER"); p != "" {
 		if !exists(p) {
-			return "", fmt.Errorf("AVAL_BROWSER=%s does not exist", p)
+			return "", fmt.Errorf("%w: %s", ErrBadBrowser, p)
 		}
 		return p, nil
 	}

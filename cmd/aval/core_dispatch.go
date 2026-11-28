@@ -20,6 +20,8 @@ type cmdIO struct {
 	prober deps.Prober
 	// devcheck is the machine `aval dev check` runs on; nil is the real one.
 	devcheck *devCheckEnv
+	// shot is the machine `aval shot` runs on; nil is the real one.
+	shot *shotDeps
 }
 
 // exitCode is an error that ends run with exactly this code and prints
@@ -58,6 +60,8 @@ func runStandalone(name string, sub []string, repoFlag string, ui uiFlags, c cmd
 		return true, runUsage(sub, c)
 	case "skills":
 		return true, runSkills(sub, c)
+	case "shot":
+		return true, runShot(sub, c)
 	}
 	return false, nil
 }

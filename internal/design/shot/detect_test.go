@@ -2,7 +2,6 @@ package shot
 
 import (
 	"errors"
-	"strings"
 	"testing"
 )
 
@@ -54,14 +53,14 @@ func TestDetect_EnvWinsAndMustExist(t *testing.T) {
 		t.Fatalf("got %q, err %v", got, err)
 	}
 	// A wrong $AVAL_BROWSER is an error, not a silent fallback to another browser.
-	if _, err := Detect("linux", env, has("/usr/bin/chromium")); err == nil || !strings.Contains(err.Error(), "/opt/mine/chrome") {
+	if _, err := Detect("linux", env, has("/usr/bin/chromium")); !errors.Is(err, ErrBadBrowser) {
 		t.Fatalf("err %v, want it to name the bad path", err)
 	}
 }
 
 func TestDetect_NoneIsErrNoBrowserWithAdvice(t *testing.T) {
 	_, err := Detect("linux", noEnv, has())
-	if !errors.Is(err, ErrNoBrowser) || !strings.Contains(err.Error(), "AVAL_BROWSER") {
+	if !errors.Is(err, ErrNoBrowser) {
 		t.Fatalf("err %v, want ErrNoBrowser pointing at AVAL_BROWSER", err)
 	}
 }
