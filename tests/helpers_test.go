@@ -99,7 +99,7 @@ func avalBin(t testing.TB) string {
 			return
 		}
 		avalPath = filepath.Join(binDir, "aval"+exeSuffix)
-		cmd := exec.Command("go", "build", "-o", avalPath, "./cmd/aval")
+		cmd := exec.Command("go", "build", "-buildvcs=false", "-o", avalPath, "./cmd/aval")
 		cmd.Dir = repo
 		if out, err := cmd.CombinedOutput(); err != nil {
 			buildErr = fmt.Errorf("go build ./cmd/aval: %v\n%s", err, out)
