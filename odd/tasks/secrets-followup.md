@@ -32,8 +32,8 @@ adapter was run against a real store, and no budget is measured.
 
 ## Tasks
 
-- [ ] **F1 guard**: rule + corpus cases (RED: `security find-generic-password -w -s x` allowed today).
-- [ ] **F2 `security -i` exit status**: integration test on macOS, adapter fix if it exits 0.
+- [x] **F1 guard**: rule + corpus cases (RED: `security find-generic-password -w -s x` allowed today).
+- [x] **F2 `security -i` exit status**: verified 2026-12-02, it exits with the failed command status (44 not found, 45 duplicate); pinned by an integration test, no adapter change.
 - [ ] **F3 headers**: `aval secrets headers`, migration of `headers` to `headersHelper`, idempotent, redacted backup.
 - [ ] **F4 flag args**: detection shared with the check, rewrite, placeholder expansion in `exec`.
 - [ ] **F5 real stores in CI**: ubuntu and windows integration jobs.

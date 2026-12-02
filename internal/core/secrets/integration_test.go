@@ -2,7 +2,10 @@
 
 package secrets
 
-import "testing"
+import (
+	"runtime"
+	"testing"
+)
 
 func TestDefaultRoundTripAgainstTheRealKeychain(t *testing.T) {
 	s := Default()
@@ -22,5 +25,24 @@ func TestDefaultRoundTripAgainstTheRealKeychain(t *testing.T) {
 	}
 	if _, err := s.Get(n); err == nil {
 		t.Error("still there after Delete")
+	}
+}
+
+// `security -i` must fail when the command it runs fails, or macStore.Set
+// would report success for a value that was never stored.
+func TestSecurityInteractiveExitsWithTheFailedCommandStatus(t *testing.T) {
+	if runtime.GOOS != "darwin" {
+		t.Skip("macOS keychain only")
+	}
+	const n = "aval-it-exit"
+	s := &macStore{run: execRunner}
+	t.Cleanup(func() { _ = s.Delete(n) })
+	if err := s.Set(n, "v"); err != nil {
+		t.Skip("keychain not usable here:", err)
+	}
+	// Without -U a second add is a duplicate: security exits 45.
+	_, err := execRunner("security", []string{"-i"}, "add-generic-password -a "+service+" -s "+n+` -w "v"`+"\n")
+	if code, ok := exitCodeOf(err); !ok || code != 45 {
+		t.Fatalf("security -i duplicate add: err = %v, want exit status 45", err)
 	}
 }
