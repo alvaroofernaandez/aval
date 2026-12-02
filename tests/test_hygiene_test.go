@@ -56,7 +56,8 @@ func hygieneHits(t *testing.T, root string) []hygieneHit {
 			return err
 		}
 		if d.IsDir() {
-			if skip[d.Name()] && path != root {
+			// a nested checkout (a worktree has a .git file) is another tree
+			if path != root && (skip[d.Name()] || exists(filepath.Join(path, ".git"))) {
 				return filepath.SkipDir
 			}
 			return nil
@@ -205,7 +206,8 @@ func errTextHits(t *testing.T, root string) []hygieneHit {
 			return err
 		}
 		if d.IsDir() {
-			if skip[d.Name()] && path != root {
+			// a nested checkout (a worktree has a .git file) is another tree
+			if path != root && (skip[d.Name()] || exists(filepath.Join(path, ".git"))) {
 				return filepath.SkipDir
 			}
 			return nil
