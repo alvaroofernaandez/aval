@@ -21,11 +21,10 @@ Load before a structural change in this repository: a new package under `interna
 | Package | May import (internal) |
 | --- | --- |
 | `cmd/aval` | anything under `internal/` (composition root) |
-| `internal/ui` | `core/*`, `devmode`, `i18n`, `release`, `ui/caps`; `design/gate` in tests only |
+| `internal/ui` | `core/*`, `devmode`, `i18n`, `release`, `ui/caps` |
 | `internal/ui/cli` | `ui`, `ui/caps`, `i18n` |
 | `internal/core/*` | `core/*`, `release` |
-| `internal/design/hook` | `design/ack` |
-| leaves: `agent/*`, `devops/*`, `term/*`, `docs/*`, `herdr/*`, `deck`, `design/ack`, `design/gate`, `release`, `devmode`, `i18n`, `ui/caps`, `testenv`, `tools/*` | nothing internal |
+| leaves: `agent/*`, `devops/*`, `term/*`, `docs/*`, `herdr/*`, `deck`, `design/shot`, `release`, `devmode`, `i18n`, `ui/caps`, `testenv`, `tools/*` | nothing internal |
 
 Everywhere: `internal/testenv` only from `_test.go` files; nothing imports `cmd/aval`. The table above is a reading aid; `archRules` is the source.
 

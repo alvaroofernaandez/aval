@@ -92,8 +92,7 @@
     "name": "brave-browser",
     "layer": "harness",
     "used_by": [
-      "aval deck build",
-      "skill design-pipeline"
+      "aval deck build"
     ],
     "if_missing": "degrades",
     "native_substitute": "none",
@@ -177,8 +176,7 @@
     "layer": "agent",
     "used_by": [
       "aval pdf init",
-      "skill pdf-report",
-      "skill design-pipeline"
+      "skill pdf-report"
     ],
     "if_missing": "degrades",
     "native_substitute": "#43",

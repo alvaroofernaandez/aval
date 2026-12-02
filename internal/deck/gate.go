@@ -10,8 +10,8 @@ package deck
 // never block. A plan's identity is its headings: ticking boxes is progress and
 // keeps the deck valid; adding or renaming a section asks for a new deck.
 //
-// Like the design gate, it fails OPEN on anything it cannot determine: a gate
-// that hard-fails is a gate people delete.
+// It fails OPEN on anything it cannot determine: a gate that hard-fails is a
+// gate people delete.
 
 import (
 	"bufio"
@@ -164,7 +164,7 @@ func AckPlan(cache, planPath string, now time.Time) error {
 	return os.WriteFile(path, []byte(b.String()), 0o644)
 }
 
-// PlanCacheDir is XDG_CACHE_HOME, else ~/.cache (same base as the design gate).
+// PlanCacheDir is XDG_CACHE_HOME, else ~/.cache.
 func PlanCacheDir() (string, error) { return PlanCacheDirFrom(os.Getenv, os.UserHomeDir) }
 
 // PlanCacheDirFrom is PlanCacheDir over an injected environment and home lookup.

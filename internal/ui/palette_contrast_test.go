@@ -5,8 +5,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-
-	"github.com/alvaroofernaandez/aval/internal/design/gate"
 )
 
 // DESIGN.md section 10, "State colour rule (all themes)":
@@ -144,7 +142,7 @@ func paletteToken(p Palette, token string) string {
 
 func ratioOrFatal(t *testing.T, fg, bg string) float64 {
 	t.Helper()
-	r, err := gate.Ratio(fg, bg)
+	r, err := contrastRatio(fg, bg)
 	if err != nil {
 		t.Fatalf("Ratio(%s, %s): %v", fg, bg, err)
 	}

@@ -50,13 +50,13 @@ the retired harness binary (owner action after this plan).
       react-doctor, remotion-best-practices; dangling ~/.claude/skills links
 
 ## T2 Retire the design pipeline
-- [ ] RED: architecture and hook-profile tests expect no design/ack, design/hook,
+- [x] RED: architecture and hook-profile tests expect no design/ack, design/hook,
       design/gate and no design-gate or design-shot-stop hook
-- [ ] GREEN: delete internal/design/{ack,hook,gate}, cmd/aval/design.go and its wiring,
+- [x] GREEN: delete internal/design/{ack,hook,gate}, cmd/aval/design.go and its wiring,
       settings hook entries, hookprofile entries, i18n keys, deps.manifest uses,
       opencode design-gate plugin, skills/design-pipeline; move contrast helper to
       internal/ui tests; regenerate goldens and parity fixtures
-- [ ] Rules: AGENTS.md, config/claude/CLAUDE.md, config/opencode/AGENTS.md, lessons,
+- [x] Rules: AGENTS.md, config/claude/CLAUDE.md, config/opencode/AGENTS.md, lessons,
       design-reviewer and a11y-auditor agents; ADR 0002 dated amendment; README, docs
 
 ## T3 Laws of UX as a frontend rule

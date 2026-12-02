@@ -9,7 +9,7 @@ Run `aval <command> --help` for the same text in the terminal.
 - Setup: [install](#aval-install), [update](#aval-update), [sync](#aval-sync), [config](#aval-config), [dev](#aval-dev)
 - Health: [doctor](#aval-doctor), [budget](#aval-budget), [usage](#aval-usage), [deps](#aval-deps), [context](#aval-context), [version](#aval-version), [help](#aval-help)
 - Undo: [restore](#aval-restore), [generations](#aval-generations), [uninstall](#aval-uninstall)
-- Agent tooling: [rules](#aval-rules), [skills](#aval-skills), [mcp](#aval-mcp), [shot](#aval-shot), [review](#aval-review), [design](#aval-design), [deck](#aval-deck), [pdf](#aval-pdf), [release](#aval-release)
+- Agent tooling: [rules](#aval-rules), [skills](#aval-skills), [mcp](#aval-mcp), [shot](#aval-shot), [review](#aval-review), [deck](#aval-deck), [pdf](#aval-pdf), [release](#aval-release)
 - Plumbing: [hook](#aval-hook), [statusline](#aval-statusline), [relay](#aval-relay), [secrets](#aval-secrets), [tmux](#aval-tmux), [macos](#aval-macos), [reap-orphan-tests](#aval-reap-orphan-tests), [kiri](#aval-kiri), [docker](#aval-docker)
 - Global flags: [flags](#global-flags)
 
@@ -186,14 +186,6 @@ aval review: git-only risk tier and reviewer lenses
 usage: aval review assess [--base] [--json]
 ```
 
-### aval design
-
-```text
-aval design: design gates for the project in the current directory
-
-usage: aval design <gate|ack> ...
-```
-
 ### aval deck
 
 ```text
@@ -225,7 +217,7 @@ usage: aval release <status|next|patch|minor|major|rc|beta|promote|notes>
 ```text
 aval hook: agent hooks and the git pre-push gate
 
-usage: aval hook <lessons|design-gate|pre-push|...>
+usage: aval hook <lessons|plan-gate|pre-push|...>
 ```
 
 ### aval statusline

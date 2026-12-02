@@ -21,8 +21,7 @@ visual check or HTML-to-PDF render.
   *text-only* render (verified: a centered 26em page comes out full-width,
   CJK glyphs missing). Never present that output as a screenshot.
 - **Chromium only when pixels matter**: real screenshots, visual regression,
-  `aval design gate` render gates (contrast, overflow, target size, responsive,
-  reduced motion), `design-taste-frontend` look-and-fix loop, HTML-to-PDF
+  `aval shot` renders (screenshots at several widths), `design-taste-frontend` look-and-fix loop, HTML-to-PDF
   (`pdf-report` and any branded PDF/manual skill), and
   anything reading `getBoundingClientRect`/computed layout.
 - If a flow fails on Lightpanda because of a missing Web API (it is beta),

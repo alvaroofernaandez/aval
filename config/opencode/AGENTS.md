@@ -211,14 +211,6 @@ Multiple skills can apply at once. Match by file context (extensions, paths) and
 <!-- Kept byte-identical in config/opencode/AGENTS.md by
      `aval rules sync`. Edit HERE, never there. -->
 
-## Design Architecture (BLOCKING for UI work)
-
-- `.agents/DESIGN.md` outranks your taste and any skill. Read it first.
-- Before editing a visible surface: run the `design-pipeline` skill (laws,
-  direction, gates), then `aval design ack <surface>`. The PreToolUse gate denies UI
-  edits without a fresh ack. Bypass: `DESIGN_PIPELINE_OFF=1`.
-- Prove the result with `aval design gate`, never by claim.
-
 ## Plan deck (BLOCKING before executing a plan)
 
 - Before executing an `odd/tasks` plan, run the `plan-deck` skill (a local PDF via
@@ -299,14 +291,13 @@ If you cannot fill it honestly, do not write implementation code yet.
 Never use native interactive elements: no native date picker, raw `<select>`,
 `<datalist>`, browser `<dialog>`, `confirm()` or `alert()`. Use shadcn/ui + Radix
 (`components/ui/**` is exempt). Text, email, password, number, search inputs and
-`<textarea>` stay native. Enforce with
-`aval design gate native src/`,
-which must exit 0; the `design-refactor` skill covers each replacement.
+`<textarea>` stay native. Before finishing, `rg` the touched files for
+`<select`, `<datalist`, `<dialog`, `confirm(` and `alert(`; none may remain.
 
 ### ui-visual-verification
 Before claiming a visual fix or a finished screen, render it and look:
 `aval shot <url|file>` (Chromium
 screenshot at the user's viewport), then quote its paths and numbers. Never
-call a visual bug fixed from reading code; a gate you did not run is "not run".
+call a visual bug fixed from reading code; a check you did not run is "not run".
 ~1 in 5 user messages used to be a screenshot saying "sigue igual".
 <!-- /aval:lessons -->

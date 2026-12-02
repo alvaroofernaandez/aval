@@ -119,7 +119,6 @@ func TestRunExitCodes(t *testing.T) {
 		{"bad global flag", []string{"--nope"}, 2, "", "flag provided but not defined: -nope", ""},
 		{"help command", []string{"help"}, 0, "Usage:", "", ""},
 		{"unknown command", []string{"instal"}, 1, "", `error: unknown command "instal"`, ""},
-		{"failing gate reports once", []string{"design", "gate", "contrast", "#777777", "#888888"}, 1, "FAIL", "", "error:"},
 		{"unknown hook", []string{"hook", "nope"}, 1, "", "error: usage: aval hook", ""},
 	}
 	for _, c := range cases {

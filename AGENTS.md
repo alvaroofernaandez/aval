@@ -12,10 +12,9 @@ Read by any coding agent working in this repository (Claude Code loads it throug
 | Versioning, the changelog, tagging or publishing a release | `aval-release` |
 | Release notes and the changelog of a version, in English and Spanish, and the GitHub release body | `aval-release-notes` |
 | Executing a plan from `odd/tasks`, or slides of a plan | `plan-deck` |
-| Any visible surface: a TUI screen, CLI output, layout, style, copy, or `.agents/DESIGN.md` | `design-pipeline` |
 | Any feature, bug fix or behavioural refactor | `strict-tdd` |
 
-`plan-deck`, `design-pipeline` and `strict-tdd` are the skills aval distributes from `skills/`; they apply here as well.
+`plan-deck` and `strict-tdd` are the skills aval distributes from `skills/`; they apply here as well.
 
 ## Hard rules
 
@@ -25,7 +24,6 @@ Read by any coding agent working in this repository (Claude Code loads it throug
 - **Tests are deterministic.** Temp dirs only through `t.TempDir()`; no fixed sleeps.
 - **Commits.** Conventional Commits, one reviewable unit each, with its tests. No `Co-Authored-By` or AI attribution.
 - **Plan before execution.** Substantial work gets a plan in `odd/tasks/<feature>.md` and a deck (`plan-deck`) before the first source edit.
-- **Visible surfaces.** Run the design pipeline and `aval design ack <surface>` before editing one; prove it with `aval design gate`.
 - **Never push unasked.**
 - **Hooks and the statusline never load config.** They are hot paths: pure work on their input, no config read, no exec, no network. Amended 2026-11-23 (ADR 0007): a hook may start an already resolved tool under a timeout, never on its no-op path. Amended 2026-11-28 (ADR 0009): `aval hook guard` may read its private allow-list, only after a rule has matched.
 - **Opening the hub writes nothing and never touches the network.** It reads local state only (the update badge uses refs already fetched).
@@ -57,7 +55,7 @@ Report only what ran and what you observed. Never invent evidence.
 ## Where things live
 
 - `cmd/aval`: the entry point, a thin wrapper.
-- `internal/`: leaves (`agent/*`, `devops/*`, `term/*`, `herdr/*`, `deck`, `design/ack`, `design/gate`, `release`, `docs/*`, `devmode`, `i18n`, `ui/caps`, `testenv`) and `tools/*` import nothing internal; `design/hook` imports only `design/ack`; `core/*` imports only `core/*` and `release`; `ui` sits on `core/*`, `devmode`, `i18n`, `release` and `ui/caps`; `ui/cli` on `ui`, `ui/caps` and `i18n`. The model and the allowlist are in `docs/architecture/model.md` and ADR 0002; `go test ./tests/ -run Architecture` enforces them.
+- `internal/`: leaves (`agent/*`, `devops/*`, `term/*`, `herdr/*`, `deck`, `design/shot`, `release`, `docs/*`, `devmode`, `i18n`, `ui/caps`, `testenv`) and `tools/*` import nothing internal; `core/*` imports only `core/*` and `release`; `ui` sits on `core/*`, `devmode`, `i18n`, `release` and `ui/caps`; `ui/cli` on `ui`, `ui/caps` and `i18n`. The model and the allowlist are in `docs/architecture/model.md` and ADR 0002; `go test ./tests/ -run Architecture` enforces them.
 - `tests/`: repo-level guards (budgets, workflows, docs, architecture).
 - `odd/tasks/`: plans, one file per feature.
 - `docs/adr/`: architecture decision records.

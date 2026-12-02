@@ -24,4 +24,4 @@ The npm wrapper has no third-party dependencies and uses only Node's standard li
 
 | Dependency | Version | Reason | Instead of |
 | :-- | :-- | :-- | :-- |
-| `@opencode-ai/plugin` | 1.2.20 | The `Plugin` type that `plugin/design-gate.ts` and `plugin/terax-hooks.ts` are written against. | Untyped plugins, which would break silently when the OpenCode API changes. |
+| `@opencode-ai/plugin` | 1.2.20 | The `Plugin` type that `plugin/terax-hooks.ts` is written against. | Untyped plugins, which would break silently when the OpenCode API changes. |

@@ -1,13 +1,11 @@
 package ui
 
 import (
-	"io"
 	"os"
 	"strings"
 	"testing"
 	"unicode/utf8"
 
-	"github.com/alvaroofernaandez/aval/internal/design/gate"
 	"github.com/alvaroofernaandez/aval/internal/ui/caps"
 )
 
@@ -118,15 +116,14 @@ func TestWordmarkRhythm(t *testing.T) {
 
 func TestWordmarkEmojiGate(t *testing.T) {
 	for _, f := range []string{"wordmark_gen.go", "wordmark.go"} {
-		if _, err := os.Stat(f); err != nil {
+		b, err := os.ReadFile(f)
+		if err != nil {
 			t.Fatal(err)
 		}
-		var out strings.Builder
-		if code := gate.Emoji(&out, []string{f}); code != 0 {
-			t.Errorf("emoji gate failed on %s:\n%s", f, out.String())
+		if hasEmoji(string(b)) {
+			t.Errorf("emoji or pictograph in %s", f)
 		}
 	}
-	_ = io.Discard
 }
 
 func TestWordmarkTier(t *testing.T) {

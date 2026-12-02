@@ -38,14 +38,6 @@ This section carries only tooling and workflow directives — it does not restat
 <!-- Kept byte-identical in config/opencode/AGENTS.md by
      `aval rules sync`. Edit HERE, never there. -->
 
-## Design Architecture (BLOCKING for UI work)
-
-- `.agents/DESIGN.md` outranks your taste and any skill. Read it first.
-- Before editing a visible surface: run the `design-pipeline` skill (laws,
-  direction, gates), then `aval design ack <surface>`. The PreToolUse gate denies UI
-  edits without a fresh ack. Bypass: `DESIGN_PIPELINE_OFF=1`.
-- Prove the result with `aval design gate`, never by claim.
-
 ## Plan deck (BLOCKING before executing a plan)
 
 - Before executing an `odd/tasks` plan, run the `plan-deck` skill (a local PDF via

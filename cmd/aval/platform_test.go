@@ -21,7 +21,7 @@ func TestUnsupportedHereNamesTheCommandAndWSL(t *testing.T) {
 		}
 	}
 	// What does work natively must never be refused.
-	for _, cmd := range []string{"doctor", "sync", "restore", "uninstall", "hook", "statusline", "budget", "review", "design", "update", "pdf", ""} {
+	for _, cmd := range []string{"doctor", "sync", "restore", "uninstall", "hook", "statusline", "budget", "review", "update", "pdf", ""} {
 		if err := unsupportedHere("windows", cmd); err != nil {
 			t.Errorf("aval %s is supported on windows, got %v", cmd, err)
 		}

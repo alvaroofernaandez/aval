@@ -127,11 +127,6 @@
         "hooks": [
           {
             "type": "command",
-            "command": "a=\"$HOME/.local/bin/aval\"; [ -x \"$a\" ] || a=\"$(command -v aval)\"; [ -x \"$a\" ] && \"$a\" hook design-gate || true",
-            "timeout": 30
-          },
-          {
-            "type": "command",
             "command": "a=\"$HOME/.local/bin/aval\"; [ -x \"$a\" ] || a=\"$(command -v aval)\"; [ -x \"$a\" ] && \"$a\" hook plan-gate || true",
             "timeout": 10
           }
@@ -209,11 +204,6 @@
     "Stop": [
       {
         "hooks": [
-          {
-            "type": "command",
-            "command": "a=\"$HOME/.local/bin/aval\"; [ -x \"$a\" ] || a=\"$(command -v aval)\"; [ -x \"$a\" ] && \"$a\" hook design-shot-stop || true",
-            "timeout": 5
-          },
           {
             "type": "command",
             "command": "a=\"$HOME/.local/bin/aval\"; [ -x \"$a\" ] || a=\"$(command -v aval)\"; [ -x \"$a\" ] && \"$a\" hook done-gate || true",

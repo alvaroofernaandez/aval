@@ -10,7 +10,6 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/muesli/termenv"
 
-	"github.com/alvaroofernaandez/aval/internal/design/gate"
 	"github.com/alvaroofernaandez/aval/internal/ui/caps"
 )
 
@@ -91,7 +90,7 @@ func TestAvalTokensReachAAContrast(t *testing.T) {
 			t.Fatalf("LookupPalette(%q): %v", name, err)
 		}
 		for token, fg := range p.meaningful() {
-			r, err := gate.Ratio(fg, p.Background)
+			r, err := contrastRatio(fg, p.Background)
 			if err != nil {
 				t.Fatalf("%s.%s: %v", name, token, err)
 			}

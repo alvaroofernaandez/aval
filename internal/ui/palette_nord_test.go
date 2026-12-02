@@ -2,8 +2,6 @@ package ui
 
 import (
 	"testing"
-
-	"github.com/alvaroofernaandez/aval/internal/design/gate"
 )
 
 // Upstream: https://github.com/nordtheme/nord (src/nord.css)
@@ -49,7 +47,7 @@ func TestNordSwapsWereNeeded(t *testing.T) {
 		if err != nil {
 			t.Fatalf("LookupPalette(%q): %v", sw.palette, err)
 		}
-		r, err := gate.Ratio(sw.from, p.Background)
+		r, err := contrastRatio(sw.from, p.Background)
 		if err != nil {
 			t.Fatal(err)
 		}

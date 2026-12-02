@@ -374,13 +374,13 @@ func TestRunRecordsItsOriginInTheBackupRun(t *testing.T) {
 // owns the hooks key whole, so a retired tool's Stop hooks do not linger.
 func TestRunDropsHooksTheRepoRemoved(t *testing.T) {
 	opt := fakeEnv(t)
-	repoHooks := `{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"aval hook design-shot-stop"}]}]}}`
+	repoHooks := `{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"aval hook done-gate"}]}]}}`
 	write(t, filepath.Join(opt.Repo, "config/claude/settings.json"), repoHooks)
 	retired := `{"type":"command","command":"retired-tool review stop-hook"}`
 	live := filepath.Join(opt.Home, ".claude/settings.json")
 	write(t, live, `{"model":"sonnet","hooks":{`+
 		`"SessionStart":[{"hooks":[`+retired+`]}],`+
-		`"Stop":[{"hooks":[`+retired+`,{"type":"command","command":"retired-tool telemetry runtime"},{"type":"command","command":"aval hook design-shot-stop"}]}],`+
+		`"Stop":[{"hooks":[`+retired+`,{"type":"command","command":"retired-tool telemetry runtime"},{"type":"command","command":"aval hook done-gate"}]}],`+
 		`"SubagentStop":[{"hooks":[{"type":"command","command":"retired-tool telemetry runtime"}]}]}}`)
 	if _, err := Run(opt); err != nil {
 		t.Fatal(err)

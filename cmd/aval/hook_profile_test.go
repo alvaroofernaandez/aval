@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"io"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -20,35 +19,27 @@ func profileEnv(profile string) func(string) string {
 }
 
 func TestRunHookOffUnderTheProfileSaysSoAndDoesNothing(t *testing.T) {
-	cache, proj := t.TempDir(), t.TempDir()
-	t.Setenv("XDG_CACHE_HOME", cache)
-	t.Setenv("DESIGN_PIPELINE_OFF", "")
-	in := `{"session_id":"s","cwd":` + q(proj) + `,"tool_name":"Edit","tool_input":{"file_path":` + q(filepath.Join(proj, "Button.tsx")) + `}}`
 	var out, errb bytes.Buffer
-	c := cmdIO{stdin: strings.NewReader(in), stdout: &out, stderr: &errb, env: profileEnv("minimal")}
-	if err := runHook([]string{"design-gate"}, c); err != nil {
+	c := cmdIO{stdin: strings.NewReader(`{}`), stdout: &out, stderr: &errb, env: profileEnv("minimal")}
+	if err := runHook([]string{"fmt"}, c); err != nil {
 		t.Fatal(err)
 	}
 	if out.Len() != 0 {
 		t.Errorf("an off hook must print nothing on stdout, got %q", out.String())
 	}
-	if want := "aval hook design-gate: off under AVAL_HOOK_PROFILE=minimal\n"; errb.String() != want {
+	if want := "aval hook fmt: off under AVAL_HOOK_PROFILE=minimal\n"; errb.String() != want {
 		t.Errorf("stderr = %q, want %q", errb.String(), want)
 	}
 }
 
 func TestRunHookStillRunsUnderTheProfile(t *testing.T) {
-	cache, proj := t.TempDir(), t.TempDir()
-	t.Setenv("XDG_CACHE_HOME", cache)
-	t.Setenv("DESIGN_PIPELINE_OFF", "")
-	in := `{"session_id":"s","cwd":` + q(proj) + `,"tool_name":"Edit","tool_input":{"file_path":` + q(filepath.Join(proj, "Button.tsx")) + `}}`
 	var out, errb bytes.Buffer
-	c := cmdIO{stdin: strings.NewReader(in), stdout: &out, stderr: &errb, env: profileEnv("standard")}
-	if err := runHook([]string{"design-gate"}, c); err != nil {
+	c := cmdIO{stdin: strings.NewReader(`{}`), stdout: &out, stderr: &errb, env: profileEnv("standard")}
+	if err := runHook([]string{"fmt"}, c); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out.String(), `"permissionDecision":"deny"`) || errb.Len() != 0 {
-		t.Errorf("design-gate must run under standard: out=%q err=%q", out.String(), errb.String())
+	if strings.Contains(errb.String(), "off under") {
+		t.Errorf("fmt must run under standard: out=%q err=%q", out.String(), errb.String())
 	}
 }
 

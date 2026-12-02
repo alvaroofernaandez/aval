@@ -5,7 +5,7 @@ description: "Use when editing any Markdown file in aval (README, docs/, guides,
 
 ## Activation contract
 
-Load before changing a README, a page under `docs/`, an ADR, the CHANGELOG, or any image or GIF they show. Where it disagrees with a global docs skill, this one wins (`AGENTS.md`). Visible surfaces (TUI screens, CLI output) also go through `design-pipeline`.
+Load before changing a README, a page under `docs/`, an ADR, the CHANGELOG, or any image or GIF they show. Where it disagrees with a global docs skill, this one wins (`AGENTS.md`). Visible surfaces (TUI screens, CLI output) follow `.agents/DESIGN.md`.
 
 ## Hard rules
 

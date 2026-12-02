@@ -4,7 +4,7 @@ aval is one Go binary, `cmd/aval`, over packages grouped by domain in `internal/
 
 ## Package map
 
-Layers, from the top: `cmd/aval` may import anything; `ui/cli` sits on `ui`, `ui/caps` and `i18n`; `ui` sits on `core/*`, `devmode`, `i18n`, `release` and `ui/caps`; `core/*` imports only `core/*` and `release`; `design/hook` imports only `design/ack`. Every other package is a leaf: it imports nothing internal outside its tests.
+Layers, from the top: `cmd/aval` may import anything; `ui/cli` sits on `ui`, `ui/caps` and `i18n`; `ui` sits on `core/*`, `devmode`, `i18n`, `release` and `ui/caps`; `core/*` imports only `core/*` and `release`. Every other package is a leaf: it imports nothing internal outside its tests.
 
 | Package | Layer | What it does |
 | :-- | :-- | :-- |
@@ -60,9 +60,6 @@ Layers, from the top: `cmd/aval` may import anything; `ui/cli` sits on `ui`, `ui
 | `internal/agent/rules` | leaf | Mirrors the blocking rules of CLAUDE.md into OpenCode's AGENTS.md. |
 | `internal/agent/statusline` | leaf | Renders Claude Code's status line. |
 | `internal/agent/usage` | leaf | Reads Claude Code and Pi transcripts into tokens, cost and the 5 h and 7 d windows (`aval usage`). |
-| `internal/design/ack` | leaf | Records that the design pipeline ran for a project. |
-| `internal/design/gate` | leaf | Design gates: contrast, tokens, hardcoded values, specs, emoji. |
-| `internal/design/hook` | hook | The design hooks: deny UI edits until ack, ask for a render. |
 | `internal/design/shot` | leaf | Renders a page in an installed Chromium browser over DevTools and audits the layout. |
 | `internal/devops/dockerclean` | leaf | Reclaims Docker space on Kiri, never touching volumes. |
 | `internal/devops/kiri` | leaf | Makes Docker ready on Kiri, idempotently. |
@@ -103,10 +100,9 @@ flowchart LR
 | I want to… | Where | Reference test |
 | :-- | :-- | :-- |
 | Add a command | `cmd/aval` (dispatch in `main.go`), logic in its domain package | `tests/cli_smoke_test.go` |
-| Add a hook | `internal/agent/<name>`, wired in `cmd/aval/agent_hook.go` and `config/claude/settings.json` | `tests/hooks_e2e_test.go` |
+| Add a hook | `internal/agent/<name>`, wired in `cmd/aval/agent_hook.go` and `config/claude/settings.json` | `cmd/aval/agent_hook_test.go` |
 | Change what is installed | `install.manifest`, never a hard-coded path | `tests/manifest_test.go` |
 | Change how settings sync | `internal/core/sync`, `internal/core/txsync` | `internal/core/sync` tests |
-| Add a design gate | `internal/design/gate` | `tests/design_pipeline_test.go` |
 | Add user-facing text | `internal/i18n` catalogs, both languages | `internal/i18n/catalog_test.go` |
 | Add a shared skill | `skills/`, fanned out by the manifest | `tests/distributed_skills_test.go` |
 | Add a package or an import | The layers above; a new edge needs an ADR | `tests/architecture_test.go` |
