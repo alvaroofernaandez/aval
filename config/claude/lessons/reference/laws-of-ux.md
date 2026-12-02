@@ -1,14 +1,9 @@
----
-name: laws-of-ux
-description: >
-  The 30 Laws of UX as binding constraints, resolved before art direction (Hick, Fitts, Jakob...). Use when designing, building or reviewing any UI surface: nav, forms, tables, modals, dashboards, states.
----
-
 # Laws of UX
 
 30 principles from psychology and human-factors research, catalogued by Jon
-Yablonski at <https://lawsofux.com>. This skill treats them as **constraints on
-the solution space**, not as a checklist run after the fact.
+Yablonski at <https://lawsofux.com>. This reference treats them as **constraints on
+the solution space**, not as a checklist run after the fact. It is the frontend
+rule `~/.claude/lessons/frontend-ux.md` injects on a frontend edit.
 
 ## Why this runs FIRST
 
@@ -16,7 +11,7 @@ A law discovered after the direction exists does not get applied — it gets
 rationalised around. Hick's Law caps how many top-level items the navigation may
 carry; Fitts's Law sets the floor on target size and edge placement; Jakob's Law
 decides whether a novel pattern is allowed at all. Those are inputs to art
-direction, not a review pass over it. Run this before `frontend-design`.
+direction, not a review pass over it.
 
 ## Protocol
 
@@ -26,19 +21,17 @@ direction, not a review pass over it. Run this before `frontend-design`.
 3. **Convert each law into a hard number or a hard rule** for THIS surface —
    "max 5 filter chips", "44×44 CSS px minimum", "progress bar starts at 20%".
    A law stated without its consequence is decoration.
-4. **Check against `.agents/DESIGN.md`.** It is the project's source of truth. If
-   a law contradicts a recorded decision, surface the conflict; do not silently
-   pick a side.
-5. **Emit step 0 of the `[design-pipeline]` checklist** naming the specific laws
-   and what each one dictates. The gate hook denies UI edits without it.
+4. **Check against the project's design contract** (for example `DESIGN.md`) if it
+   has one. If a law contradicts a recorded decision, surface the conflict; do
+   not silently pick a side.
+5. **State the laws and their numbers** before building, in one line:
 
 ```
-0. laws-of-ux        → laws: Hick (5 nav items max), Fitts (44px targets, bottom-edge CTA),
-                       Von Restorff (single accent on primary action), Doherty (<400ms feedback)
+laws: Hick (5 nav items max), Fitts (44px targets, bottom-edge CTA),
+      Von Restorff (single accent on primary action), Doherty (<400ms feedback)
 ```
 
-Never write "laws-of-ux → applied" or echo the placeholder. Name the laws and the
-numbers they produce.
+Never write "laws applied" without naming the laws and the numbers they produce.
 
 ## Routing table — surface → governing laws
 
@@ -287,7 +280,7 @@ refuse it.
 
 ## Full reference
 
-`reference/laws.md` carries all 30 entries verbatim — definition, every takeaway,
+`laws-of-ux-catalog.md`, next to this file, carries all 30 entries verbatim — definition, every takeaway,
 and origin — for when the condensed form above is not enough.
 
 Source: <https://lawsofux.com> — Jon Yablonski, CC BY-NC-SA 4.0.

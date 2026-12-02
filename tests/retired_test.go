@@ -11,7 +11,7 @@ import (
 
 var retiredSkills = []string{
 	"repo-prep", "design-refactor", "tailwind-4", "zod-4", "ai-sdk-5",
-	"architecture-evidence",
+	"architecture-evidence", "laws-of-ux",
 }
 
 var retiredPlugins = []string{

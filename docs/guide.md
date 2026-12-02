@@ -924,7 +924,7 @@ each tool reinstalls them on its own. Those that ship with a licence carry their
 | Family | Skills |
 | :--- | :--- |
 | Discipline | `plan-deck` · `strict-tdd` · `cognitive-doc-design` · `skill-creator` |
-| Design and UI | `laws-of-ux` · `accessibility` · `react-19` · `typescript` |
+| Design and UI | `accessibility` · `react-19` · `typescript` |
 | Git and delivery | `branch-pr` · `chained-pr` · `prs-pro` · `work-unit-commits` · `issue-creation-pro` |
 | Documents | `pdf-report` · `readme-portal` · `readme-guardian` |
 | Environment | `kiri-docker` · `kiri-health` · `docker-build-optimized` · `docker-space-optimizer` · `mac-disk-cleanup` · `lightpanda-browser` · `herdr` |

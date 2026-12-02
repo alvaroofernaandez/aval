@@ -254,7 +254,8 @@ or the files, invoke it with `Skill` first. Several can apply.
 
 ## Scoped lessons
 
-UI verification and native elements, Docker/Kiri, headless browser,
+Frontend UX (Laws of UX), TDD, UI verification and native elements,
+Docker/Kiri, headless browser,
 Herdr and commit attribution live in `~/.claude/lessons/*.md`;
 `aval hook lessons` injects the matching one before an edit or command.
 
