@@ -11,14 +11,19 @@ adapter was run against a real store, and no budget is measured.
 
 - **Headers** (http/sse servers in Claude Code files): each inline header value
   goes to the keychain and the entry gets
-  `"headersHelper": "aval secrets headers <server>"`; the header leaves `headers`.
-  `aval secrets headers <server>` prints `{"Header":"value"}` from the keychain.
+  `"headersHelper": "aval secrets headers Header=NAME[,Header2=NAME2]"`; the header
+  leaves `headers`. The mappings live in the helper command (same syntax as
+  `exec`), so no extra state is needed. `aval secrets headers Header=NAME,...`
+  prints `{"Header":"value"}` from the keychain. `Authorization` and
+  `Proxy-Authorization` count as secret headers. A server whose `headersHelper`
+  is not an aval one is left alone.
   Not `${VAR}`: Claude Code reads credential-named variables as empty in remote
   `headers` (docs: mcp, "Environment variable expansion"). Other clients:
   reported, not rewritten.
 - **Flag arguments** (`--token=V`, `--token V`, `--api-key ...` in stdio `args`):
   the value goes to the keychain and the argument becomes a placeholder that
-  `aval secrets exec` replaces in the child argv: `{{secret:NAME}}`.
+  `aval secrets exec` replaces in the child argv: `{{secret:NAME}}`. `exec` accepts no mapping list
+  (`exec -- cmd`); an unknown NAME is an error, never an empty substitution.
 - **Guard**: rule `secret-read` also denies `security find-generic-password` /
   `find-internet-password` with `-w` or `-g`, and `secret-tool lookup`, through
   the existing unwrap (sh -c, env, sudo, ...).
@@ -34,8 +39,8 @@ adapter was run against a real store, and no budget is measured.
 
 - [x] **F1 guard**: rule + corpus cases (RED: `security find-generic-password -w -s x` allowed today).
 - [x] **F2 `security -i` exit status**: verified 2026-12-02, it exits with the failed command status (44 not found, 45 duplicate); pinned by an integration test, no adapter change.
-- [ ] **F3 headers**: `aval secrets headers`, migration of `headers` to `headersHelper`, idempotent, redacted backup.
-- [ ] **F4 flag args**: detection shared with the check, rewrite, placeholder expansion in `exec`.
+- [x] **F3 headers**: `aval secrets headers`, migration of `headers` to `headersHelper`, idempotent, redacted backup.
+- [x] **F4 flag args**: detection shared with the check, rewrite, placeholder expansion in `exec`.
 - [ ] **F5 real stores in CI**: ubuntu and windows integration jobs.
 - [ ] **F6 budgets**: benchmarks, budget guard, latency in the guide.
 - [ ] **F7 docs**: guide, ADR amendment (headers and flags are now rewritten), CHANGELOG.

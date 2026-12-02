@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -13,7 +14,7 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/core/secrets"
 )
 
-const secretsUsage = "usage: aval secrets set NAME | get NAME [--show] | list | rm NAME | exec NAME[,NAME2] -- cmd [args]"
+const secretsUsage = "usage: aval secrets set NAME | get NAME [--show] | list | rm NAME | exec [NAME[,NAME2]] -- cmd [args] | headers Header=NAME[,Header2=NAME2]"
 
 // secretsDeps is what the command needs from the machine: the keychain and the
 // way a child process starts.
@@ -48,6 +49,8 @@ func runSecrets(sub []string, c cmdIO, d secretsDeps) error {
 		return d.store.Delete(sub[1])
 	case "exec":
 		return secretsExec(sub[1:], d)
+	case "headers":
+		return secretsHeaders(sub[1:], c, d)
 	}
 	return newUsage(secretsUsage)
 }
@@ -76,18 +79,52 @@ func secretsGet(args []string, c cmdIO, d secretsDeps) error {
 	return err
 }
 
+// secretsExec runs a command with secrets injected. Every {{secret:NAME}} in
+// the command's argv is expanded to the secret's value, whatever the command:
+// that is documented behaviour, not limited to arguments aval wrote itself.
 func secretsExec(args []string, d secretsDeps) error {
 	i := slices.Index(args, "--")
-	if i != 1 || i == len(args)-1 {
+	if i < 0 || i > 1 || i == len(args)-1 {
 		return newUsage(secretsUsage)
 	}
-	env, err := secrets.ChildEnv(d.store, strings.Split(args[0], ","), os.Environ())
+	var names []string
+	if i == 1 {
+		names = strings.Split(args[0], ",")
+	}
+	env, err := secrets.ChildEnv(d.store, names, os.Environ())
 	if err != nil {
 		return err
 	}
-	path, err := exec.LookPath(args[i+1])
+	argv, err := secrets.ExpandArgs(d.store, args[i+1:])
 	if err != nil {
 		return err
 	}
-	return d.exec(path, args[i+1:], env)
+	path, err := exec.LookPath(argv[0])
+	if err != nil {
+		return err
+	}
+	return d.exec(path, argv, env)
+}
+
+// secretsHeaders is the headersHelper of an http/sse MCP server: it prints the
+// JSON object Claude Code reads, one header per Header=NAME mapping.
+func secretsHeaders(args []string, c cmdIO, d secretsDeps) error {
+	if len(args) != 1 {
+		return newUsage(secretsUsage)
+	}
+	headers := map[string]string{}
+	for _, m := range strings.Split(args[0], ",") {
+		h, name, ok := strings.Cut(m, "=")
+		if !ok || !secrets.ValidName(h) {
+			return newUsage(secretsUsage)
+		}
+		v, err := d.store.Get(name)
+		if err != nil {
+			return err
+		}
+		headers[h] = v
+	}
+	enc := json.NewEncoder(c.stdout)
+	enc.SetEscapeHTML(false)
+	return enc.Encode(headers)
 }

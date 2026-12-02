@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
@@ -104,5 +105,48 @@ func TestSecretsUsageErrors(t *testing.T) {
 		if err := newRig().run("v", args...); err == nil {
 			t.Errorf("%v: want an error", args)
 		}
+	}
+}
+
+func TestSecretsHeadersPrintsAJSONObjectFromTheKeychain(t *testing.T) {
+	r := newRig()
+	_ = r.store.Set("api.Authorization", "Bearer "+sentinel)
+	_ = r.store.Set("api.X-Key", "k")
+	if err := r.run("", "headers", "Authorization=api.Authorization,X-Key=api.X-Key"); err != nil {
+		t.Fatal(err)
+	}
+	var got map[string]string
+	if err := json.Unmarshal(r.out.Bytes(), &got); err != nil {
+		t.Fatalf("stdout is not a JSON object: %q", r.out.String())
+	}
+	if got["Authorization"] != "Bearer "+sentinel || got["X-Key"] != "k" || len(got) != 2 {
+		t.Errorf("headers = %v", got)
+	}
+}
+
+func TestSecretsHeadersErrors(t *testing.T) {
+	r := newRig()
+	if err := r.run("", "headers", "Authorization=missing"); !errors.Is(err, secrets.ErrNotFound) || r.out.Len() != 0 {
+		t.Errorf("missing secret: err = %v, out = %q; want ErrNotFound and no output", err, r.out.String())
+	}
+	for _, args := range [][]string{{"headers"}, {"headers", "NoEquals"}, {"headers", "=x"}, {"headers", "bad name=x"}} {
+		if err := newRig().run("", args...); err == nil {
+			t.Errorf("%v: want an error", args)
+		}
+	}
+}
+
+func TestSecretsExecExpandsPlaceholdersInTheChildArgv(t *testing.T) {
+	r := newRig()
+	_ = r.store.Set("srv.token", sentinel)
+	if err := r.run("", "exec", "--", "echo", "--token={{secret:srv.token}}", "plain"); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"echo", "--token=" + sentinel, "plain"}; !slices.Equal(r.execArgv, want) {
+		t.Errorf("exec argv = %v, want %v (no mapping list is allowed)", r.execArgv, want)
+	}
+	r = newRig()
+	if err := r.run("", "exec", "--", "echo", "{{secret:nope}}"); !errors.Is(err, secrets.ErrNotFound) || r.execCalled {
+		t.Errorf("unknown name: err = %v, exec called = %v; want ErrNotFound and no exec", err, r.execCalled)
 	}
 }

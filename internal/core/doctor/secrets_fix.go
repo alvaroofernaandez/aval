@@ -2,9 +2,12 @@ package doctor
 
 // Secret migration (aval doctor --security --fix). A stdio MCP server with a
 // literal token in env gets the value copied into the keychain and its entry
-// rewritten to `aval secrets exec VAR=NAME -- <original command>`. Headers and
-// flag arguments are reported by the check but not rewritten: there is no
-// process to wrap. Values never appear in a returned message.
+// rewritten to `aval secrets exec VAR=NAME -- <original command>`. An http/sse
+// server with a literal header gets the value in the keychain, the header out of
+// `headers` and `"headersHelper": "aval secrets headers Header=NAME,..."`.
+// The value of a secret flag (`--token=V`, `--token V`) goes the same way and
+// the argument becomes `{{secret:NAME}}`, which `aval secrets exec` expands in
+// the child argv. Values never appear in a returned message.
 
 import (
 	"bytes"
@@ -12,6 +15,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -19,6 +23,37 @@ import (
 )
 
 type secretSet struct{ name, value string }
+
+// namer picks the keychain name for a secret from its base name and value.
+type namer func(base, value string) string
+
+// allocator hands out keychain names that are unique within one migration run:
+// a name taken by a different value, here or already in the store, gets a
+// numeric suffix, so no Set overwrites another secret. The same value reuses its name.
+type allocator struct {
+	store secrets.Store
+	used  map[string]string
+}
+
+func (a *allocator) name(base, value string) string {
+	for i := 1; ; i++ {
+		n := base
+		if i > 1 {
+			n = fmt.Sprintf("%s-%d", base, i)
+		}
+		if v, ok := a.used[n]; ok {
+			if v == value {
+				return n
+			}
+			continue
+		}
+		if got, err := a.store.Get(n); err == nil && got != value {
+			continue
+		}
+		a.used[n] = value
+		return n
+	}
+}
 
 // Moved is one env key that went to the keychain. It carries no value.
 type Moved struct{ Server, Key, Name string }
@@ -31,6 +66,7 @@ type Moved struct{ Server, Key, Name string }
 // as server, key and keychain name, never a value. A second run finds nothing to do.
 func MigrateSecrets(opt Options, store secrets.Store, before func(path string, redacted []byte) error) ([]Moved, error) {
 	var moved []Moved
+	alloc := &allocator{store: store, used: map[string]string{}}
 	for _, path := range mcpFiles(opt) {
 		doc, err := readJSONNumbers(path)
 		if err != nil {
@@ -43,7 +79,7 @@ func MigrateSecrets(opt Options, store secrets.Store, before func(path string, r
 		var sets []secretSet
 		var names []Moved
 		eachServer(doc, func(name string, srv map[string]any) {
-			s, n := migrateServer(name, srv, false)
+			s, n := migrateServer(name, srv, false, alloc.name)
 			sets, names = append(sets, s...), append(names, n...)
 		})
 		if len(sets) == 0 {
@@ -111,12 +147,77 @@ func eachServer(doc map[string]any, visit func(name string, srv map[string]any))
 	}
 }
 
-// migrateServer rewrites one stdio server in place and returns the secrets to
+// migrateServer rewrites one server in place (a stdio one by its env, an
+// http/sse one by its headers) and returns the secrets to store and the
+// "server KEY" labels.
+func migrateServer(server string, srv map[string]any, redact bool, nameOf namer) ([]secretSet, []Moved) {
+	if cmd, _ := srv["command"].(string); cmd == "" {
+		return migrateHeaders(server, srv, redact, nameOf)
+	}
+	return migrateStdio(server, srv, redact, nameOf)
+}
+
+const headersHelper = "aval secrets headers "
+
+// migrateHeaders moves the literal header values of an http/sse server into the
+// keychain: the header leaves headers and headersHelper rebuilds it at connect
+// time. A header Claude Code cannot get back through our helper (a name that is
+// not shell-safe, or another headersHelper that already owns the headers) stays.
+func migrateHeaders(server string, srv map[string]any, redact bool, nameOf namer) ([]secretSet, []Moved) {
+	headers, _ := srv["headers"].(map[string]any)
+	helper, _ := srv["headersHelper"].(string)
+	if len(headers) == 0 || helper != "" && !strings.HasPrefix(helper, headersHelper) {
+		return nil, nil
+	}
+	keys := make([]string, 0, len(headers))
+	for k := range headers {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	var sets []secretSet
+	var maps []string
+	var labels []Moved
+	for _, k := range keys {
+		v, _ := headers[k].(string)
+		if !secrets.ValidName(k) || !literalHeaderSecret(k, v) {
+			continue
+		}
+		name := nameOf(secretNameFor(server, k), v)
+		sets = append(sets, secretSet{name, v})
+		maps = append(maps, k+"="+name)
+		labels = append(labels, Moved{server, k, name})
+		if redact {
+			headers[k] = "<keychain:" + name + ">"
+		} else {
+			delete(headers, k)
+		}
+	}
+	if len(sets) == 0 || redact {
+		return sets, labels
+	}
+	if len(headers) == 0 {
+		delete(srv, "headers")
+	}
+	if helper == "" {
+		helper = headersHelper
+	} else {
+		helper += ","
+	}
+	srv["headersHelper"] = helper + strings.Join(maps, ",")
+	return sets, labels
+}
+
+// migrateStdio rewrites one stdio server in place and returns the secrets to
 // store and the "server KEY" labels.
-func migrateServer(server string, srv map[string]any, redact bool) ([]secretSet, []Moved) {
-	cmd, _ := srv["command"].(string)
+func migrateStdio(server string, srv map[string]any, redact bool, nameOf namer) ([]secretSet, []Moved) {
 	env, _ := srv["env"].(map[string]any)
-	if cmd == "" || len(env) == 0 {
+	var flags []argSecret
+	for _, a := range argSecrets(srv) {
+		if a.flag {
+			flags = append(flags, a)
+		}
+	}
+	if len(env) == 0 && len(flags) == 0 {
 		return nil, nil
 	}
 	keys := make([]string, 0, len(env))
@@ -132,7 +233,7 @@ func migrateServer(server string, srv map[string]any, redact bool) ([]secretSet,
 		if v == "" || !literalSecret(k, v) {
 			continue
 		}
-		name := secretNameFor(server, k)
+		name := nameOf(secretNameFor(server, k), v)
 		sets = append(sets, secretSet{name, v})
 		maps = append(maps, k+"="+name)
 		labels = append(labels, Moved{server, k, name})
@@ -142,22 +243,59 @@ func migrateServer(server string, srv map[string]any, redact bool) ([]secretSet,
 			delete(env, k)
 		}
 	}
+	args, _ := srv["args"].([]any)
+	flagSets, flagLabels := migrateFlags(server, args, flags, redact, nameOf)
+	sets, labels = append(sets, flagSets...), append(labels, flagLabels...)
 	if len(sets) == 0 || redact {
 		return sets, labels
 	}
 	if len(env) == 0 {
 		delete(srv, "env")
 	}
-	args, _ := srv["args"].([]any)
-	if cmd == "aval" && len(args) >= 4 && args[0] == "secrets" && args[1] == "exec" {
-		args[2] = fmt.Sprint(args[2]) + "," + strings.Join(maps, ",")
-		srv["args"] = args
-		return sets, labels
-	}
-	wrapped := []any{"secrets", "exec", strings.Join(maps, ","), "--", cmd}
-	srv["args"] = append(wrapped, args...)
-	srv["command"] = "aval"
+	wrapExec(srv, args, strings.Join(maps, ","))
 	return sets, labels
+}
+
+// migrateFlags replaces the value of each secret flag, in args, with a
+// {{secret:NAME}} placeholder (or a <keychain:NAME> one in a redacted copy).
+func migrateFlags(server string, args []any, flags []argSecret, redact bool, nameOf namer) ([]secretSet, []Moved) {
+	var sets []secretSet
+	var labels []Moved
+	for _, f := range flags {
+		name := nameOf(secretNameFor(server, strings.TrimLeft(f.key, "-")), f.value)
+		sets = append(sets, secretSet{name, f.value})
+		labels = append(labels, Moved{server, f.key, name})
+		arg, _ := args[f.idx].(string)
+		repl := secrets.Placeholder(name)
+		if redact {
+			repl = "<keychain:" + name + ">"
+		}
+		args[f.idx] = arg[:len(arg)-len(f.value)] + repl
+	}
+	return sets, labels
+}
+
+// wrapExec makes the server run under `aval secrets exec [mapping] --`, or adds
+// mapping to the wrapper it already has.
+func wrapExec(srv map[string]any, args []any, mapping string) {
+	if dash, ok := wrapperDash(srv, args); ok {
+		switch {
+		case mapping == "":
+		case dash == 3:
+			args[2] = fmt.Sprint(args[2]) + "," + mapping
+		default:
+			args = slices.Insert(args, 2, any(mapping))
+		}
+		srv["args"] = args
+		return
+	}
+	wrapped := []any{"secrets", "exec"}
+	if mapping != "" {
+		wrapped = append(wrapped, mapping)
+	}
+	cmd, _ := srv["command"].(string)
+	srv["args"] = append(append(wrapped, "--", cmd), args...)
+	srv["command"] = "aval"
 }
 
 // secretNameFor is the keychain name of a server's env key: legal characters only.
@@ -228,8 +366,30 @@ func redactedCopy(doc map[string]any) ([]byte, error) {
 	if err := dec.Decode(&cp); err != nil {
 		return nil, err
 	}
-	eachServer(cp, func(name string, srv map[string]any) { migrateServer(name, srv, true) })
+	eachServer(cp, func(name string, srv map[string]any) {
+		migrateServer(name, srv, true, func(base, _ string) string { return base })
+		redactRest(srv)
+	})
 	return marshalIndent(cp)
+}
+
+// redactRest blanks every value the check still reports after migrateServer
+// named what it can: a header whose name is not shell-safe or that another
+// headersHelper owns, a bare KEY=VALUE arg. The backup never holds one.
+func redactRest(srv map[string]any) {
+	const mask = "<redacted>"
+	headers, _ := srv["headers"].(map[string]any)
+	for k, v := range headers {
+		if s, _ := v.(string); !strings.HasPrefix(s, "<keychain:") && literalHeaderSecret(k, s) {
+			headers[k] = mask
+		}
+	}
+	args, _ := srv["args"].([]any)
+	for _, a := range argSecrets(srv) {
+		if arg, _ := args[a.idx].(string); !strings.HasPrefix(a.value, "<keychain:") {
+			args[a.idx] = arg[:len(arg)-len(a.value)] + mask
+		}
+	}
 }
 
 // marshalIndent keeps <, > and & as they are (a URL with & must not turn into

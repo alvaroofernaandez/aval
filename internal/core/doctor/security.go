@@ -15,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -292,6 +293,7 @@ var (
 	secretName = regexp.MustCompile(`(?i)(token|secret|key|passw(or)?d)`)
 	flagEq     = regexp.MustCompile(`^-{1,2}([A-Za-z0-9_.-]+)=(.*)$`)
 	envEq      = regexp.MustCompile(`^([A-Za-z_][A-Za-z0-9_]*)=(.*)$`)
+	authHeader = regexp.MustCompile(`(?i)^(proxy-)?authorization$`)
 )
 
 // isReference reports whether a value defers to the environment instead of
@@ -300,11 +302,79 @@ func isReference(v string) bool {
 	// Quotes around the value do not make it literal: "$(security ...)" and
 	// '${VAR}' are still resolved at launch.
 	v = strings.TrimLeft(v, `"'`)
-	return v == "" || strings.Contains(v, "${") || strings.HasPrefix(v, "$") || strings.HasPrefix(v, "`")
+	return v == "" || strings.Contains(v, "${") || strings.Contains(v, "{{secret:") || strings.HasPrefix(v, "$") || strings.HasPrefix(v, "`")
 }
 
 func literalSecret(name, value string) bool {
 	return secretName.MatchString(name) && !isReference(value)
+}
+
+// literalHeaderSecret is literalSecret plus the Authorization headers, whose
+// names say nothing about a secret but whose values always are one.
+func literalHeaderSecret(name, value string) bool {
+	return authHeader.MatchString(name) && !isReference(value) || literalSecret(name, value)
+}
+
+// secretFlagName reports whether a flag name (no dashes) names a secret: its
+// last word (split on - and _) is a secret word, and it is not a no-* switch.
+// So --api-key and --client-secret are, --keyboard, --max-tokens, --keyfile and
+// --no-token-check are not.
+func secretFlagName(name string) bool {
+	words := strings.FieldsFunc(strings.ToLower(name), func(r rune) bool { return r == '-' || r == '_' })
+	if len(words) == 0 || words[0] == "no" {
+		return false
+	}
+	return slices.Contains([]string{"token", "secret", "key", "apikey", "password", "passwd", "pass", "passphrase", "pwd"}, words[len(words)-1])
+}
+
+// argSecret is a literal secret in a stdio server's args.
+type argSecret struct {
+	key   string // as reported: "--token", "api-key" or a bare KEY=VALUE's KEY
+	idx   int    // the arg that holds the value
+	value string // a suffix of that arg
+	flag  bool   // the value of a flag (rewritable), not a bare KEY=VALUE
+}
+
+// wrapperDash is the index of the "--" of an `aval secrets exec [MAPS] -- cmd`
+// entry, which migration produces: its own arguments are not secrets.
+func wrapperDash(srv map[string]any, args []any) (int, bool) {
+	cmd, _ := srv["command"].(string)
+	dash := slices.Index(args, any("--"))
+	ok := cmd == "aval" && len(args) >= 4 && args[0] == "secrets" && args[1] == "exec" && (dash == 2 || dash == 3)
+	return dash, ok
+}
+
+// argSecrets finds the literal secrets in a server's args: --flag=V, --flag V
+// and KEY=V. Values are inspected, never copied out of the config.
+func argSecrets(srv map[string]any) []argSecret {
+	args, _ := srv["args"].([]any)
+	var found []argSecret
+	start := 0
+	if dash, ok := wrapperDash(srv, args); ok {
+		start = dash + 1
+	}
+	for i := start; i < len(args); i++ {
+		s, _ := args[i].(string)
+		if m := flagEq.FindStringSubmatch(s); m != nil {
+			if literalSecret(m[1], m[2]) {
+				found = append(found, argSecret{"--" + m[1], i, m[2], true})
+			}
+			continue
+		}
+		if m := envEq.FindStringSubmatch(s); m != nil {
+			if literalSecret(m[1], m[2]) {
+				found = append(found, argSecret{m[1], i, m[2], false})
+			}
+			continue
+		}
+		if strings.HasPrefix(s, "-") && secretFlagName(strings.TrimLeft(s, "-")) && i+1 < len(args) {
+			next, _ := args[i+1].(string)
+			if !strings.HasPrefix(next, "-") && !isReference(next) {
+				found = append(found, argSecret{strings.TrimLeft(s, "-"), i + 1, next, true})
+			}
+		}
+	}
+	return found
 }
 
 // serverSecretKeys names the config keys of one MCP server that hold a
@@ -313,33 +383,18 @@ func serverSecretKeys(srv map[string]any) []string {
 	var keys []string
 	for _, field := range []string{"env", "headers"} {
 		m, _ := srv[field].(map[string]any)
+		detect := literalSecret
+		if field == "headers" {
+			detect = literalHeaderSecret
+		}
 		for k, v := range m {
-			if s, ok := v.(string); ok && literalSecret(k, s) {
+			if s, ok := v.(string); ok && detect(k, s) {
 				keys = append(keys, k)
 			}
 		}
 	}
-	args, _ := srv["args"].([]any)
-	for i, a := range args {
-		s, _ := a.(string)
-		if m := flagEq.FindStringSubmatch(s); m != nil {
-			if literalSecret(m[1], m[2]) {
-				keys = append(keys, "--"+m[1])
-			}
-			continue
-		}
-		if m := envEq.FindStringSubmatch(s); m != nil {
-			if literalSecret(m[1], m[2]) {
-				keys = append(keys, m[1])
-			}
-			continue
-		}
-		if strings.HasPrefix(s, "-") && secretName.MatchString(s) && i+1 < len(args) {
-			next, _ := args[i+1].(string)
-			if !strings.HasPrefix(next, "-") && !isReference(next) {
-				keys = append(keys, strings.TrimLeft(s, "-")) // flag name only
-			}
-		}
+	for _, a := range argSecrets(srv) {
+		keys = append(keys, a.key)
 	}
 	sort.Strings(keys)
 	return keys
