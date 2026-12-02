@@ -107,6 +107,41 @@ func TestMigrateSecretsSnapshotCoversFlags(t *testing.T) {
 	}
 }
 
+func TestMigrateSecretsNeverLosesAValueToANameCollision(t *testing.T) {
+	opt, mcp := flagMachine(t, `"s":{"command":"npx","args":["--token","AAA","--token","BBB"],"env":{"token":"CCC"}},"t":{"command":"y","env":{"api_key":"new-value"}}`)
+	store := secrets.NewMemory()
+	if err := store.Set("t.api_key", "preexisting"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := MigrateSecrets(opt, store, noBackup); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(mcp)
+	for _, v := range []string{"AAA", "BBB", "CCC", "new-value"} {
+		if strings.Contains(string(b), v) {
+			t.Errorf("%s is still in the file", v)
+		}
+	}
+	names, _ := store.List()
+	held := map[string]string{}
+	for _, n := range names {
+		v, _ := store.Get(n)
+		held[n] = v
+	}
+	for _, v := range []string{"AAA", "BBB", "CCC", "new-value", "preexisting"} {
+		if func() bool {
+			for _, x := range held {
+				if x == v {
+					return false
+				}
+			}
+			return true
+		}() {
+			t.Errorf("value %q lost; store %v", v, held)
+		}
+	}
+}
+
 func TestServerSecretKeysIgnoresPlaceholdersAndTheWrapper(t *testing.T) {
 	srv := map[string]any{"command": "aval", "args": []any{"secrets", "exec", "GH_TOKEN=srv.GH_TOKEN", "--", "x", "--token={{secret:srv.token}}", "--api-key", "{{secret:srv.api-key}}"}}
 	if got := serverSecretKeys(srv); len(got) != 0 {
