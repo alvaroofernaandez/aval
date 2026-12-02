@@ -64,8 +64,10 @@ the retired harness binary (owner action after this plan).
 - [x] GREEN: config/claude/lessons/frontend-ux.md from skills/laws-of-ux; delete the skill
 
 ## T4 dokploy-deploy private and per repository
-- [ ] Move it out of ~/.claude/skills into the private layer; `aval skills move` into
-      each repository that deploys to Dokploy (found by rg)
+- [x] Move it out of ~/.claude/skills into the private layer
+      (~/.config/aval/private/skills, not linked globally)
+- [ ] Per repository, on demand as the owner names it: symlink it into
+      <repo>/.claude/skills and list it in <repo>/.git/info/exclude
 
 ## T5 TDD of what is necessary
 - [x] Rewrite skills/strict-tdd/SKILL.md (when a test is required, when not, levels,
