@@ -96,11 +96,11 @@ func Gate(in io.Reader, out io.Writer, o GateOptions) {
 	if now.IsZero() {
 		now = time.Now()
 	}
-	planRel, content, ok := activePlan(root, now)
+	mainRoot, planRel, content, ok := activePlan(root, now)
 	if !ok {
 		return
 	}
-	acked, known := readAcks(markerPath(o.Cache, root))[planRel]
+	acked, known := readAcks(markerPath(o.Cache, mainRoot))[planRel]
 	why := "has no deck yet"
 	if known {
 		if acked == headingsHash(content) {
@@ -145,7 +145,7 @@ func AckPlan(cache, planPath string, now time.Time) error {
 	if err != nil {
 		return err
 	}
-	path := markerPath(cache, root)
+	path := markerPath(cache, mainCheckout(root))
 	acks := readAcks(path)
 	acks[filepath.ToSlash(rel)] = headingsHash(content)
 	keys := make([]string, 0, len(acks))
@@ -202,11 +202,12 @@ func readAcks(path string) map[string]string {
 }
 
 // activePlan is the newest odd/tasks/*.md with an open item, changed within the
-// active window.
-func activePlan(root string, now time.Time) (rel string, content []byte, ok bool) {
+// active window, in the main checkout of root, which it returns too.
+func activePlan(root string, now time.Time) (mainRoot, rel string, content []byte, ok bool) {
+	root = mainCheckout(root)
 	matches, err := filepath.Glob(filepath.Join(root, "odd", "tasks", "*.md"))
 	if err != nil {
-		return "", nil, false
+		return "", "", nil, false
 	}
 	var best string
 	var bestTime time.Time
@@ -224,13 +225,13 @@ func activePlan(root string, now time.Time) (rel string, content []byte, ok bool
 		}
 	}
 	if best == "" {
-		return "", nil, false
+		return "", "", nil, false
 	}
 	r, err := filepath.Rel(root, best)
 	if err != nil {
-		return "", nil, false
+		return "", "", nil, false
 	}
-	return filepath.ToSlash(r), content, true
+	return root, filepath.ToSlash(r), content, true
 }
 
 // headingsHash identifies a plan by its Markdown headings only.
@@ -255,6 +256,35 @@ func physical(p string) string {
 		return filepath.Join(d, filepath.Base(p))
 	}
 	return p
+}
+
+// mainCheckout is the main working tree of the linked worktree at root, or root
+// itself. A fresh checkout gives every plan the same mtime, so a linked worktree
+// takes its active plan and its acks from the main one.
+func mainCheckout(root string) string {
+	b, err := os.ReadFile(filepath.Join(root, ".git"))
+	if err != nil {
+		return root
+	}
+	gitdir, ok := strings.CutPrefix(strings.TrimSpace(string(b)), "gitdir: ")
+	if !ok {
+		return root
+	}
+	if !filepath.IsAbs(gitdir) {
+		gitdir = filepath.Join(root, gitdir)
+	}
+	c, err := os.ReadFile(filepath.Join(gitdir, "commondir"))
+	if err != nil {
+		return root // a submodule: a .git file with no commondir
+	}
+	common := strings.TrimSpace(string(c))
+	if !filepath.IsAbs(common) {
+		common = filepath.Join(gitdir, common)
+	}
+	if filepath.Base(common) != ".git" {
+		return root // a bare repository has no main working tree
+	}
+	return physical(filepath.Dir(common))
 }
 
 // gitRoot is the nearest ancestor holding .git (a directory or worktree file),

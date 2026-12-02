@@ -914,7 +914,8 @@ kept), `warn` (threshold, problem), `muted` (the old way, an alternative).
 **The gate.** The active plan is the newest `odd/tasks/*.md` with an open `- [ ]` item,
 changed in the last 72 hours. Its identity is its headings, so ticking boxes keeps the deck
 valid and a new or renamed section asks for a new deck. Edits under `odd/` and to
-`*.deck.json` are always allowed; the gate fails open on anything it cannot read. Bypass
+`*.deck.json` are always allowed; the gate fails open on anything it cannot read. In a linked
+git worktree, such as an agent's, the active plan and its deck come from the main checkout. Bypass
 deliberately with `AVAL_PLAN_DECK_OFF=1`. Claude Code runs it as a PreToolUse hook; OpenCode
 runs it through `config/opencode/plugin/plan-gate.ts`, which hands the same payload to the same
 `aval hook plan-gate` binary before every edit, write and patch, so both agents share one rule

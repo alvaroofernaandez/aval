@@ -154,6 +154,38 @@ func TestPlanGateUsesTheNewestOpenPlan(t *testing.T) {
 	}
 }
 
+// A linked worktree (an agent's checkout) is judged by its main checkout: a
+// fresh checkout gives every plan the same new mtime, so its own files cannot
+// tell which plan is in progress, and the deck was acked from the main one.
+func TestPlanGateJudgesALinkedWorktreeByItsMainCheckout(t *testing.T) {
+	g := newGateRepo(t)
+	g.plan("old.md", openPlan, 10*time.Hour)
+	if err := AckPlan(g.cache, g.plan("current.md", openPlan, time.Hour), g.now); err != nil {
+		t.Fatal(err)
+	}
+
+	gitdir := filepath.Join(g.root, ".git", "worktrees", "agent")
+	if err := os.MkdirAll(gitdir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(gitdir, "commondir"), []byte("../..\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	wt := &gateRepo{t: t, root: filepath.Join(g.root, ".claude", "worktrees", "agent"), cache: g.cache, now: g.now}
+	if err := os.MkdirAll(wt.root, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(wt.root, ".git"), []byte("gitdir: "+gitdir+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	wt.plan("current.md", openPlan, 0)
+	wt.plan("old.md", openPlan, 0) // checked out last, so it looks newest
+
+	if r := wt.edit("Edit", "main.go", false); r != "" {
+		t.Errorf("the main checkout's active plan has its deck, got %s", r)
+	}
+}
+
 func TestPlanGateFailsOpen(t *testing.T) {
 	var out bytes.Buffer
 	for _, in := range []string{"", "not json", `{"tool_name":"Edit"}`, `{"tool_name":"Edit","tool_input":{"file_path":"/nowhere/x.go"}}`} {
