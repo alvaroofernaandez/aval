@@ -28,8 +28,9 @@ named in AGENTS.md and the ADRs can rot without a failing test.
   input with PATH set to logging shims (git, rtk, gofmt, sh and the tools the
   hooks name) and fails if any shim ran.
 - **Docs path guard**: a repo test extracts backticked repo paths from
-  AGENTS.md, `.agents/DESIGN.md` and `docs/adr/*.md` and fails on one that does
-  not exist; ADRs marked superseded are skipped.
+  AGENTS.md, `.agents/DESIGN.md`, ARCHITECTURE.md and README.md and fails on one
+  that does not exist. ADRs are left out: they record decisions, and a package
+  they name may be gone or still to come.
 
 ## Tasks
 
@@ -38,7 +39,7 @@ named in AGENTS.md and the ADRs can rot without a failing test.
 - [x] **M2 command**: `aval notes` and `aval notes add`, i18n text, self-ignoring `.aval/`.
 - [x] **M3 injection**: repo-profile appends the rendered memory; hot-path test.
 - [x] **M4 spawn guard**: `tests/hook_spawn_test.go`.
-- [ ] **M5 docs guard**: `tests/docs_paths_test.go`, fix any broken path found.
+- [x] **M5 docs guard**: `tests/docs_paths_test.go`, fix any broken path found.
 - [ ] **M6 docs**: guide section, CHANGELOG, skill note so agents call
   `aval notes add` for repo facts and Engram for the rest.
 
