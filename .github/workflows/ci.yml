@@ -150,13 +150,16 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq gnome-keyring libsecret-tools dbus-user-session
-      # A private session bus with the login keyring created and unlocked by an
-      # empty password, so secret-tool store and lookup work without a prompt.
+      # A private session bus with the login keyring created and unlocked by a
+      # throwaway password (an empty one creates no collection, so secret-tool
+      # asks a GUI prompter for one and fails), then started as the service.
       - name: secrets integration (linux)
         if: runner.os == 'Linux'
         run: |
           dbus-run-session -- bash -e <<'EOS'
-          eval "$(printf '' | gnome-keyring-daemon --unlock --components=secrets)"
+          mkdir -p "$HOME/.local/share/keyrings"
+          eval "$(printf 'ci\n' | gnome-keyring-daemon --unlock --components=secrets)"
+          eval "$(printf 'ci\n' | gnome-keyring-daemon --start --components=secrets)"
           go test -count=1 -v -tags integration ./internal/core/secrets/...
           EOS
       - name: secrets integration (windows)
