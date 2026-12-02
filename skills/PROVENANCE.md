@@ -9,7 +9,8 @@ Each skill's own `SKILL.md` frontmatter carries the authoritative `license:`
 and `author:` fields — never strip them. `tests/provenance_test.go` fails if a
 licensed skill is missing from the table below.
 
-Skills with no licence line are this repo's own work.
+Skills with no licence line are this repo's own work. The table covers `skills/` and the
+per-project `catalog/skills/`.
 
 The "Writing code" rules in `config/claude/CLAUDE.md` and the review lenses in
 `config/claude/agents/review-*.md` are this repo's own text, inspired by the

@@ -11,7 +11,14 @@ import (
 // tests (internal/devops/dockerclean). Kiri replaced OrbStack (which replaced Colima)
 // on 2026-11-17: no skill may instruct starting either of them.
 
-func skill(t *testing.T, name string) string { return read(t, "skills/"+name+"/SKILL.md") }
+// skill reads a skill the installer distributes (skills/) or one a project opts
+// into (catalog/skills/).
+func skill(t *testing.T, name string) string {
+	if exists(p("catalog", "skills", name, "SKILL.md")) {
+		return read(t, "catalog/skills/"+name+"/SKILL.md")
+	}
+	return read(t, "skills/"+name+"/SKILL.md")
+}
 
 func TestDockerSkillsHaveValidFrontmatterAndNameNoRetiredRuntime(t *testing.T) {
 	for _, s := range []string{"kiri-docker", "docker-space-optimizer", "kiri-health", "docker-build-optimized"} {

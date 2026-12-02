@@ -46,8 +46,8 @@ Out of scope: skills paired with hooks (light, agnostic, modular), own issue; av
   `frontend-ux.md`; delete cognitive-doc-design and readme-guardian
 
 ## T3 Per-project catalog
-- [ ] RED: install test: nothing under `catalog/skills` is fanned out globally
-- [ ] GREEN: move react-19, typescript, lightpanda-browser, docker-build-optimized,
+- [x] RED: install test: nothing under `catalog/skills` is fanned out globally
+- [x] GREEN: move react-19, typescript, lightpanda-browser, docker-build-optimized,
   accessibility to `catalog/skills/`; lessons that say "load the X skill" point to the
   per-project install (symlink into `<repo>/.claude/skills` + `.git/info/exclude`)
 

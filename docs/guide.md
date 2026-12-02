@@ -924,9 +924,18 @@ each tool reinstalls them on its own. Those that ship with a licence carry their
 | Family | Skills |
 | :--- | :--- |
 | Discipline | `plan-deck` · `strict-tdd` · `skill-creator` |
-| Design and UI | `accessibility` · `react-19` · `typescript` |
 | Git and delivery | `branch-pr` · `chained-pr` · `prs-pro` · `work-unit-commits` · `issue-creation-pro` |
-| Environment | `kiri-docker` · `kiri-health` · `docker-build-optimized` · `docker-space-optimizer` · `mac-disk-cleanup` · `lightpanda-browser` · `herdr` |
+| Environment | `kiri-docker` · `kiri-health` · `docker-space-optimizer` · `mac-disk-cleanup` · `herdr` |
+
+**Per-project skills.** Stack skills live in `catalog/skills/` (`react-19`, `typescript`,
+`lightpanda-browser`, `docker-build-optimized`, `accessibility`) and are never installed
+globally. To use one in a repo, link it and keep the link out of git:
+
+```bash
+mkdir -p <repo>/.claude/skills
+ln -s <aval>/catalog/skills/react-19 <repo>/.claude/skills/react-19
+echo '.claude/skills/react-19' >> <repo>/.git/info/exclude
+```
 
 <details>
 <summary><b>The duplication had already diverged</b></summary>
