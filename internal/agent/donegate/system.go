@@ -35,6 +35,9 @@ func (r SystemRepo) Read(rel string) ([]byte, error) {
 type SystemGit struct{}
 
 func git(dir string, args ...string) ([]byte, error) {
+	if !inRepo(dir) {
+		return nil, ErrNotRepo
+	}
 	c := exec.Command("git", append([]string{"-c", "core.quotepath=off"}, args...)...)
 	c.Dir = dir
 	return c.Output()
@@ -113,4 +116,19 @@ func (ExecRunner) Run(ctx context.Context, dir string, argv []string) (Result, e
 		return Result{}, ErrNotInstalled
 	}
 	return Result{}, err
+}
+
+// ErrNotRepo is returned without starting git when dir is in no repository.
+var ErrNotRepo = errors.New("donegate: not in a git repository")
+
+// inRepo reports a .git (a folder, or a worktree's file) in dir or above it.
+func inRepo(dir string) bool {
+	for d := filepath.Clean(dir); ; d = filepath.Dir(d) {
+		if _, err := os.Stat(filepath.Join(d, ".git")); err == nil {
+			return true
+		}
+		if filepath.Dir(d) == d {
+			return false
+		}
+	}
 }

@@ -225,3 +225,16 @@ func BenchmarkNoCodeChangePath(b *testing.B) {
 		Run(strings.NewReader(stopIn), &out, opt)
 	}
 }
+
+// Outside a repository the real git adapter answers without starting git: the
+// Stop hook's no-op path spawns nothing (ADR 0007).
+func TestSystemGitOutsideARepoStartsNothing(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("PATH", "")
+	if _, err := (SystemGit{}).Head(dir); !errors.Is(err, ErrNotRepo) {
+		t.Fatalf("Head: err = %v, want ErrNotRepo", err)
+	}
+	if _, err := (SystemGit{}).Dirty(dir); !errors.Is(err, ErrNotRepo) {
+		t.Fatalf("Dirty: err = %v, want ErrNotRepo", err)
+	}
+}
