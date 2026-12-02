@@ -11,6 +11,11 @@ licensed skill is missing from the table below.
 
 Skills with no licence line are this repo's own work.
 
+The "Writing code" rules in `config/claude/CLAUDE.md` and the review lenses in
+`config/claude/agents/review-*.md` are this repo's own text, inspired by the
+method of [ponytail](https://github.com/dietrichgebert/ponytail) (MIT): the reuse-first ladder, deletion over addition, and "no case, no
+finding". No ponytail file is vendored.
+
 | Skill | Licence | Author |
 | ----- | ------- | ------ |
 | `accessibility` | MIT | web-quality-skills |

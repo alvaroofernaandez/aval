@@ -40,12 +40,12 @@ Out of scope: aval memory (#7, own plan), Codex and Gemini adapters (#10), unins
 the retired harness binary (owner action after this plan).
 
 ## T1 Unused plugins and skills
-- [ ] RED: tests/ guard that config/claude/settings.json declares none of the removed
+- [x] RED: tests/ guard that config/claude/settings.json declares none of the removed
       plugins and skills/ holds none of the removed skills
-- [ ] GREEN: drop claude-security, bencium (plugin + marketplace), session-report from
+- [x] GREEN: drop claude-security, bencium (plugin + marketplace), session-report from
       config/claude/settings.json; delete skills/{repo-prep,design-refactor,tailwind-4,
       zod-4,ai-sdk-5,architecture-evidence}; update skills/PROVENANCE.md and tests
-- [ ] Local: remove ~/.agents skills owasp-security, clerk-{backend-api,custom-ui,setup,
+- [x] Local: remove ~/.agents skills owasp-security, clerk-{backend-api,custom-ui,setup,
       tanstack-patterns,webhooks}, high-end-visual-design, hallmark; plain dirs
       react-doctor, remotion-best-practices; dangling ~/.claude/skills links
 
@@ -60,25 +60,26 @@ the retired harness binary (owner action after this plan).
       design-reviewer and a11y-auditor agents; ADR 0002 dated amendment; README, docs
 
 ## T3 Laws of UX as a frontend rule
-- [ ] RED: lessons test: a frontend file edit injects the UX lesson
-- [ ] GREEN: config/claude/lessons/frontend-ux.md from skills/laws-of-ux; delete the skill
+- [x] RED: lessons test: a frontend file edit injects the UX lesson
+- [x] GREEN: config/claude/lessons/frontend-ux.md from skills/laws-of-ux; delete the skill
 
 ## T4 dokploy-deploy private and per repository
 - [ ] Move it out of ~/.claude/skills into the private layer; `aval skills move` into
       each repository that deploys to Dokploy (found by rg)
 
 ## T5 TDD of what is necessary
-- [ ] Rewrite skills/strict-tdd/SKILL.md (when a test is required, when not, levels,
+- [x] Rewrite skills/strict-tdd/SKILL.md (when a test is required, when not, levels,
       avoid list, affected then full, flake protocol, output contract)
-- [ ] Align .claude/skills/aval-testing and the TDD lines of config/claude/CLAUDE.md
+- [x] Align .claude/skills/aval-testing and the TDD lines of config/claude/CLAUDE.md
       and AGENTS.md; tests/ that pin the rule text
 
 ## T6 Lean code rules
-- [ ] Shared block "Writing code" in config/claude/CLAUDE.md (synced to OpenCode by
+- [x] Shared block "Writing code" in config/claude/CLAUDE.md (synced to OpenCode by
       `aval rules sync`); PROVENANCE note crediting ponytail as inspiration
-- [ ] Rewrite review-{risk,readability,reliability,resilience} without the retired
+- [x] Rewrite review-{risk,readability,reliability,resilience} without the retired
       binding protocol, with the review order and "no case, no finding"
 
 ## T7 Ship
-- [ ] `gofmt -l .`, `go vet ./...`, `go test ./...`, `aval sync`, `aval doctor`,
-      `aval skills` before and after (tokens), CHANGELOG
+- [x] `gofmt -l .`, `go vet ./...`, `go test ./...`, `aval sync`, `aval doctor`,
+      `aval skills` before and after (tokens: ~7215 → ~2971); CHANGELOG
+      waits for the release section (per-version only)
