@@ -1,5 +1,5 @@
-// Package pdfreport scaffolds a print-grade A4 PDF project (the pdf-report
-// skill) and builds the self-contained brand stylesheet it renders with.
+// Package pdfreport scaffolds a print-grade A4 PDF project (the template
+// lives in a pdf-report skill directory) and builds the self-contained brand stylesheet it renders with.
 package pdfreport
 
 import (

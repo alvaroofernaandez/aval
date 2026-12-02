@@ -113,7 +113,7 @@ probe = bin lightpanda
 
 [node]
 layer = agent
-used_by = aval pdf init, skill pdf-report
+used_by = aval pdf init
 if_missing = degrades
 native_substitute = #43
 probe = bin node --version

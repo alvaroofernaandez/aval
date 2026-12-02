@@ -36,7 +36,7 @@ Out of scope: skills paired with hooks (light, agnostic, modular), own issue; av
 (#7); removing `herdr`.
 
 ## T1 Delete pdf-report and readme-portal
-- [ ] Remove both skill dirs; `deps.manifest` used_by drops the skill; guide skill table,
+- [x] Remove both skill dirs; `deps.manifest` used_by drops the skill; guide skill table,
   tests and PROVENANCE follow. No new test (deletion).
 
 ## T2 Rules instead of skills

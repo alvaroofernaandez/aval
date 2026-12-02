@@ -11,7 +11,7 @@ import (
 // InitOptions drive `aval pdf init`.
 type InitOptions struct {
 	Dir         string       // the new report project
-	Skill       string       // the pdf-report skill directory holding the template
+	Skill       string       // the skill directory holding the template
 	Assets      AssetOptions // brand options; Project is set to Dir
 	BuildAssets func(AssetOptions) error
 	Run         func(cwd, name string, args ...string) error

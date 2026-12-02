@@ -26,7 +26,6 @@ finding". No ponytail file is vendored.
 | `prs-pro` | Apache-2.0 | alvaroofernaandez |
 | `react-19` | Apache-2.0 | gentleman-programming |
 | `readme-guardian` | Apache-2.0 | gentleman-programming |
-| `readme-portal` | Apache-2.0 | alvaroofernaandez |
 | `skill-creator` | Apache-2.0 | gentleman-programming |
 | `typescript` | Apache-2.0 | gentleman-programming |
 | `work-unit-commits` | Apache-2.0 | gentleman-programming |

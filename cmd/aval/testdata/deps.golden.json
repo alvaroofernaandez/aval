@@ -175,8 +175,7 @@
     "name": "node",
     "layer": "agent",
     "used_by": [
-      "aval pdf init",
-      "skill pdf-report"
+      "aval pdf init"
     ],
     "if_missing": "degrades",
     "native_substitute": "#43",
