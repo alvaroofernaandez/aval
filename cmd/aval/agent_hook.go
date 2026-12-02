@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bytes"
+	"encoding/json"
 	"fmt"
 	"io"
 	"os"
@@ -15,6 +17,7 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/agent/guard"
 	"github.com/alvaroofernaandez/aval/internal/agent/hookprofile"
 	"github.com/alvaroofernaandez/aval/internal/agent/lessons"
+	"github.com/alvaroofernaandez/aval/internal/agent/notes"
 	"github.com/alvaroofernaandez/aval/internal/agent/rateguard"
 	"github.com/alvaroofernaandez/aval/internal/agent/repoprofile"
 	"github.com/alvaroofernaandez/aval/internal/agent/rtkhook"
@@ -37,7 +40,7 @@ func runHook(args []string, c cmdIO) error {
 	}
 	switch name {
 	case "repo-profile":
-		repoprofile.Run(in, out, profileNotes(getenv)...) // SessionStart; never fails the session
+		repoProfileHook(in, out, getenv) // SessionStart; never fails the session
 	case "plan-gate":
 		gateHook(in, out, getenv, home)
 	case "rate-guard":
@@ -129,6 +132,24 @@ func doctorHookProfile(getenv func(string) string) *doctor.HookProfile {
 }
 
 // profileNotes is the SessionStart line that makes a degraded hook profile loud.
+// repoProfileHook adds the repo's live notes to the profile: one read and a
+// stat per evidence path, nothing written.
+func repoProfileHook(in io.Reader, out io.Writer, getenv func(string) string) {
+	raw, _ := io.ReadAll(io.LimitReader(in, 1<<20))
+	var p struct {
+		Cwd string `json:"cwd"`
+	}
+	_ = json.Unmarshal(raw, &p)
+	lines := profileNotes(getenv)
+	if p.Cwd != "" {
+		ns, exists := readNotes(repoRootOr(p.Cwd))
+		for l := range strings.Lines(notes.Render(notes.Prune(ns, time.Now(), exists))) {
+			lines = append(lines, "note "+strings.TrimSuffix(l, "\n"))
+		}
+	}
+	repoprofile.Run(bytes.NewReader(raw), out, lines...)
+}
+
 func profileNotes(getenv func(string) string) []string {
 	p, warn := hookprofile.Active(getenv)
 	var notes []string

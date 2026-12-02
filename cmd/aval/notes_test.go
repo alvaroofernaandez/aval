@@ -78,3 +78,28 @@ func TestNotesListWithoutFileIsEmpty(t *testing.T) {
 		t.Fatalf("out %q, err %v", out, err)
 	}
 }
+
+func TestSessionStartCarriesTheRepoNotes(t *testing.T) {
+	root := t.TempDir()
+	if _, err := runNotesIn(t, root, "add", "next", "ship F5"); err != nil {
+		t.Fatal(err)
+	}
+	ev := filepath.Join(root, "x.go")
+	if err := os.WriteFile(ev, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runNotesIn(t, root, "add", "gotcha", "stale", "--evidence", "x.go"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(ev); err != nil { // the evidence goes after the note was written
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	c := cmdIO{stdin: strings.NewReader(`{"cwd":` + q(root) + `}`), stdout: &out, stderr: &out, env: profileEnv("")}
+	if err := runHook([]string{"repo-profile"}, c); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "next: ship F5") || strings.Contains(out.String(), "stale") {
+		t.Fatalf("session start must carry live notes only: %q", out.String())
+	}
+}
