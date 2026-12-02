@@ -109,13 +109,6 @@ func TestNoProprietaryMaterialInAnyCommit(t *testing.T) {
 	eq(t, "added lines carrying proprietary material", 0, hits)
 }
 
-// Deleting the skills would pass both scans while destroying the tooling.
-func TestNoProprietaryGenericSkillsReplacedTheDeletedOnes(t *testing.T) {
-	for _, skill := range []string{"pdf-report"} {
-		isTrue(t, "the generic "+skill+" skill exists", exists(p("skills", skill, "SKILL.md")))
-	}
-}
-
 // A skill that reads generic but defaults to a brand directory under $HOME.
 func TestNoProprietaryNoDefaultBrandDirectoryUnderHome(t *testing.T) {
 	src := read(t, "internal/docs/pdfreport/assets.go") // missing file fails, not passes

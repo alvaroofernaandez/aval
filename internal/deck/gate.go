@@ -108,7 +108,7 @@ func Gate(in io.Reader, out io.Writer, o GateOptions) {
 		}
 		why = "changed since its deck (new or renamed sections)"
 	}
-	reason := fmt.Sprintf("Blocked: the plan %s %s. aval shows a plan before running it: use the plan-deck skill to "+
+	reason := fmt.Sprintf("Blocked: the plan %s %s. aval shows a plan before running it: use the aval-plan-deck skill to "+
 		"write the deck spec, then `aval deck build <spec.json> -o <out.pdf> --plan %s`, and retry. "+
 		"Bypass deliberately with AVAL_PLAN_DECK_OFF=1.", planRel, why, planRel)
 	type specific struct {

@@ -262,9 +262,7 @@ var ciExemptTags = map[string]string{
 
 // ciExemptRunners: path globs (slash form, relative to the repo root) of
 // non-Go test files that CI does not run.
-var ciExemptRunners = map[string]string{
-	"skills/readme-portal/assets/*.test.mjs": "templates the readme-portal skill copies into other repos; they assume that repo's layout (git-tracked Markdown, units manifest), so they cannot run here",
-}
+var ciExemptRunners = map[string]string{}
 
 // ciExemptTools: external tools a Go test needs that CI neither installs nor
 // finds preinstalled. The tests skip cleanly without them.

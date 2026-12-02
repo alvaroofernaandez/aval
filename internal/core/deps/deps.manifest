@@ -99,49 +99,49 @@ probe = bin engram
 
 [herdr]
 layer = agent
-used_by = config herdr, skill herdr
+used_by = config herdr, skill aval-herdr
 if_missing = degrades
 native_substitute = #12
 probe = bin hc
 
 [lightpanda]
 layer = agent
-used_by = skill lightpanda-browser
+used_by = catalog skill lightpanda-browser
 if_missing = degrades
 native_substitute = none
 probe = bin lightpanda
 
 [node]
 layer = agent
-used_by = aval pdf init, skill pdf-report
+used_by = aval pdf init
 if_missing = degrades
 native_substitute = #43
 probe = bin node --version
 
 [docker]
 layer = agent
-used_by = aval kiri, aval docker, skill kiri-docker
+used_by = aval kiri, aval docker
 if_missing = degrades
 native_substitute = none
 probe = bin docker --version
 
 [docker-buildx]
 layer = agent
-used_by = aval kiri, skill docker-build-optimized
+used_by = aval kiri, catalog skill docker-build-optimized
 if_missing = degrades
 native_substitute = none
 probe = bin docker-buildx
 
 [docker-compose]
 layer = agent
-used_by = skill kiri-docker, zsh helpers
+used_by = zsh helpers
 if_missing = degrades
 native_substitute = none
 probe = bin docker-compose
 
 [kiri]
 layer = agent
-used_by = aval kiri, aval docker, skill kiri-health
+used_by = aval kiri, aval docker
 if_missing = degrades
 native_substitute = none
 probe = app /Applications/Kiri.app

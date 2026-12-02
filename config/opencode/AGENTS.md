@@ -213,7 +213,7 @@ Multiple skills can apply at once. Match by file context (extensions, paths) and
 
 ## Plan deck (BLOCKING before executing a plan)
 
-- Before executing an `odd/tasks` plan, run the `plan-deck` skill (a local PDF via
+- Before executing an `odd/tasks` plan, run the `aval-plan-deck` skill (a local PDF via
   `aval deck build … --plan <plan>`). `plan-gate` blocks other edits until then.
 
 ## Writing code
@@ -245,7 +245,7 @@ Logic, risk (money, security, persisted data), a bug fix or shared code: RED
 (failing test, on an assertion) → GREEN (minimum code) → REFACTOR, never
 inverted. Copy, config, wiring, renames and deletions need no new test. Before
 implementation code emit `[tdd-gate]` (Runner, RED test) or `No test: <case>`;
-details in the `strict-tdd` skill.
+details in the `aval-tdd` skill.
 
 ## Skills (MANDATORY)
 
@@ -280,17 +280,27 @@ Colima or Docker Desktop. Use `docker`, `docker compose`, `docker buildx` on the
 `kiri` context with `BUILDX_BUILDER=multiarch` (verify with
 `docker image inspect -f '{{.Architecture}}'`). Show what will be removed and ask
 before deleting images, volumes or cache. Prefer small multi-stage images,
-`.dockerignore`, Buildx cache. No Kubernetes unless asked. Skills: `kiri-docker`,
-`docker-space-optimizer`, `kiri-health`, `docker-build-optimized`.
+`.dockerignore`, Buildx cache. No Kubernetes unless asked. Per project: symlink
+`catalog/skills/docker-build-optimized` into `<repo>/.claude/skills`, list it in
+`.git/info/exclude`.
+
+### docs
+Docs rule. Lead with the answer: the outcome, then context. Happy path first,
+edge cases and links after. Short sections, tables and checklists over prose.
+Every command, path and number is verified, not remembered. Update the README
+and guide in the same change when behaviour, a script, an env var, a
+dependency or the layout changes; touch only what changed. No TODO or "coming
+soon". A diagram only if it removes ambiguity. Match the language and tone of
+the file you edit.
 
 ### frontend-ux
-Frontend rule, Laws of UX. Name the surface, then turn its laws into numbers:
-Hick/Miller: at most 5-7 top-level choices. Fitts: targets >= 44x44 px, primary
-action at an edge. Jakob: the platform's familiar patterns. Doherty: feedback in
-< 400 ms (optimistic UI, skeletons). Proximity/Common Region: group by space.
-Von Restorff: one accent, on the primary action. Postel: accept loose input,
-precise errors. Tesler: the system absorbs complexity. Surface to laws table:
+Frontend rule. Laws of UX as numbers: Hick/Miller 5-7 choices; Fitts targets
+>= 44x44 px; Doherty feedback < 400 ms; Von Restorff one accent; Postel loose
+input, precise errors; Jakob familiar patterns. Table:
 ~/.claude/lessons/reference/laws-of-ux.md
+Accessibility: everything works by keyboard; visible `:focus-visible`; text
+contrast >= 4.5:1; every control has a label (ARIA only when no native
+element fits); touch targets >= 44 px; honour `prefers-reduced-motion`.
 
 ### git-attribution
 Conventional commits only, in English. Never add a Co-Authored-By trailer, a
@@ -302,16 +312,18 @@ hand). Stage per work unit, never `git add -A` blindly; never push unasked.
 Lightpanda is the default headless browser for Playwright/Puppeteer (via CDP),
 E2E flows, scraping and page reading. Its screenshots and PDFs ignore CSS and its
 layout is approximate (measured 2026-11-21), so anything visual stays on a
-Chromium browser; `aval shot` uses any installed one (Chrome, Brave, Edge). Load
-the `lightpanda-browser` skill before launching any headless browser.
+Chromium browser; `aval shot` uses any installed one (Chrome, Brave, Edge). The
+`lightpanda-browser` skill is per project: symlink aval's
+`catalog/skills/lightpanda-browser` into `<repo>/.claude/skills` and list it in
+`.git/info/exclude`.
 
 ### herdr-workspace
 Herdr is the only workspace (Orca was removed 2026-11-19): `hc` runs terminals
 and agents, `herdr-app` is the window. Delegate long, parallel or cross-agent
 work and slow commands to `hc run --bg`; never add agent hooks (status is
-native). Load the `herdr` skill before any `hc` or `herdr-app` command.
+native). Load the `aval-herdr` skill before any `hc` or `herdr-app` command.
 
-### strict-tdd
+### tdd
 TDD of what is necessary. Logic, risk (money, security, persisted data), a bug
 fix or shared code: write the failing test first (it fails on an assertion),
 then the minimum code, then refactor while green. Copy, config, wiring, renames

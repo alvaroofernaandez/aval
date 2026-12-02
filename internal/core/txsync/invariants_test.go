@@ -20,7 +20,7 @@ import (
 func everyElement() agentcfg.Config {
 	return agentcfg.Config{
 		Rules:    []agentcfg.Rule{{ID: "agent-rules", Body: "Strict TDD."}},
-		Skills:   []agentcfg.Skill{{Name: "strict-tdd", Description: "RED first", Hash: "sha256:00"}},
+		Skills:   []agentcfg.Skill{{Name: "aval-tdd", Description: "RED first", Hash: "sha256:00"}},
 		Commands: []agentcfg.Command{{Name: "debug", Description: "Find the cause", Body: "Debug $ARGUMENTS"}},
 		Agents:   []agentcfg.Agent{{Name: "planner", Description: "Plans", Body: "You plan."}},
 		Hooks: []agentcfg.HookGroup{{Event: "PreToolUse", Matcher: "Bash", Handlers: []agentcfg.HookHandler{

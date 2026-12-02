@@ -1,0 +1,44 @@
+{
+  "title": "Reorganizar las skills",
+  "lang": "es",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · skills-reorg", "title": "El harness carga solo lo que sirve en cualquier proyecto", "lede": "Quedan seis skills propias con nombre aval-*. Lo demás pasa a reglas, se instala por proyecto o vuelve a tu capa privada.", "note": "La promesa: menos ruido en cada sesión y un orden que se entiende de un vistazo."},
+    {"layout": "statement", "eyebrow": "Primero, una palabra", "title": "Una skill es un manual que el agente abre cuando toca", "lede": "El harness son los manuales que viajan contigo a todos los proyectos. Si un manual solo sirve en un proyecto, va a ese proyecto."},
+    {"layout": "cards", "eyebrow": "El problema", "title": "Hoy el harness mezcla método, stack y máquina", "items": [
+      {"title": "Cinco skills para un solo flujo", "text": "Issue, rama, PR, commits y PRs encadenadas: unas 1100 líneas que se pisan.", "tone": "warn"},
+      {"title": "Stack en todas partes", "text": "React, TypeScript o Lightpanda se cargan incluso en repos que no los usan.", "tone": "warn"},
+      {"title": "Nombres sin orden", "text": "Nada distingue una skill de aval de una de terceros.", "tone": "warn"}
+    ]},
+    {"layout": "groups", "eyebrow": "A dónde va cada una", "title": "Cuatro destinos según de qué dependa la skill", "items": [
+      {"title": "Harness (aval-*)", "text": "El método del agente.", "chips": ["aval-tdd", "aval-work-units", "aval-pr", "aval-plan-deck", "aval-skill-creator", "aval-herdr"], "tone": "good"},
+      {"title": "Reglas", "text": "Se inyectan al editar.", "chips": ["docs", "a11y en frontend"]},
+      {"title": "Por proyecto", "text": "Se enlazan solo donde hacen falta.", "chips": ["react-19", "typescript", "lightpanda", "docker-build", "a11y"]},
+      {"title": "Fuera", "text": "Capa privada o borradas.", "chips": ["kiri", "limpieza de disco", "pdf-report", "readme-portal", "terceros"], "tone": "muted"}
+    ]},
+    {"layout": "compare", "eyebrow": "Flujo de PR", "title": "De cinco skills a dos", "items": [
+      {"tag": "hoy", "title": "Cinco skills de issue, PR y commits", "text": "issue-creation-pro, branch-pr, prs-pro, work-unit-commits y chained-pr: unas 1100 líneas que se solapan.", "tone": "muted"},
+      {"tag": "con este plan", "title": "aval-work-units y aval-pr", "text": "Unas 140 líneas (objetivo). Issues y PRs como specs para agentes: secciones fijas y etiquetas filtrables.", "tone": "good"}
+    ]},
+    {"layout": "checklist", "eyebrow": "Lo que se mantiene", "title": "Nada útil se pierde", "items": [
+      {"title": "aval pdf init", "text": "El comando y su paquete se quedan; solo se va la skill."},
+      {"title": "El contenido de strict-tdd", "text": "Ya sigue hagaharness y archsieve; solo cambia el nombre."},
+      {"title": "Tus skills privadas", "text": "Las de empresa, VPS y personales no se tocan."},
+      {"title": "Tu cambio sin commit", "text": "targets.md de mac-disk-cleanup viaja con la skill a la capa privada."}
+    ]},
+    {"layout": "section", "eyebrow": "Segunda parte", "title": "Por dentro: cómo se hace", "lede": "Ocho tareas, un commit por tarea, en una rama apilada sobre la PR #157."},
+    {"layout": "table", "eyebrow": "Decisiones", "title": "Por qué se hace así", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
+      ["Prefijo aval- y aval-dev- para las internas", "Funciona igual en cualquier agente y en Windows", "Usar el espacio de nombres aval: de los plugins"],
+      ["Catálogo en catalog/skills fuera de skills/", "Todo lo que hay en skills/ se enlaza en todas las sesiones", "Marcar cada skill como opcional"],
+      ["Docs y accesibilidad como reglas", "Una regla se inyecta solo cuando editas ese tipo de archivo", "Mantener skills de 500 líneas"],
+      ["Terceros solo por proyecto", "El harness no depende de lo que traiga otro", "Instalarlos globalmente"]
+    ]},
+    {"layout": "steps", "eyebrow": "El camino", "title": "Ocho tareas en orden", "items": [
+      {"title": "T1-T2: borrar y convertir en reglas", "text": "Se quitan pdf-report y readme-portal, y nacen las reglas de docs y de accesibilidad.", "tone": "warn"},
+      {"title": "T3-T4: catálogo y capa privada", "text": "Las de stack van al catálogo y las de tu máquina, a la capa privada."},
+      {"title": "T5: aval-work-units y aval-pr", "text": "Sustituyen a las cinco skills de flujo."},
+      {"title": "T6: renombrar", "text": "Un test exige el prefijo aval- en todas."},
+      {"title": "T7-T8: limpieza local y verificación", "text": "Copia de seguridad, borrado de terceros, suite completa y aval doctor.", "tone": "good"}
+    ]},
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Empezar por T1 en feat/skills-reorg", "lede": "Es la tarea más pequeña y deja libre el camino para las reglas."}
+  ]
+}

@@ -883,7 +883,7 @@ between them is Ghostty's job: tmux never sees those keys.
 ## 🗂️ Plan decks
 
 aval's rule is that **nobody runs a plan they have not seen**. After an agent writes
-`odd/tasks/<feature>.md` and before it executes it, the `plan-deck` skill turns the plan
+`odd/tasks/<feature>.md` and before it executes it, the `aval-plan-deck` skill turns the plan
 into a short PDF deck and the `plan-gate` hook keeps code edits closed until it exists.
 
 | Step | What happens |
@@ -923,11 +923,19 @@ each tool reinstalls them on its own. Those that ship with a licence carry their
 
 | Family | Skills |
 | :--- | :--- |
-| Discipline | `plan-deck` · `strict-tdd` · `cognitive-doc-design` · `skill-creator` |
-| Design and UI | `accessibility` · `react-19` · `typescript` |
-| Git and delivery | `branch-pr` · `chained-pr` · `prs-pro` · `work-unit-commits` · `issue-creation-pro` |
-| Documents | `pdf-report` · `readme-portal` · `readme-guardian` |
-| Environment | `kiri-docker` · `kiri-health` · `docker-build-optimized` · `docker-space-optimizer` · `mac-disk-cleanup` · `lightpanda-browser` · `herdr` |
+| Discipline | `aval-plan-deck` · `aval-tdd` · `aval-skill-creator` |
+| Git and delivery | `aval-work-units` · `aval-pr` |
+| Environment | `aval-herdr` |
+
+**Per-project skills.** Stack skills live in `catalog/skills/` (`react-19`, `typescript`,
+`lightpanda-browser`, `docker-build-optimized`, `accessibility`) and are never installed
+globally. To use one in a repo, link it and keep the link out of git:
+
+```bash
+mkdir -p <repo>/.claude/skills
+ln -s <aval>/catalog/skills/react-19 <repo>/.claude/skills/react-19
+echo '.claude/skills/react-19' >> <repo>/.git/info/exclude
+```
 
 <details>
 <summary><b>The duplication had already diverged</b></summary>

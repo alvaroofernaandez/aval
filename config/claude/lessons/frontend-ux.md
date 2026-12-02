@@ -2,10 +2,10 @@
 triggers:
   - "**/*.{tsx,jsx,vue,svelte,astro,html,css,scss}"
 ---
-Frontend rule, Laws of UX. Name the surface, then turn its laws into numbers:
-Hick/Miller: at most 5-7 top-level choices. Fitts: targets >= 44x44 px, primary
-action at an edge. Jakob: the platform's familiar patterns. Doherty: feedback in
-< 400 ms (optimistic UI, skeletons). Proximity/Common Region: group by space.
-Von Restorff: one accent, on the primary action. Postel: accept loose input,
-precise errors. Tesler: the system absorbs complexity. Surface to laws table:
+Frontend rule. Laws of UX as numbers: Hick/Miller 5-7 choices; Fitts targets
+>= 44x44 px; Doherty feedback < 400 ms; Von Restorff one accent; Postel loose
+input, precise errors; Jakob familiar patterns. Table:
 ~/.claude/lessons/reference/laws-of-ux.md
+Accessibility: everything works by keyboard; visible `:focus-visible`; text
+contrast >= 4.5:1; every control has a label (ARIA only when no native
+element fits); touch targets >= 44 px; honour `prefers-reduced-motion`.

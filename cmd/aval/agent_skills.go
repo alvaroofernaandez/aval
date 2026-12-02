@@ -103,7 +103,7 @@ func runPDF(args []string, out io.Writer) error {
 			return newUsage(pdfUsage)
 		}
 		return pdfreport.Init(pdfreport.InitOptions{
-			Dir: pos[0], Skill: pdfreport.SkillDir(), Assets: o, Out: out,
+			Dir: pos[0], Assets: o, Out: out,
 			BuildAssets: pdfreport.Assets, Run: pdfreport.OSRun,
 		})
 	case "assets":

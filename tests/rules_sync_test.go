@@ -27,7 +27,7 @@ func TestAgentRulesBlockingRulesAreByteIdentical(t *testing.T) {
 	isTrue(t, "the shared block is non-empty", strings.TrimSpace(c) != "")
 	isTrue(t, "both agents carry byte-identical blocking rules", c == a)
 	var missing []string
-	for _, rule := range []string{"tdd-gate", "RED", "strict-tdd"} {
+	for _, rule := range []string{"tdd-gate", "RED", "aval-tdd"} {
 		if !strings.Contains(c, rule) {
 			missing = append(missing, rule)
 		}
