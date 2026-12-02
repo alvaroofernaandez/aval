@@ -216,11 +216,36 @@ Multiple skills can apply at once. Match by file context (extensions, paths) and
 - Before executing an `odd/tasks` plan, run the `plan-deck` skill (a local PDF via
   `aval deck build … --plan <plan>`). `plan-gate` blocks other edits until then.
 
-## Strict TDD (MANDATORY, every project)
+## Writing code
 
-RED (failing test, on an assertion) → GREEN (minimum code) → REFACTOR. Never
-invert it. Before implementation code emit the `[tdd-gate]` block (Runner, RED
-test); details in the `strict-tdd` skill.
+Be lazy about the solution, never about the change. First list every place the
+change must reach (callers, tests, fixtures, config, exports); that is the
+scope, extras are not. Then take the first rung that fully works:
+
+1. Does it need to exist? If not, write nothing.
+2. Is it already in this codebase? Reuse it.
+3. Standard library or platform feature? Then an installed dependency. Never
+   add a dependency for a few lines.
+4. One line a reader gets at a glance.
+5. Otherwise the minimum code that works.
+
+- No abstraction, option, wrapper or "for later" code nobody asked for. An
+  interface needs a second implementation or a test that uses it today.
+- Deletion beats addition; keep the structure the codebase already has.
+- A bug fix: find every caller, fix the root cause once in the shared code.
+- Never cut validation at trust boundaries, error handling that prevents data
+  loss, security or accessibility, and a refactor keeps all of them.
+- Comment only the why the code cannot show, in one line.
+- End the report with one or two lines: what you skipped or did not check, and
+  any risk the user must know.
+
+## TDD of what is necessary
+
+Logic, risk (money, security, persisted data), a bug fix or shared code: RED
+(failing test, on an assertion) → GREEN (minimum code) → REFACTOR, never
+inverted. Copy, config, wiring, renames and deletions need no new test. Before
+implementation code emit `[tdd-gate]` (Runner, RED test) or `No test: <case>`;
+details in the `strict-tdd` skill.
 
 ## Skills (MANDATORY)
 
@@ -257,6 +282,15 @@ before deleting images, volumes or cache. Prefer small multi-stage images,
 `.dockerignore`, Buildx cache. No Kubernetes unless asked. Skills: `kiri-docker`,
 `docker-space-optimizer`, `kiri-health`, `docker-build-optimized`.
 
+### frontend-ux
+Frontend rule, Laws of UX. Name the surface, then turn its laws into numbers:
+Hick/Miller: at most 5-7 top-level choices. Fitts: targets >= 44x44 px, primary
+action at an edge. Jakob: the platform's familiar patterns. Doherty: feedback in
+< 400 ms (optimistic UI, skeletons). Proximity/Common Region: group by space.
+Von Restorff: one accent, on the primary action. Postel: accept loose input,
+precise errors. Tesler: the system absorbs complexity. Surface to laws table:
+~/.claude/lessons/reference/laws-of-ux.md
+
 ### git-attribution
 Conventional commits only, in English. Never add a Co-Authored-By trailer, a
 "Generated with" line or any other AI attribution to a commit message or PR
@@ -277,15 +311,16 @@ work and slow commands to `hc run --bg`; never add agent hooks (status is
 native). Load the `herdr` skill before any `hc` or `herdr-app` command.
 
 ### strict-tdd
-Strict TDD before this edit: write the failing test first (it fails on an
-assertion, not an import error), then the minimum code, then refactor while
-green. Emit before implementation code:
+TDD of what is necessary. Logic, risk (money, security, persisted data), a bug
+fix or shared code: write the failing test first (it fails on an assertion),
+then the minimum code, then refactor while green. Copy, config, wiring, renames
+and deletions need no new test. Emit before implementation code:
 
     [tdd-gate]
-    Runner: <pytest | vitest | jest | go test | …>
-    RED test: <path::name — what it asserts and why it must fail now>
+    Runner: <go test | vitest | pytest | …>
+    RED test: <path::name — what it asserts, why it fails now>
 
-If you cannot fill it honestly, do not write implementation code yet.
+or `No test: <which case>`. Can't fill it honestly: don't write code yet.
 
 ### ui-native-elements
 Never use native interactive elements: no native date picker, raw `<select>`,

@@ -19,7 +19,8 @@ Read by any coding agent working in this repository (Claude Code loads it throug
 ## Hard rules
 
 - **Go only.** New behaviour is Go in `cmd/` or `internal/`. No shell or Python; dotfiles sourced by zsh (`home/`) are the only exception.
-- **Strict TDD.** RED first: a test that fails on its assertion, not on a compile or import error. Then GREEN with the minimum code, then refactor.
+- **TDD of what is necessary.** Logic, risk, a bug fix or shared code: RED first, a test that fails on its assertion, not on a compile or import error. Then GREEN with the minimum code, then refactor. Copy, config, wiring, renames and deletions need no new test; say so in the report.
+- **Lean code.** Follow "Writing code" in `config/claude/CLAUDE.md`: the smallest change that fully works, nothing speculative, never cutting validation, error handling or security.
 - **Assert errors, not text.** Use `errors.Is` or `errors.As`, never `err.Error()` comparisons. User-facing text is pinned in one place.
 - **Tests are deterministic.** Temp dirs only through `t.TempDir()`; no fixed sleeps.
 - **Commits.** Conventional Commits, one reviewable unit each, with its tests. No `Co-Authored-By` or AI attribution.
