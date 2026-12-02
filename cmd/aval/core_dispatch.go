@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"time"
 
 	"github.com/alvaroofernaandez/aval/internal/core/deps"
 )
@@ -53,6 +54,9 @@ func runStandalone(name string, sub []string, repoFlag string, ui uiFlags, c cmd
 		return true, runGenerations(sub, repoFlag, c)
 	case "secrets":
 		return true, runSecrets(sub, c, realSecretsDeps())
+	case "notes":
+		wd, _ := os.Getwd()
+		return true, runNotes(sub, repoRootOr(wd), time.Now(), c)
 	case "context":
 		wd, _ := os.Getwd()
 		return true, runContext(sub, wd, c)

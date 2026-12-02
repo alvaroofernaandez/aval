@@ -72,3 +72,4 @@ func-lines|internal/ui/screen_hub.go|hub.state|98
 func-lines|internal/ui/screen_select.go|Model.selectLines|74
 func-lines|internal/ui/theme.go|NewTheme|73
 func-lines|tools/brand/brand.go|run|73
+complexity|cmd/aval/core_dispatch.go|runStandalone|16

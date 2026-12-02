@@ -51,6 +51,8 @@ Agent tooling
                             <url | file.html> [--widths=390,768,1440] [--out=dir]
   aval review             git-only risk tier and reviewer lenses
                             assess [--base] [--json]
+  aval notes              per-repo notes the agent sees at session start
+                            [add decision|gotcha|next <text> [--evidence <path>]]
   aval deck               turn a plan into a PDF slide deck, rendered locally
                             <build|check|example> ...
   aval pdf                scaffold PDF report projects and their brand assets

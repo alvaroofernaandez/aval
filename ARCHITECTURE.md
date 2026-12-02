@@ -54,6 +54,7 @@ Layers, from the top: `cmd/aval` may import anything; `ui/cli` sits on `ui`, `ui
 | `internal/agent/donegate` | leaf | Stop gate: runs the typecheck and tests of what changed in the turn and blocks once with the failures. |
 | `internal/agent/hookprofile` | leaf | Which hooks run under `AVAL_HOOK_PROFILE` (minimal, standard, strict); the guard is always on. |
 | `internal/agent/rateguard` | leaf | Hook that stops bursts of requests to hosts that ban rapid clients. |
+| `internal/agent/notes` | leaf | The per-repo notes file `.aval/notes.md`: parse, prune and render. |
 | `internal/agent/repoprofile` | leaf | SessionStart hook that tells the agent the project's stack. |
 | `internal/agent/review` | leaf | Sizes a code review from git: a risk tier and the lenses to run. |
 | `internal/agent/rtkhook` | leaf | Hook that rewrites Bash commands through `rtk`. |

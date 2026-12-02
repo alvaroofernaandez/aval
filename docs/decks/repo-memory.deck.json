@@ -1,0 +1,59 @@
+{
+  "title": "Memoria del repo",
+  "lang": "es",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · repo-memory", "title": "Cada repo recuerda lo que importa, y lo olvida cuando deja de ser verdad", "lede": "Un fichero pequeño con decisiones, trampas y el siguiente paso, que el agente ve al empezar. Y dos guardas que impiden que aval engorde o mienta.", "note": "Idea tomada de rsc-harness, quedándonos solo con la parte ligera."},
+    {"layout": "statement", "eyebrow": "Primero, una palabra", "title": "Memoria es lo que el agente sabe al abrir la sesión sin que nadie se lo cuente", "lede": "Hoy viene de Engram, que mezcla todos los proyectos. Esta memoria es solo de un repo y caduca sola."},
+    {"layout": "cards", "eyebrow": "El problema", "title": "Tres cosas que hoy fallan en silencio", "items": [
+      {"title": "Recuerdos caducados", "text": "Una trampa ya arreglada sigue apareciendo como si fuera cierta.", "tone": "warn"},
+      {"title": "Hooks que se encarecen", "text": "Nada mide si un hook lanza procesos cuando no tiene nada que hacer.", "tone": "warn"},
+      {"title": "Rutas muertas en la documentación", "text": "AGENTS.md o un ADR citan un fichero que ya no existe.", "tone": "warn"}
+    ]},
+    {"layout": "compare", "eyebrow": "La idea", "title": "De un almacén enorme a una nota de 25 líneas", "items": [
+      {"tag": "rsc-harness", "title": "Diario JSON + wiki en tres capas", "text": "Unas 3.400 líneas de JS, y el agente escribe la wiki tras un recordatorio.", "tone": "muted"},
+      {"tag": "aval", "title": ".aval/notes.md", "text": "Un comando escribe y poda. Máximo 25 líneas y 2 KB.", "tone": "good"}
+    ]},
+    {"layout": "steps", "eyebrow": "Cómo funciona", "title": "Escribir, podar, mostrar", "items": [
+      {"title": "aval notes add gotcha «…» --evidence ruta", "text": "El agente anota un hecho del repo."},
+      {"title": "Poda al escribir", "text": "Quita lo de más de 60 días, lo que cita una ruta borrada y lo más antiguo si se pasa del tope."},
+      {"title": "Al abrir la sesión", "text": "El hook de perfil añade la nota: primero next, luego gotcha y luego decision.", "tone": "good"}
+    ]},
+    {"layout": "timeline", "eyebrow": "Un ejemplo", "title": "Una trampa que desaparece sola", "items": [
+      {"tag": "lunes", "title": "Se anota", "text": "gotcha: el test de Windows necesita TMPDIR absoluto (evidence: tests/guard_test.go)."},
+      {"tag": "martes", "title": "Otra sesión", "text": "El agente lo ve al empezar y no repite el error.", "tone": "good"},
+      {"tag": "jueves", "title": "Se borra el fichero", "text": "La siguiente poda quita la entrada, porque su evidencia ya no existe.", "tone": "good"}
+    ]},
+    {"layout": "checklist", "eyebrow": "Garantías", "title": "Lo que no cambia", "items": [
+      {"title": "El hook sigue siendo rápido", "text": "Una lectura y como mucho 25 stat. Sin config, sin procesos, sin red."},
+      {"title": "Sin fichero, sin salida", "text": "0 tokens en un repo sin memoria."},
+      {"title": "Nada de secretos", "text": "Si el texto parece un token, se rechaza."},
+      {"title": "Engram se queda", "text": "Sigue siendo la memoria entre proyectos."}
+    ]},
+    {"layout": "section", "eyebrow": "Segunda parte", "title": "Por dentro: cómo se construye", "lede": "Las piezas, las decisiones y las dos guardas."},
+    {"layout": "flow", "eyebrow": "Las piezas", "title": "Tres piezas para la memoria y dos guardas", "items": [
+      {"title": "Libreta", "text": "internal/agent/notes: lee, añade, poda y pinta. Sin dependencias."},
+      {"title": "Comando", "text": "aval notes y aval notes add; rechaza secretos con relay.Redact."},
+      {"title": "Inyector", "text": "El hook repo-profile añade la nota al contexto.", "tone": "good"},
+      {"title": "Guarda de procesos", "text": "Ejecuta cada hook sin trabajo y falla si lanzó algún programa."},
+      {"title": "Guarda de rutas", "text": "Falla si AGENTS.md o un ADR citan una ruta inexistente."}
+    ]},
+    {"layout": "table", "eyebrow": "Decisiones", "title": "Por qué se hace así", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
+      ["Un fichero markdown por repo", "Se lee de un vistazo y cabe en 2 KB", "JSON por sesión con anclas"],
+      ["Poda determinista en el comando", "No depende de que el agente obedezca", "Hooks que solo recuerdan escribir"],
+      ["Caducar por evidencia", "Un recuerdo sin su fichero ya no es verdad", "Puntuaciones de confianza"],
+      ["Guardas como tests del repo", "Lo más pequeño que funciona hoy", "Un comando «aval doctor docs»"]
+    ]},
+    {"layout": "table", "eyebrow": "Mapa", "title": "Dónde vive cada parte", "columns": ["Parte", "Dónde"], "rows": [
+      ["Libreta", "internal/agent/notes"],
+      ["Comando", "cmd/aval (aval notes)"],
+      ["Inyector", "internal/agent/repoprofile"],
+      ["Guarda de procesos", "tests/hook_spawn_test.go"],
+      ["Guarda de rutas", "tests/docs_paths_test.go"]
+    ]},
+    {"layout": "steps", "eyebrow": "El camino", "title": "Dos PR", "items": [
+      {"title": "PR 1: memoria", "text": "M1 libreta, M2 comando, M3 inyector.", "tone": "good"},
+      {"title": "PR 2: guardas y docs", "text": "M4 procesos, M5 rutas, M6 guía y CHANGELOG."}
+    ]},
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Empezar por la libreta", "lede": "Primero un test en rojo: añadir una entrada número 26 debe dejar solo 25."}
+  ]
+}
