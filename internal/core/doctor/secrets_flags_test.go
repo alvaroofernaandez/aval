@@ -135,6 +135,22 @@ func TestMigrateSecretsNeverLosesAValueToANameCollision(t *testing.T) {
 	}
 }
 
+func TestBackupNeverHoldsAValueTheCheckReports(t *testing.T) {
+	opt, mcp := flagMachine(t, `"a":{"command":"x","args":["FOO_TOKEN=bare-val","--api-key=flag-val"]},"b":{"type":"http","url":"https://h","headers":{"X Api Key":"hdr-val"},"headersHelper":"other-tool"}`)
+	var snap []byte
+	if _, err := MigrateSecrets(opt, secrets.NewMemory(), func(_ string, r []byte) error { snap = r; return nil }); err != nil {
+		t.Fatal(err)
+	}
+	for _, v := range []string{"bare-val", "flag-val", "hdr-val"} {
+		if strings.Contains(string(snap), v) {
+			t.Errorf("the backup holds %q:\n%s", v, snap)
+		}
+	}
+	if len(serverSecretKeys(readServer(t, mcp, "b"))) == 0 {
+		t.Error("the header the check reports was expected to stay inline")
+	}
+}
+
 func TestSecretFlagName(t *testing.T) {
 	for name, want := range map[string]bool{
 		"token": true, "api-key": true, "apikey": true, "API_KEY": true, "access-token": true,

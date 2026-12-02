@@ -368,8 +368,28 @@ func redactedCopy(doc map[string]any) ([]byte, error) {
 	}
 	eachServer(cp, func(name string, srv map[string]any) {
 		migrateServer(name, srv, true, func(base, _ string) string { return base })
+		redactRest(srv)
 	})
 	return marshalIndent(cp)
+}
+
+// redactRest blanks every value the check still reports after migrateServer
+// named what it can: a header whose name is not shell-safe or that another
+// headersHelper owns, a bare KEY=VALUE arg. The backup never holds one.
+func redactRest(srv map[string]any) {
+	const mask = "<redacted>"
+	headers, _ := srv["headers"].(map[string]any)
+	for k, v := range headers {
+		if s, _ := v.(string); !strings.HasPrefix(s, "<keychain:") && literalHeaderSecret(k, s) {
+			headers[k] = mask
+		}
+	}
+	args, _ := srv["args"].([]any)
+	for _, a := range argSecrets(srv) {
+		if arg, _ := args[a.idx].(string); !strings.HasPrefix(a.value, "<keychain:") {
+			args[a.idx] = arg[:len(arg)-len(a.value)] + mask
+		}
+	}
 }
 
 // marshalIndent keeps <, > and & as they are (a URL with & must not turn into
