@@ -283,14 +283,23 @@ before deleting images, volumes or cache. Prefer small multi-stage images,
 `.dockerignore`, Buildx cache. No Kubernetes unless asked. Skills: `kiri-docker`,
 `docker-space-optimizer`, `kiri-health`, `docker-build-optimized`.
 
+### docs
+Docs rule. Lead with the answer: the outcome, then context. Happy path first,
+edge cases and links after. Short sections, tables and checklists over prose.
+Every command, path and number is verified, not remembered. Update the README
+and guide in the same change when behaviour, a script, an env var, a
+dependency or the layout changes; touch only what changed. No TODO or "coming
+soon". A diagram only if it removes ambiguity. Match the language and tone of
+the file you edit.
+
 ### frontend-ux
-Frontend rule, Laws of UX. Name the surface, then turn its laws into numbers:
-Hick/Miller: at most 5-7 top-level choices. Fitts: targets >= 44x44 px, primary
-action at an edge. Jakob: the platform's familiar patterns. Doherty: feedback in
-< 400 ms (optimistic UI, skeletons). Proximity/Common Region: group by space.
-Von Restorff: one accent, on the primary action. Postel: accept loose input,
-precise errors. Tesler: the system absorbs complexity. Surface to laws table:
+Frontend rule. Laws of UX as numbers: Hick/Miller 5-7 choices; Fitts targets
+>= 44x44 px; Doherty feedback < 400 ms; Von Restorff one accent; Postel loose
+input, precise errors; Jakob familiar patterns. Table:
 ~/.claude/lessons/reference/laws-of-ux.md
+Accessibility: everything works by keyboard; visible `:focus-visible`; text
+contrast >= 4.5:1; every control has a label (ARIA only when no native
+element fits); touch targets >= 44 px; honour `prefers-reduced-motion`.
 
 ### git-attribution
 Conventional commits only, in English. Never add a Co-Authored-By trailer, a

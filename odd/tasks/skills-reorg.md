@@ -40,8 +40,8 @@ Out of scope: skills paired with hooks (light, agnostic, modular), own issue; av
   tests and PROVENANCE follow. No new test (deletion).
 
 ## T2 Rules instead of skills
-- [ ] RED: lessons test: a Markdown edit injects the docs lesson
-- [ ] GREEN: `config/claude/lessons/docs.md` from cognitive-doc-design + readme-guardian;
+- [x] RED: lessons test: a Markdown edit injects the docs lesson
+- [x] GREEN: `config/claude/lessons/docs.md` from cognitive-doc-design + readme-guardian;
   accessibility essentials (keyboard, focus, contrast, labels, reduced motion) into
   `frontend-ux.md`; delete cognitive-doc-design and readme-guardian
 
