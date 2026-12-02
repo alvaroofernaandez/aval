@@ -57,3 +57,20 @@ func TestSecurityInteractiveExitsWithTheFailedCommandStatus(t *testing.T) {
 		t.Fatalf("security -i duplicate add: err = %v, want exit status 45", err)
 	}
 }
+
+// BenchmarkRealStoreGet is the latency of one Get against the OS store, the
+// number docs/guides/secrets.md reports: go test -tags integration -run '^$'
+// -bench RealStore ./internal/core/secrets
+func BenchmarkRealStoreGet(b *testing.B) {
+	s := Default()
+	const n = "aval-it-bench"
+	b.Cleanup(func() { _ = s.Delete(n) })
+	if err := s.Set(n, "v"); err != nil {
+		b.Skip("keychain not usable here:", err)
+	}
+	for b.Loop() {
+		if _, err := s.Get(n); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
