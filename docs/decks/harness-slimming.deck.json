@@ -1,0 +1,66 @@
+{
+  "title": "Harness ligero",
+  "lang": "es",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · harness-slimming", "title": "aval carga solo lo que todo proyecto necesita", "lede": "Fuera lo que no se usa y lo que es de un proyecto concreto. Tests solo donde hay lógica. Código mínimo por defecto.", "note": "La promesa: sesiones más ligeras y reglas más simples, sin perder garantías."},
+    {"layout": "statement", "eyebrow": "Primero, una palabra", "title": "Contexto fijo: lo que el agente lee antes de tu primera frase", "lede": "Cada skill instalada deja su descripción en cada sesión, se use o no. Hoy son unos 7.200 tokens.", "note": "Dato medido con aval skills el 2 de diciembre."},
+    {"layout": "cards", "eyebrow": "El problema", "title": "El harness carga cosas que no aportan", "items": [
+      {"title": "Skills que nadie llama", "text": "Decenas con 0 llamadas en 30 días, pagando tokens en cada sesión.", "tone": "warn"},
+      {"title": "Un freno en cada edición de UI", "text": "El design pipeline exige un ack antes de tocar cualquier superficie visible.", "tone": "warn"},
+      {"title": "Tests de todo", "text": "La regla actual pide test incluso para cambios triviales sin lógica.", "tone": "warn"}
+    ]},
+    {"layout": "compare", "eyebrow": "La idea", "title": "Del harness que lo trae todo al que trae lo justo", "items": [
+      {"tag": "hoy", "title": "Todo global, todo bloqueante", "text": "SEO, deploy y diseño en todas las sesiones; ack de diseño; test por cada cambio.", "tone": "muted"},
+      {"tag": "con este plan", "title": "Global solo lo común", "text": "Lo de un proyecto vive en el proyecto; lo personal en tu capa privada; test donde hay lógica.", "tone": "good"}
+    ]},
+    {"layout": "steps", "eyebrow": "Qué cambia", "title": "Cinco cambios, en este orden", "items": [
+      {"title": "Quitar lo que no se usa", "text": "Plugins y skills con 0 llamadas; las tuyas privadas no se tocan."},
+      {"title": "Retirar el design pipeline", "text": "Sin ack ni hooks de diseño; aval shot y DESIGN.md se quedan."},
+      {"title": "UX y deploy en su sitio", "text": "Laws of UX como norma de frontend; dokploy-deploy solo en sus repos."},
+      {"title": "TDD de lo necesario", "text": "RED primero donde hay lógica; nada para lo trivial.", "tone": "good"},
+      {"title": "Código mínimo", "text": "Reglas de escritura inspiradas en ponytail.", "tone": "good"}
+    ]},
+    {"layout": "checklist", "eyebrow": "Qué se mantiene", "title": "Lo que no se pierde", "items": [
+      {"title": "Engram", "text": "La memoria sigue activa; su skill no se quita aunque marque 0 llamadas."},
+      {"title": "Tus skills privadas", "text": "Las de empresa, VPS y personales quedan igual."},
+      {"title": "aval shot", "text": "Las capturas a 390, 768 y 1440 px siguen como herramienta suelta."},
+      {"title": "RED primero", "text": "Donde hay lógica, el test sigue yendo antes que el código."}
+    ]},
+    {"layout": "section", "eyebrow": "Segunda parte", "title": "Dentro: cómo se construye", "lede": "Qué se borra, qué se reescribe y qué se decidió."},
+    {"layout": "tree", "eyebrow": "Cómo decide la nueva regla de tests", "title": "¿Este cambio necesita un test primero?", "items": [
+      {"title": "¿Hay lógica, dinero, seguridad o datos?", "tag": "RED primero, en el nivel más bajo", "tone": "good"},
+      {"title": "¿Toca código compartido con otros comandos?", "tag": "Sí: añade un test de regresión"},
+      {"title": "¿Solo texto, config, cableado o renombrado?", "tag": "No necesita test", "tone": "muted"}
+    ]},
+    {"layout": "steps", "eyebrow": "Cómo se escribe código", "title": "La escalera: toma el primer peldaño que funcione", "items": [
+      {"title": "¿Hace falta?", "text": "Si no, no se escribe."},
+      {"title": "¿Ya existe aquí?", "text": "Reutiliza lo del repo."},
+      {"title": "¿Lo da la librería estándar?", "text": "Antes que una dependencia nueva."},
+      {"title": "¿Cabe en una línea legible?", "text": "Sin trucos que haya que descifrar."},
+      {"title": "Si no, el mínimo que funcione", "text": "Nunca recortando validación, errores, seguridad ni accesibilidad.", "tone": "good"}
+    ]},
+    {"layout": "table", "eyebrow": "Decisiones", "title": "Por qué así", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
+      ["Mantener aval shot y DESIGN.md", "DESIGN.md fija los textos de la CLI (ADR 0004)", "Borrar todo internal/design"],
+      ["Laws of UX como lección inyectada", "Una norma no depende de acordarse de invocarla", "Seguir como skill"],
+      ["Reescribir con ideas de ponytail", "Queremos la metodología, no su plugin ni sus hooks Node", "Instalar ponytail"],
+      ["Test solo donde hay lógica", "Los tests triviales cuestan y no detectan nada", "TDD obligatorio en todo"],
+      ["Agentes review sin protocolo ajeno", "Ese protocolo exige el harness que retiramos", "Dejarlos inservibles"]
+    ]},
+    {"layout": "table", "eyebrow": "Mapa", "title": "Dónde vive cada cambio", "columns": ["Parte", "Dónde"], "rows": [
+      ["Plugins", "config/claude/settings.json"],
+      ["Skills retiradas", "skills/, ~/.agents/skills, ~/.claude/skills"],
+      ["Design pipeline", "internal/design/{ack,hook,gate}, cmd/aval/design.go, hooks"],
+      ["Norma de UX", "config/claude/lessons/frontend-ux.md"],
+      ["TDD y código mínimo", "skills/strict-tdd, config/claude/CLAUDE.md, agents review-*"],
+      ["Registro de la decisión", "ADR 0002, enmienda fechada"]
+    ]},
+    {"layout": "steps", "eyebrow": "El camino", "title": "Siete tareas, un commit cada una", "items": [
+      {"title": "T1 Plugins y skills sin uso", "text": "Primero, porque es lo que más contexto libera.", "tone": "warn"},
+      {"title": "T2 Retirar el design pipeline", "text": "La tarea más grande: código, hooks, tests y reglas."},
+      {"title": "T3 a T4 UX y dokploy", "text": "Norma inyectada y skill por repositorio."},
+      {"title": "T5 a T6 TDD y código mínimo", "text": "Reglas reescritas y agentes de revisión."},
+      {"title": "T7 Comprobar y medir", "text": "Suite completa, sync, doctor y tokens antes y después.", "tone": "good"}
+    ]},
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Empezar por T1", "lede": "Un test que falla mientras los plugins y skills retirados sigan declarados. La reducción de tokens se medirá al final, no está verificada aún."}
+  ]
+}
