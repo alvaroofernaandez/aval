@@ -71,12 +71,12 @@ Out of scope: skills paired with hooks (light, agnostic, modular), own issue; av
   CHANGELOG and odd/)
 
 ## T7 Local cleanup (outside the repo)
-- [ ] Back up then delete third-party skills: ~/.agents/skills and the third-party
+- [x] Back up then delete third-party skills: ~/.agents/skills and the third-party
   entries in ~/.claude/skills (brainstorming, impeccable, ui-craft,
   ui-craft-dense-dashboard, transitions-dev, video-shotcraft, logo-design, clerk-cli,
   design-taste-frontend, redesign-existing-projects); private skills untouched
-- [ ] `aval sync`, relink renamed skills, remove dangling links
+- [x] `aval sync`, relink renamed skills, remove dangling links
 
 ## T8 Verify
-- [ ] `gofmt -l .`, `go vet ./...`, `go test ./...`, `aval doctor`, `aval skills`
+- [x] `gofmt -l .`, `go vet ./...`, `go test ./...`, `aval doctor`, `aval skills`
   before/after token count
