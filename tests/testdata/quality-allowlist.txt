@@ -50,7 +50,7 @@ func-lines|cmd/aval/main.go|runInstallWith|107
 func-lines|internal/agent/rateguard/rateguard.go|Decide|68
 func-lines|internal/agent/repoprofile/repoprofile.go|Profile|61
 func-lines|internal/agent/review/review.go|tier|71
-func-lines|internal/agent/rtkhook/rtkhook.go|Run|78
+func-lines|internal/agent/rtkhook/rtkhook.go|Run|77
 func-lines|internal/core/manifest/manifest.go|Parse|87
 func-lines|internal/core/txsync/txsync.go|Run|62
 func-lines|internal/deck/gate.go|Gate|72
