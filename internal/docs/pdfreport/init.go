@@ -1,6 +1,7 @@
 package pdfreport
 
 import (
+	"embed"
 	"fmt"
 	"io"
 	"os"
@@ -11,22 +12,16 @@ import (
 // InitOptions drive `aval pdf init`.
 type InitOptions struct {
 	Dir         string       // the new report project
-	Skill       string       // the skill directory holding the template
 	Assets      AssetOptions // brand options; Project is set to Dir
 	BuildAssets func(AssetOptions) error
 	Run         func(cwd, name string, args ...string) error
 	Out         io.Writer
 }
 
-// SkillDir resolves the pdf-report skill: $AVAL_PDF_SKILL, else the copy the
-// installer links under ~/.claude/skills.
-func SkillDir() string {
-	if d := os.Getenv("AVAL_PDF_SKILL"); d != "" {
-		return d
-	}
-	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".claude", "skills", "pdf-report")
-}
+// The report scaffold ships inside the binary, so `aval pdf init` needs no skill installed.
+//
+//go:embed template
+var template embed.FS
 
 // OSRun runs a command in cwd with its output discarded.
 func OSRun(cwd, name string, args ...string) error {
@@ -36,7 +31,7 @@ func OSRun(cwd, name string, args ...string) error {
 }
 
 func copyFile(from, to string) error {
-	b, err := os.ReadFile(from)
+	b, err := template.ReadFile(from)
 	if err != nil {
 		return err
 	}
@@ -50,12 +45,12 @@ func copyFile(from, to string) error {
 // DESIGN.md, then the brand stylesheet and Playwright (headless Chromium).
 func Init(o InitOptions) error {
 	for from, to := range map[string]string{
-		"assets/template.html":          "informe.html",
-		"scripts/render.mjs":            "render.mjs",
-		"references/DESIGN.template.md": ".agents/DESIGN.md",
+		"template/informe.html": "informe.html",
+		"template/render.mjs":   "render.mjs",
+		"template/DESIGN.md":    ".agents/DESIGN.md",
 	} {
-		if err := copyFile(filepath.Join(o.Skill, from), filepath.Join(o.Dir, to)); err != nil {
-			return fmt.Errorf("scaffolding from %s: %w", o.Skill, err)
+		if err := copyFile(from, filepath.Join(o.Dir, to)); err != nil {
+			return fmt.Errorf("scaffolding %s: %w", to, err)
 		}
 	}
 	a := o.Assets
