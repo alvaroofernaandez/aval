@@ -40,18 +40,6 @@ func Run(in io.Reader, out, errw io.Writer, r Rtk) {
 		fmt.Fprintln(errw, "[rtk] WARNING: rtk is not installed or not in PATH. Hook cannot rewrite commands. Install: https://github.com/rtk-ai/rtk#installation")
 		return
 	}
-	// rtk rewrite was added in 0.23.0; older binaries warn and pass through.
-	if v := r.Version(); v != "" {
-		if m := versionRe.FindStringSubmatch(v); m != nil {
-			major, _ := strconv.Atoi(m[1])
-			minor, _ := strconv.Atoi(m[2])
-			if major == 0 && minor < 23 {
-				fmt.Fprintf(errw, "[rtk] WARNING: rtk %s.%s.%s is too old (need >= 0.23.0). Upgrade: cargo install rtk\n", m[1], m[2], m[3])
-				return
-			}
-		}
-	}
-
 	raw, err := io.ReadAll(in)
 	if err != nil {
 		return
@@ -75,6 +63,17 @@ func Run(in io.Reader, out, errw io.Writer, r Rtk) {
 	var cmd string
 	if cmdIdx < 0 || json.Unmarshal(vals[cmdIdx], &cmd) != nil || cmd == "" {
 		return
+	}
+	// rtk rewrite was added in 0.23.0; older binaries warn and pass through.
+	if v := r.Version(); v != "" {
+		if m := versionRe.FindStringSubmatch(v); m != nil {
+			major, _ := strconv.Atoi(m[1])
+			minor, _ := strconv.Atoi(m[2])
+			if major == 0 && minor < 23 {
+				fmt.Fprintf(errw, "[rtk] WARNING: rtk %s.%s.%s is too old (need >= 0.23.0). Upgrade: cargo install rtk\n", m[1], m[2], m[3])
+				return
+			}
+		}
 	}
 
 	rewritten, code := r.Rewrite(cmd)
