@@ -40,7 +40,7 @@ named in AGENTS.md and the ADRs can rot without a failing test.
 - [x] **M3 injection**: repo-profile appends the rendered memory; hot-path test.
 - [x] **M4 spawn guard**: `tests/hook_spawn_test.go`.
 - [x] **M5 docs guard**: `tests/docs_paths_test.go`, fix any broken path found.
-- [ ] **M6 docs**: guide section, CHANGELOG, skill note so agents call
+- [x] **M6 docs**: guide section, CHANGELOG, skill note so agents call
   `aval notes add` for repo facts and Engram for the rest.
 
 PRs: M1+M2+M3 · M4+M5+M6.

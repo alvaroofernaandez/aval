@@ -294,6 +294,7 @@ Full reference. `aval help` prints the usage, and so does a bare `aval` without 
 | `aval budget [--json] [--skip-hooks] [--runs N]` | Always-on context and hook latency | no |
 | `aval usage [--by project\|session\|day\|consumer] [--window 5h\|7d] [--json] [--check] [--rate-limits <file\|->]` | Tokens, cost or plan share from the local agent transcripts; `--check` exits 1 when a budget is over | no |
 | `aval deps [--json] [--layer harness\|agent\|env]` | External tool inventory: layer, users, effect if missing, native substitute, and whether each is installed; exits 1 when a blocking tool is missing | no |
+| `aval notes [add next\|gotcha\|decision <text> [--evidence <path>]]` | Per-repo notes the agent sees at session start, in `.aval/notes.md` (git-ignored) | no |
 | `aval review assess [--base <ref>] [--json]` | Risk level of the diff and reviewers | no |
 | `aval hook <name>` | Agent hooks (JSON on stdin): `lessons`, `guard`, `rate-guard`, `plan-gate`, `rtk-rewrite`, `repo-profile`, `pre-push`, `fmt` | no |
 | `aval statusline` | Claude Code status line | no |
@@ -972,6 +973,18 @@ shared skills.
 | `opencode/opencode.json`, `AGENTS.md`, `package.json` | Global configuration and instructions |
 | `opencode/agents/`, `commands/`, `plugin(s)/`, `profiles/` | Adapters and extensions |
 | `claude/plugins/aval-relay/` | The context relay mod (experimental, off by default), linked to `~/.claude/aval-relay` |
+
+### 📝 Repo notes
+
+`aval notes add <kind> <text> [--evidence <path>]` keeps a short fact about this repo that the
+next session needs: `next` (where work stopped), `gotcha` (a trap) or `decision`. The notes
+live in `.aval/notes.md`, ignored by git through `.aval/.gitignore`, and the session start
+(`repo-profile`) shows them. They stay small on their own: a note is dropped when its evidence
+path no longer exists, after 60 days, or when the file passes 25 entries or 2 KB (oldest
+first). Text that looks like a secret is refused. `aval notes` lists them.
+
+Notes hold facts about the repo; everything else (preferences, cross-project decisions) goes
+to Engram.
 
 ### 🔁 Context relay (experimental)
 
