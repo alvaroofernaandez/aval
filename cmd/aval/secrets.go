@@ -79,6 +79,9 @@ func secretsGet(args []string, c cmdIO, d secretsDeps) error {
 	return err
 }
 
+// secretsExec runs a command with secrets injected. Every {{secret:NAME}} in
+// the command's argv is expanded to the secret's value, whatever the command:
+// that is documented behaviour, not limited to arguments aval wrote itself.
 func secretsExec(args []string, d secretsDeps) error {
 	i := slices.Index(args, "--")
 	if i < 0 || i > 1 || i == len(args)-1 {
