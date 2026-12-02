@@ -45,9 +45,7 @@ func TestEnabled_Table(t *testing.T) {
 		{"lessons", map[Profile]bool{Minimal: true, Standard: true, Strict: true}},
 		{"rtk-rewrite", map[Profile]bool{Minimal: false, Standard: true, Strict: true}},
 		{"fmt", map[Profile]bool{Minimal: false, Standard: true, Strict: true}},
-		{"design-gate", map[Profile]bool{Minimal: false, Standard: true, Strict: true}},
 		{"done-gate", map[Profile]bool{Minimal: false, Standard: false, Strict: true}},
-		{"design-shot-stop", map[Profile]bool{Minimal: false, Standard: false, Strict: true}},
 		{"rate-guard", map[Profile]bool{Minimal: true, Standard: true, Strict: true}},
 		{"unlisted-hook", map[Profile]bool{Minimal: true, Standard: true, Strict: true}},
 	}
@@ -70,7 +68,7 @@ func TestGuardIsActiveUnderEveryProfile(t *testing.T) {
 
 func TestInactive_ListsWhatIsOff(t *testing.T) {
 	got := Inactive(Standard)
-	if len(got) != 2 || got[0] != "design-shot-stop" || got[1] != "done-gate" {
+	if len(got) != 1 || got[0] != "done-gate" {
 		t.Fatalf("got %v", got)
 	}
 	if len(Inactive(Strict)) != 0 {

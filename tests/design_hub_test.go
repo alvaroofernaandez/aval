@@ -22,7 +22,7 @@ func designSection10(t *testing.T) string {
 }
 
 // The hub (bare `aval` on a TTY) is a designed surface: the contract must name
-// it before any hub code is written, or the design gate acks against nothing.
+// it before any hub code is written.
 func TestDesignCoversTheHub(t *testing.T) {
 	s := designSection10(t)
 	mustHave(t, `^### Hub`, s, "section 10 has a Hub subsection")

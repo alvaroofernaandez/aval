@@ -211,24 +211,41 @@ Multiple skills can apply at once. Match by file context (extensions, paths) and
 <!-- Kept byte-identical in config/opencode/AGENTS.md by
      `aval rules sync`. Edit HERE, never there. -->
 
-## Design Architecture (BLOCKING for UI work)
-
-- `.agents/DESIGN.md` outranks your taste and any skill. Read it first.
-- Before editing a visible surface: run the `design-pipeline` skill (laws,
-  direction, gates), then `aval design ack <surface>`. The PreToolUse gate denies UI
-  edits without a fresh ack. Bypass: `DESIGN_PIPELINE_OFF=1`.
-- Prove the result with `aval design gate`, never by claim.
-
 ## Plan deck (BLOCKING before executing a plan)
 
-- Before executing an `odd/tasks` plan, run the `plan-deck` skill (a local PDF via
+- Before executing an `odd/tasks` plan, run the `aval-plan-deck` skill (a local PDF via
   `aval deck build … --plan <plan>`). `plan-gate` blocks other edits until then.
 
-## Strict TDD (MANDATORY, every project)
+## Writing code
 
-RED (failing test, on an assertion) → GREEN (minimum code) → REFACTOR. Never
-invert it. Before implementation code emit the `[tdd-gate]` block (Runner, RED
-test); details in the `strict-tdd` skill.
+Be lazy about the solution, never about the change. First list every place the
+change must reach (callers, tests, fixtures, config, exports); that is the
+scope, extras are not. Then take the first rung that fully works:
+
+1. Does it need to exist? If not, write nothing.
+2. Is it already in this codebase? Reuse it.
+3. Standard library or platform feature? Then an installed dependency. Never
+   add a dependency for a few lines.
+4. One line a reader gets at a glance.
+5. Otherwise the minimum code that works.
+
+- No abstraction, option, wrapper or "for later" code nobody asked for. An
+  interface needs a second implementation or a test that uses it today.
+- Deletion beats addition; keep the structure the codebase already has.
+- A bug fix: find every caller, fix the root cause once in the shared code.
+- Never cut validation at trust boundaries, error handling that prevents data
+  loss, security or accessibility, and a refactor keeps all of them.
+- Comment only the why the code cannot show, in one line.
+- End the report with one or two lines: what you skipped or did not check, and
+  any risk the user must know.
+
+## TDD of what is necessary
+
+Logic, risk (money, security, persisted data), a bug fix or shared code: RED
+(failing test, on an assertion) → GREEN (minimum code) → REFACTOR, never
+inverted. Copy, config, wiring, renames and deletions need no new test. Before
+implementation code emit `[tdd-gate]` (Runner, RED test) or `No test: <case>`;
+details in the `aval-tdd` skill.
 
 ## Skills (MANDATORY)
 
@@ -237,7 +254,8 @@ or the files, invoke it with `Skill` first. Several can apply.
 
 ## Scoped lessons
 
-UI verification and native elements, Docker/Kiri, headless browser,
+Frontend UX (Laws of UX), TDD, UI verification and native elements,
+Docker/Kiri, headless browser,
 Herdr and commit attribution live in `~/.claude/lessons/*.md`;
 `aval hook lessons` injects the matching one before an edit or command.
 
@@ -262,8 +280,27 @@ Colima or Docker Desktop. Use `docker`, `docker compose`, `docker buildx` on the
 `kiri` context with `BUILDX_BUILDER=multiarch` (verify with
 `docker image inspect -f '{{.Architecture}}'`). Show what will be removed and ask
 before deleting images, volumes or cache. Prefer small multi-stage images,
-`.dockerignore`, Buildx cache. No Kubernetes unless asked. Skills: `kiri-docker`,
-`docker-space-optimizer`, `kiri-health`, `docker-build-optimized`.
+`.dockerignore`, Buildx cache. No Kubernetes unless asked. Per project: symlink
+`catalog/skills/docker-build-optimized` into `<repo>/.claude/skills`, list it in
+`.git/info/exclude`.
+
+### docs
+Docs rule. Lead with the answer: the outcome, then context. Happy path first,
+edge cases and links after. Short sections, tables and checklists over prose.
+Every command, path and number is verified, not remembered. Update the README
+and guide in the same change when behaviour, a script, an env var, a
+dependency or the layout changes; touch only what changed. No TODO or "coming
+soon". A diagram only if it removes ambiguity. Match the language and tone of
+the file you edit.
+
+### frontend-ux
+Frontend rule. Laws of UX as numbers: Hick/Miller 5-7 choices; Fitts targets
+>= 44x44 px; Doherty feedback < 400 ms; Von Restorff one accent; Postel loose
+input, precise errors; Jakob familiar patterns. Table:
+~/.claude/lessons/reference/laws-of-ux.md
+Accessibility: everything works by keyboard; visible `:focus-visible`; text
+contrast >= 4.5:1; every control has a label (ARIA only when no native
+element fits); touch targets >= 44 px; honour `prefers-reduced-motion`.
 
 ### git-attribution
 Conventional commits only, in English. Never add a Co-Authored-By trailer, a
@@ -275,38 +312,40 @@ hand). Stage per work unit, never `git add -A` blindly; never push unasked.
 Lightpanda is the default headless browser for Playwright/Puppeteer (via CDP),
 E2E flows, scraping and page reading. Its screenshots and PDFs ignore CSS and its
 layout is approximate (measured 2026-11-21), so anything visual stays on a
-Chromium browser; `aval shot` uses any installed one (Chrome, Brave, Edge). Load
-the `lightpanda-browser` skill before launching any headless browser.
+Chromium browser; `aval shot` uses any installed one (Chrome, Brave, Edge). The
+`lightpanda-browser` skill is per project: symlink aval's
+`catalog/skills/lightpanda-browser` into `<repo>/.claude/skills` and list it in
+`.git/info/exclude`.
 
 ### herdr-workspace
 Herdr is the only workspace (Orca was removed 2026-11-19): `hc` runs terminals
 and agents, `herdr-app` is the window. Delegate long, parallel or cross-agent
 work and slow commands to `hc run --bg`; never add agent hooks (status is
-native). Load the `herdr` skill before any `hc` or `herdr-app` command.
+native). Load the `aval-herdr` skill before any `hc` or `herdr-app` command.
 
-### strict-tdd
-Strict TDD before this edit: write the failing test first (it fails on an
-assertion, not an import error), then the minimum code, then refactor while
-green. Emit before implementation code:
+### tdd
+TDD of what is necessary. Logic, risk (money, security, persisted data), a bug
+fix or shared code: write the failing test first (it fails on an assertion),
+then the minimum code, then refactor while green. Copy, config, wiring, renames
+and deletions need no new test. Emit before implementation code:
 
     [tdd-gate]
-    Runner: <pytest | vitest | jest | go test | …>
-    RED test: <path::name — what it asserts and why it must fail now>
+    Runner: <go test | vitest | pytest | …>
+    RED test: <path::name — what it asserts, why it fails now>
 
-If you cannot fill it honestly, do not write implementation code yet.
+or `No test: <which case>`. Can't fill it honestly: don't write code yet.
 
 ### ui-native-elements
 Never use native interactive elements: no native date picker, raw `<select>`,
 `<datalist>`, browser `<dialog>`, `confirm()` or `alert()`. Use shadcn/ui + Radix
 (`components/ui/**` is exempt). Text, email, password, number, search inputs and
-`<textarea>` stay native. Enforce with
-`aval design gate native src/`,
-which must exit 0; the `design-refactor` skill covers each replacement.
+`<textarea>` stay native. Before finishing, `rg` the touched files for
+`<select`, `<datalist`, `<dialog`, `confirm(` and `alert(`; none may remain.
 
 ### ui-visual-verification
 Before claiming a visual fix or a finished screen, render it and look:
 `aval shot <url|file>` (Chromium
 screenshot at the user's viewport), then quote its paths and numbers. Never
-call a visual bug fixed from reading code; a gate you did not run is "not run".
+call a visual bug fixed from reading code; a check you did not run is "not run".
 ~1 in 5 user messages used to be a screenshot saying "sigue igual".
 <!-- /aval:lessons -->

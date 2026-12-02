@@ -295,10 +295,8 @@ Full reference. `aval help` prints the usage, and so does a bare `aval` without 
 | `aval usage [--by project\|session\|day\|consumer] [--window 5h\|7d] [--json] [--check] [--rate-limits <file\|->]` | Tokens, cost or plan share from the local agent transcripts; `--check` exits 1 when a budget is over | no |
 | `aval deps [--json] [--layer harness\|agent\|env]` | External tool inventory: layer, users, effect if missing, native substitute, and whether each is installed; exits 1 when a blocking tool is missing | no |
 | `aval review assess [--base <ref>] [--json]` | Risk level of the diff and reviewers | no |
-| `aval hook <name>` | Agent hooks (JSON on stdin): `lessons`, `guard`, `rate-guard`, `design-gate`, `plan-gate`, `design-shot-stop`, `rtk-rewrite`, `repo-profile`, `pre-push`, `fmt` | no |
+| `aval hook <name>` | Agent hooks (JSON on stdin): `lessons`, `guard`, `rate-guard`, `plan-gate`, `rtk-rewrite`, `repo-profile`, `pre-push`, `fmt` | no |
 | `aval statusline` | Claude Code status line | no |
-| `aval design ack <surface>` | Design pipeline ack (required by the `design-gate` hook) | no |
-| `aval design gate <gate> …` | `contrast <fg> <bg> [--large]` · `tokens` · `pairs <colors.json> [--aaa]` · `hardcodes [--ext] [--no-tw]` · `theme-refs --theme` · `component [--root]` · `emoji` · `native` | no |
 | `aval tmux <name>` | `sidebar-toggle` · `sidebar-follow` · `sidebar-watch` · `open-file` · `close-file` · `paste-router` · `statusbar` · `launch` | no |
 | `aval macos <…>` | `defaults` · `screenshot-clipboard install` · `screenshot-clipboard copy` | no |
 | `aval kiri up` | Gets Docker ready on Kiri (idempotent, deletes nothing) | no |
@@ -629,7 +627,7 @@ aval/
 ├── internal/
 │   ├── core/            backup · doctor · install · manifest · plan · platform · sync · txsync · uninstall · update
 │   ├── agent/           budget · lessons · prepush · repoprofile · review · rtkhook · rules · statusline
-│   ├── design/          ack · gate · hook          (design pipeline and its measured gates)
+│   ├── design/          shot                       (headless render of a page, with measured numbers)
 │   ├── term/            tmux · macos               (sidebar, status bar, startup, defaults)
 │   ├── devops/          dockerclean · kiri · reaper
 │   ├── docs/            pdfreport
@@ -711,7 +709,7 @@ script computed the same thing.
 
 - **Colour identifies the metric; it is never the only carrier of information.** Every block carries its
   label and its value: it works in monochrome, in screenshots and for colour-blind users.
-- **Contrast verified numerically**, not by eye (`aval design gate contrast`).
+- **Contrast verified numerically**, not by eye (`internal/ui` palette tests).
 - **Red threshold for values only.** A value above 85 % switches to `autumnRed`; the alert colour
   is reserved for what is genuinely an alert.
 - **No Nerd Font glyphs.** ASCII only, so the row does not break without a patched typeface.
@@ -885,7 +883,7 @@ between them is Ghostty's job: tmux never sees those keys.
 ## 🗂️ Plan decks
 
 aval's rule is that **nobody runs a plan they have not seen**. After an agent writes
-`odd/tasks/<feature>.md` and before it executes it, the `plan-deck` skill turns the plan
+`odd/tasks/<feature>.md` and before it executes it, the `aval-plan-deck` skill turns the plan
 into a short PDF deck and the `plan-gate` hook keeps code edits closed until it exists.
 
 | Step | What happens |
@@ -925,11 +923,19 @@ each tool reinstalls them on its own. Those that ship with a licence carry their
 
 | Family | Skills |
 | :--- | :--- |
-| Discipline | `plan-deck` · `strict-tdd` · `architecture-evidence` · `cognitive-doc-design` · `skill-creator` |
-| Design and UI | `design-pipeline` · `design-refactor` · `laws-of-ux` · `accessibility` · `react-19` · `tailwind-4` · `typescript` · `zod-4` · `ai-sdk-5` |
-| Git and delivery | `branch-pr` · `chained-pr` · `prs-pro` · `work-unit-commits` · `issue-creation-pro` · `repo-prep` |
-| Documents | `pdf-report` · `readme-portal` · `readme-guardian` |
-| Environment | `kiri-docker` · `kiri-health` · `docker-build-optimized` · `docker-space-optimizer` · `mac-disk-cleanup` · `lightpanda-browser` · `herdr` |
+| Discipline | `aval-plan-deck` · `aval-tdd` · `aval-skill-creator` |
+| Git and delivery | `aval-work-units` · `aval-pr` |
+| Environment | `aval-herdr` |
+
+**Per-project skills.** Stack skills live in `catalog/skills/` (`react-19`, `typescript`,
+`lightpanda-browser`, `docker-build-optimized`, `accessibility`) and are never installed
+globally. To use one in a repo, link it and keep the link out of git:
+
+```bash
+mkdir -p <repo>/.claude/skills
+ln -s <aval>/catalog/skills/react-19 <repo>/.claude/skills/react-19
+echo '.claude/skills/react-19' >> <repo>/.git/info/exclude
+```
 
 <details>
 <summary><b>The duplication had already diverged</b></summary>
@@ -958,7 +964,7 @@ shared skills.
 
 | Path | Contents |
 | :--- | :--- |
-| `claude/CLAUDE.md`, `RTK.md`, `MCP-PER-PROJECT.md` | Global instructions: persona, strict TDD, design pipeline |
+| `claude/CLAUDE.md`, `RTK.md`, `MCP-PER-PROJECT.md` | Global instructions: persona, strict TDD, plan deck |
 | `claude/settings.json` | Permissions, hooks (`aval hook …`), plugins and marketplaces; not linked, applied by `aval sync` |
 | `claude/agents/`, `commands/`, `lessons/` | Subagents, commands and on-demand lessons |
 | `claude/themes/` | Custom colour themes, referenced as `custom:<file>` |
@@ -1085,8 +1091,8 @@ reads the switch-off list at start: restart it after `off` or `on`.
 | Profile | Hooks that run |
 | :--- | :--- |
 | `minimal` | `guard`, `lessons` |
-| `standard` | adds `rtk-rewrite`, `fmt`, `design-gate` |
-| `strict` (default) | adds `done-gate`, `design-shot-stop` |
+| `standard` | adds `rtk-rewrite`, `fmt` |
+| `strict` (default) | adds `done-gate` |
 
 The guard runs under every profile. Safety gates outside this table (`rate-guard`, `plan-gate`, `pre-push`) and
 the session plumbing (`repo-profile`, `relay-*`) always run. A hook the profile turns off exits 0 and prints one
@@ -1179,8 +1185,8 @@ Measured on macOS with the `Brewfile` tools installed (counts tests and subtests
 **What each layer covers.** Unit tests live next to their code in `cmd/` and `internal/`
 (`internal/term/tmux/e2e` spins up an isolated tmux server). `tests/` is a single integration package:
 secrets and company material in tree and history, manifest versus the compiled binary, installer,
-startup under launchd's minimal `PATH`, Ghostty keys, zsh hygiene and startup, end-to-end agent hooks,
-design pipeline, context budget, and the README itself (content-addressed images, links, leaks).
+startup under launchd's minimal `PATH`, Ghostty keys, zsh hygiene and startup, agent hooks,
+context budget, and the README itself (content-addressed images, links, leaks).
 
 **Tools that enable tests.** Without `tmux`, `zsh`, `gitleaks`, `git`, `node`, `bun`, `atuin`, `zoxide`,
 `fzf`, `delta`, `hyperfine` or `go`, the tests that use them are **skipped** instead of failing; install them

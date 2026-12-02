@@ -14,7 +14,7 @@ import (
 // frontmatter) or one that cites a test or ADR that does not exist teaches
 // rules no mechanism backs, so both are checked here.
 
-var requiredProjectSkills = []string{"aval-architecture", "aval-testing", "aval-docs", "aval-release", "aval-release-notes"}
+var requiredProjectSkills = []string{"aval-dev-architecture", "aval-dev-testing", "aval-dev-docs", "aval-dev-release", "aval-dev-release-notes"}
 
 // projectSkillFrontmatter returns the name and description of a SKILL.md, and
 // whether the file opens with a closed `---` block. A folded (`>`) or literal
@@ -70,7 +70,7 @@ func TestProjectSkillsExist(t *testing.T) {
 		isTrue(t, ".claude/skills/"+s+"/SKILL.md exists", exists(p(".claude/skills", s, "SKILL.md")))
 	}
 	for _, f := range []string{"references/aval.md", "references/field-notes.md"} {
-		isTrue(t, "aval-testing has "+f, exists(p(".claude/skills/aval-testing", f)))
+		isTrue(t, "aval-dev-testing has "+f, exists(p(".claude/skills/aval-dev-testing", f)))
 	}
 }
 
@@ -116,7 +116,7 @@ func TestProjectSkillNamesMechanismsThatExist(t *testing.T) {
 // archsieve is optional and a report, never a gate (ADR 0001). An unpinned
 // `npx archsieve` would run whatever the registry serves that day.
 func TestProjectSkillArchsieveIsPinnedAndNeverAGate(t *testing.T) {
-	text := read(t, ".claude/skills/aval-architecture/SKILL.md")
+	text := read(t, ".claude/skills/aval-dev-architecture/SKILL.md")
 	pin := regexp.MustCompile(`archive/refs/tags/v\d+\.\d+\.\d+\.tar\.gz|archsieve@\d+\.\d+\.\d+`)
 	calls := 0
 	for _, l := range strings.Split(text, "\n") {
@@ -125,36 +125,36 @@ func TestProjectSkillArchsieveIsPinnedAndNeverAGate(t *testing.T) {
 			isTrue(t, "archsieve npx call pins a version: "+strings.TrimSpace(l), pin.MatchString(l))
 		}
 	}
-	isTrue(t, "aval-architecture shows the archsieve npx invocation", calls > 0)
-	mustHave(t, `(?i)never a gate`, text, "aval-architecture says archsieve is never a gate")
-	mustContain(t, text, "--go auto", "aval-architecture scans Go packages")
+	isTrue(t, "aval-dev-architecture shows the archsieve npx invocation", calls > 0)
+	mustHave(t, `(?i)never a gate`, text, "aval-dev-architecture says archsieve is never a gate")
+	mustContain(t, text, "--go auto", "aval-dev-architecture scans Go packages")
 }
 
 // The skills carry the specifics the plan asks for; these are the rules an
 // agent most often gets wrong, so they are pinned.
 func TestProjectSkillCarryTheirChecklists(t *testing.T) {
-	arch := projectSkillText(t, "aval-architecture")
+	arch := projectSkillText(t, "aval-dev-architecture")
 	for _, re := range []string{`archRules`, `archMaxExceptions`, `(?i)AS-IS`, `(?i)TO-BE`, `docs/architecture/model\.md`, `-update`, `ADR 0002`} {
-		mustHave(t, re, arch, "aval-architecture")
+		mustHave(t, re, arch, "aval-dev-architecture")
 	}
-	testing_ := projectSkillText(t, "aval-testing")
+	testing_ := projectSkillText(t, "aval-dev-testing")
 	for _, re := range []string{`errors\.Is`, `errors\.As`, `t\.TempDir\(\)`, `-race`, `-count=`, `-p 1`, `git worktree add`,
 		`(?i)skipped is not passed`, `TestLessonsHookLatency`, `TestRateGuardHookLatency`, `TestShellStartupBudget`,
 		`AVAL_TEST_REPO`, `internal/testenv`, `(?i)mutation`, `(?i)S6`} {
-		mustHave(t, re, testing_, "aval-testing")
+		mustHave(t, re, testing_, "aval-dev-testing")
 	}
-	docs := projectSkillText(t, "aval-docs")
+	docs := projectSkillText(t, "aval-dev-docs")
 	for _, re := range []string{`vhs`, `docs/hub-demo\.tape`, `~/\.aval`, `tools/brand`, `-update`, `docs/adr`} {
-		mustHave(t, re, docs, "aval-docs")
+		mustHave(t, re, docs, "aval-dev-docs")
 	}
-	rel := projectSkillText(t, "aval-release")
+	rel := projectSkillText(t, "aval-dev-release")
 	for _, re := range []string{`docs/releasing\.md`, `CHANGELOG`, `go test -race \./\.\.\.`, `GORELEASER_VERSION`, `aval release`, `(?i)never push`, `(?i)authori[sz]ation`} {
-		mustHave(t, re, rel, "aval-release")
+		mustHave(t, re, rel, "aval-dev-release")
 	}
-	notes := projectSkillText(t, "aval-release-notes")
+	notes := projectSkillText(t, "aval-dev-release-notes")
 	for _, re := range []string{`docs/releases/`, `\.es\.md`, `tests/release_notes_test\.go`, `(?i)since the last stable tag`,
 		`(?i)\[!WARNING\]`, `(?i)measured`, `raw\.githubusercontent\.com`, `(?i)mermaid`, `<details>`, `gh release edit`, `(?i)usted`} {
-		mustHave(t, re, notes, "aval-release-notes")
+		mustHave(t, re, notes, "aval-dev-release-notes")
 	}
 }
 

@@ -16,9 +16,9 @@ import (
 
 func sample(t *testing.T) agentcfg.Config {
 	t.Helper()
-	dir := filepath.Join(t.TempDir(), "strict-tdd")
+	dir := filepath.Join(t.TempDir(), "aval-tdd")
 	for name, body := range map[string]string{
-		"SKILL.md":            "---\nname: strict-tdd\ndescription: RED first.\n---\nBody.\n",
+		"SKILL.md":            "---\nname: aval-tdd\ndescription: RED first.\n---\nBody.\n",
 		"references/level.md": "levels\n",
 	} {
 		if err := os.MkdirAll(filepath.Dir(filepath.Join(dir, name)), 0o755); err != nil {
@@ -30,7 +30,7 @@ func sample(t *testing.T) agentcfg.Config {
 	}
 	return agentcfg.Config{
 		Rules:  []agentcfg.Rule{{ID: "agent-rules", Body: "## Rules\n\nStrict TDD."}},
-		Skills: []agentcfg.Skill{{Name: "strict-tdd", Description: "RED first.", Dir: dir, Files: []string{"SKILL.md", "references/level.md"}}},
+		Skills: []agentcfg.Skill{{Name: "aval-tdd", Description: "RED first.", Dir: dir, Files: []string{"SKILL.md", "references/level.md"}}},
 		Commands: []agentcfg.Command{
 			{Name: "debug", Description: "Debug a log", ArgumentHint: "<log>", Body: "Debug `$ARGUMENTS`.\n",
 				Raw: "---\ndescription: Debug a log\nargument-hint: <log>\n---\nDebug `$ARGUMENTS`.\n"},
@@ -67,11 +67,11 @@ func TestRenderLaysOutAnAgentDir(t *testing.T) {
 		paths = append(paths, p)
 	}
 	slices.Sort(paths)
-	want := []string{"AGENTS.md", "mcp.json", "prompts/debug.md", "prompts/ship.md", "settings.json", "skills/strict-tdd/SKILL.md", "skills/strict-tdd/references/level.md"}
+	want := []string{"AGENTS.md", "mcp.json", "prompts/debug.md", "prompts/ship.md", "settings.json", "skills/aval-tdd/SKILL.md", "skills/aval-tdd/references/level.md"}
 	if !slices.Equal(paths, want) {
 		t.Fatalf("files = %v\nwant    %v", paths, want)
 	}
-	if files["skills/strict-tdd/references/level.md"] != "levels\n" {
+	if files["skills/aval-tdd/references/level.md"] != "levels\n" {
 		t.Error("a skill file was not copied byte for byte")
 	}
 	if !strings.Contains(files["AGENTS.md"], "Strict TDD.") || strings.Count(files["AGENTS.md"], "## Rules") != 1 {

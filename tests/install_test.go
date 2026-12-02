@@ -402,3 +402,27 @@ func TestInstalledRepoIsFoundFromAnywhere(t *testing.T) {
 		t.Fatalf("exit %d: %s", r.Code, r.Out())
 	}
 }
+
+// catalog/skills holds the stack skills a project opts into by symlinking one
+// into <repo>/.claude/skills. The skills fan-out reads skills/ only, so none of
+// them may reach a global skills directory.
+func TestInstallNeverFansOutTheProjectCatalog(t *testing.T) {
+	testenv.SkipWindows(t, "asserts the Unix symlink fan-out")
+	want := []string{"accessibility", "docker-build-optimized", "lightpanda-browser", "react-19", "typescript"}
+	var have []string
+	ents, _ := os.ReadDir(p("catalog", "skills"))
+	for _, e := range ents {
+		if e.IsDir() {
+			have = append(have, e.Name())
+		}
+	}
+	eq(t, "catalog/skills holds the per-project stack skills", strings.Join(want, " "), strings.Join(have, " "))
+	s := newSandbox(t)
+	s.install()
+	for _, root := range []string{".claude/skills", ".config/opencode/skills", ".opencode/skills"} {
+		for _, name := range want {
+			_, err := os.Lstat(s.path(root + "/" + name))
+			isTrue(t, name+" is not installed into ~/"+root, os.IsNotExist(err))
+		}
+	}
+}

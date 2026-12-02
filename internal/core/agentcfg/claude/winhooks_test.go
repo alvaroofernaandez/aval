@@ -81,10 +81,10 @@ func TestForOSWindowsHooksUseExecForm(t *testing.T) {
 		}
 	}
 	if adapted < 4 {
-		t.Errorf("only %d aval hooks were adapted; the repo has at least lessons, design-gate, repo-profile, design-shot-stop", adapted)
+		t.Errorf("only %d aval hooks were adapted; the repo has at least lessons, plan-gate, repo-profile, done-gate", adapted)
 	}
 
-	want := []string{"lessons", "design-gate", "repo-profile", "design-shot-stop", "fmt"}
+	want := []string{"lessons", "plan-gate", "repo-profile", "done-gate", "fmt"}
 	found := map[string]bool{}
 	for _, r := range eachHook(got) {
 		args, ok := r.h["args"].([]any)
@@ -101,14 +101,14 @@ func TestForOSWindowsHooksUseExecForm(t *testing.T) {
 
 	// Other fields of the hook (timeout, async...) survive.
 	for _, r := range eachHook(repo) {
-		if c, _ := r.h["command"].(string); strings.Contains(c, `"$a" hook design-gate`) {
+		if c, _ := r.h["command"].(string); strings.Contains(c, `"$a" hook plan-gate`) {
 			for k, v := range r.h {
 				if k == "command" {
 					continue
 				}
 				for _, g := range eachHook(got) {
-					if a, ok := g.h["args"].([]any); ok && len(a) == 2 && a[1] == "design-gate" && !reflect.DeepEqual(g.h[k], v) {
-						t.Errorf("design-gate field %q changed: %v -> %v", k, v, g.h[k])
+					if a, ok := g.h["args"].([]any); ok && len(a) == 2 && a[1] == "plan-gate" && !reflect.DeepEqual(g.h[k], v) {
+						t.Errorf("plan-gate field %q changed: %v -> %v", k, v, g.h[k])
 					}
 				}
 			}

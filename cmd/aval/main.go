@@ -179,12 +179,6 @@ func dispatch(argv []string, c cmdIO) error {
 		return runReview(wd, sub, c.stdout)
 	}
 
-	// design gates and ack work on the project in the current directory.
-	if fs.Arg(0) == "design" {
-		wd, _ := os.Getwd()
-		return runDesign(sub, wd, c.stdout, c.env)
-	}
-
 	// config reads and writes only aval's own settings file: no repo lookup.
 	if fs.Arg(0) == "config" {
 		home, err := userHomeDir(c.env)

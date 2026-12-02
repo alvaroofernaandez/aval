@@ -23,7 +23,7 @@ func (s *spy) Errorf(format string, a ...any) { s.errors = append(s.errors, fmt.
 
 var cfg = agentcfg.Config{
 	Rules:  []agentcfg.Rule{{ID: "agent-rules", Body: "Strict TDD."}},
-	Skills: []agentcfg.Skill{{Name: "strict-tdd", Hash: "sha256:00"}},
+	Skills: []agentcfg.Skill{{Name: "aval-tdd", Hash: "sha256:00"}},
 }
 
 // broken wraps the fake and breaks one promise.
@@ -87,7 +87,7 @@ func TestSuiteCatchesEachBrokenPromise(t *testing.T) {
 func TestSuiteReportsUnsupportedYetProjected(t *testing.T) {
 	a := &fake.Adapter{Caps: agentcfg.Capabilities{agentcfg.CapRules: agentcfg.Full}}
 	lying := &broken{Adapter: a, render: func(r agentcfg.Rendered) agentcfg.Rendered {
-		r.Projected = append(r.Projected, "skill.strict-tdd")
+		r.Projected = append(r.Projected, "skill.aval-tdd")
 		return r
 	}}
 	s := &spy{t: t}
@@ -122,7 +122,7 @@ func TestSuiteAcceptsLinkedElements(t *testing.T) {
 
 func TestSuiteRejectsBadLinks(t *testing.T) {
 	cases := map[string]agentcfg.Link{
-		"unsupported yet linked": {ID: "skill.strict-tdd", Capability: agentcfg.CapSkills, Source: "skills/strict-tdd", Dest: ".claude/skills/strict-tdd"},
+		"unsupported yet linked": {ID: "skill.aval-tdd", Capability: agentcfg.CapSkills, Source: "skills/aval-tdd", Dest: ".claude/skills/aval-tdd"},
 		"link out of the home":   {ID: "rule.agent-rules", Capability: agentcfg.CapRules, Source: "config/claude/CLAUDE.md", Dest: "../etc/CLAUDE.md"},
 		"link without a source":  {ID: "rule.agent-rules", Capability: agentcfg.CapRules, Dest: ".claude/CLAUDE.md"},
 	}

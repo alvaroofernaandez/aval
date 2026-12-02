@@ -135,7 +135,7 @@ func TestLessonsTookTheScopedRulesOutOfTheAlwaysOnBlock(t *testing.T) {
 	const maxChars = 3000
 	isTrue(t, "the shared always-on block stays under 3000 chars (is "+itoa(utf8.RuneCountInString(blk))+")",
 		utf8.RuneCountInString(blk) <= maxChars)
-	for _, needle := range []string{"design gate native", "aval shot", "BUILDX_BUILDER", "OrbStack"} {
+	for _, needle := range []string{"aval shot", "BUILDX_BUILDER", "OrbStack"} {
 		if strings.Contains(blk, needle) {
 			t.Errorf("path-scoped rule %q is still in the always-on block", needle)
 		}

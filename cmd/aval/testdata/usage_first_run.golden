@@ -51,8 +51,6 @@ Agent tooling
                             <url | file.html> [--widths=390,768,1440] [--out=dir]
   aval review             git-only risk tier and reviewer lenses
                             assess [--base] [--json]
-  aval design             design gates for the project in the current directory
-                            <gate|ack> ...
   aval deck               turn a plan into a PDF slide deck, rendered locally
                             <build|check|example> ...
   aval pdf                scaffold PDF report projects and their brand assets
@@ -63,7 +61,7 @@ Agent tooling
 Plumbing
   Called by hooks and scripts, rarely by hand.
   aval hook               agent hooks and the git pre-push gate
-                            <lessons|design-gate|pre-push|...>
+                            <lessons|plan-gate|pre-push|...>
   aval statusline         Claude Code status line
   aval relay              context relay: status, log, pause, enable
                             <subcommand>

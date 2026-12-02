@@ -15,12 +15,9 @@ flowchart TD
   ui_cli["ui/cli"]
   ui["ui"]
   core["core/*"]
-  design_hook["design/hook"]
   subgraph leaves["leaves: no internal imports outside tests"]
     agent["agent/*"]
     deck["deck"]
-    design_ack["design/ack"]
-    design_gate["design/gate"]
     design_shot["design/shot"]
     devmode["devmode"]
     devmode_check["devmode/check"]
@@ -45,9 +42,6 @@ flowchart TD
   cmd_aval --> agent
   cmd_aval --> core
   cmd_aval --> deck
-  cmd_aval --> design_ack
-  cmd_aval --> design_gate
-  cmd_aval --> design_hook
   cmd_aval --> design_shot
   cmd_aval --> devmode
   cmd_aval --> devmode_check
@@ -69,8 +63,6 @@ flowchart TD
   cmd_aval -.->|test| testenv
   core --> release
   core -.->|test| testenv
-  design_hook --> design_ack
-  design_hook -.->|test| testenv
   relay_adapter_claudehook --> relay
   relay_adapter_claudemod --> relay
   relay_adapter_facts --> relay
@@ -81,7 +73,6 @@ flowchart TD
   ui --> i18n
   ui --> release
   ui --> ui_caps
-  ui -.->|test| design_gate
   ui_cli --> i18n
   ui_cli --> ui
   ui_cli --> ui_caps
@@ -92,14 +83,11 @@ flowchart TD
 | Package | May import | In tests only | Why |
 | :--- | :--- | :--- | :--- |
 | `cmd/aval` | `internal/*` | - | composition root: wires every package |
-| `internal/ui` | `internal/core/*`, `internal/devmode`, `internal/i18n`, `internal/release`, `internal/ui/caps` | `internal/design/gate` | the hub drives core use cases; tests check the design gate |
+| `internal/ui` | `internal/core/*`, `internal/devmode`, `internal/i18n`, `internal/release`, `internal/ui/caps` | - | the hub drives core use cases |
 | `internal/ui/cli` | `internal/i18n`, `internal/ui`, `internal/ui/caps` | - | plain-terminal front end over the ui models |
 | `internal/ui/caps` | nothing internal | - | leaf: terminal capabilities |
 | `internal/core/*` | `internal/core/*`, `internal/release` | - | domain: install, sync, doctor, update |
-| `internal/design/hook` | `internal/design/ack` | - | the PreToolUse gate reads the ack it checks |
-| `internal/design/ack` | nothing internal | - | leaf |
 | `internal/design/shot` | nothing internal | - | leaf |
-| `internal/design/gate` | nothing internal | - | leaf |
 | `internal/agent/*` | nothing internal | - | leaf: agent hooks and helpers |
 | `internal/devops/*` | nothing internal | - | leaf: docker and runtime helpers |
 | `internal/term/*` | nothing internal | - | leaf: terminal integrations |

@@ -2,10 +2,9 @@
 # A ceiling may only come down. Delete an entry once its code is within the limit.
 complexity|cmd/aval/core_args.go|hoistGlobals|17
 complexity|cmd/aval/deck.go|deckBuild|25
-complexity|cmd/aval/design.go|runDesignGate|22
 complexity|cmd/aval/dev.go|runDev|27
 complexity|cmd/aval/hub.go|newHubServices|19
-complexity|cmd/aval/main.go|dispatch|41
+complexity|cmd/aval/main.go|dispatch|40
 complexity|cmd/aval/main.go|runInstallWith|18
 complexity|internal/agent/budget/budget.go|frontmatter|19
 complexity|internal/agent/lessons/lessons.go|Parse|23
@@ -19,12 +18,6 @@ complexity|internal/core/manifest/manifest.go|Parse|21
 complexity|internal/core/uninstall/uninstall.go|removeLink|17
 complexity|internal/deck/gate.go|Gate|20
 complexity|internal/deck/spec.go|Deck.Validate|39
-complexity|internal/design/gate/hardcodes.go|Hardcodes|25
-complexity|internal/design/gate/hardcodes.go|LintLine|19
-complexity|internal/design/gate/native.go|Native|16
-complexity|internal/design/gate/themerefs.go|ThemeRefs|21
-complexity|internal/design/gate/tokens.go|Tokens|22
-complexity|internal/design/hook/gate.go|Gate|18
 complexity|internal/devops/kiri/kiri.go|Up|16
 complexity|internal/docs/pdfreport/assets.go|Assets|32
 complexity|internal/release/git.go|Cut|19
@@ -40,7 +33,7 @@ complexity|internal/ui/screen_select.go|Model.selectAction|16
 complexity|internal/ui/screen_select.go|Model.selectLines|19
 complexity|internal/ui/screen_settings.go|Model.settingsAction|16
 complexity|tools/brand/brand.go|run|17
-file-lines|cmd/aval/main.go|756
+file-lines|cmd/aval/main.go|750
 file-lines|internal/core/backup/backup.go|1102
 file-lines|internal/core/doctor/doctor.go|561
 file-lines|internal/ui/operation.go|539
@@ -50,10 +43,9 @@ file-lines|internal/ui/screen_doctor.go|525
 file-lines|internal/ui/screen_hub.go|952
 file-lines|internal/ui/screen_settings.go|530
 func-lines|cmd/aval/deck.go|deckBuild|85
-func-lines|cmd/aval/design.go|runDesignGate|63
 func-lines|cmd/aval/dev.go|runDev|91
 func-lines|cmd/aval/hub.go|newHubServices|185
-func-lines|cmd/aval/main.go|dispatch|181
+func-lines|cmd/aval/main.go|dispatch|175
 func-lines|cmd/aval/main.go|runInstallWith|107
 func-lines|internal/agent/rateguard/rateguard.go|Decide|68
 func-lines|internal/agent/repoprofile/repoprofile.go|Profile|61
@@ -63,10 +55,6 @@ func-lines|internal/core/manifest/manifest.go|Parse|87
 func-lines|internal/core/txsync/txsync.go|Run|62
 func-lines|internal/deck/gate.go|Gate|72
 func-lines|internal/deck/spec.go|Deck.Validate|108
-func-lines|internal/design/gate/hardcodes.go|Hardcodes|78
-func-lines|internal/design/gate/themerefs.go|ThemeRefs|75
-func-lines|internal/design/gate/tokens.go|Tokens|91
-func-lines|internal/design/hook/gate.go|Gate|71
 func-lines|internal/devops/dockerclean/dockerclean.go|Cleanup|62
 func-lines|internal/devops/kiri/kiri.go|Up|69
 func-lines|internal/docs/pdfreport/assets.go|Assets|163

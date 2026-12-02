@@ -70,60 +70,6 @@ func TestRunHookUnknownHookIsAnError(t *testing.T) {
 	}
 }
 
-func TestRunHookDesignGateReadsEnvAndDenies(t *testing.T) {
-	cache, proj := t.TempDir(), t.TempDir()
-	t.Setenv("XDG_CACHE_HOME", cache)
-	t.Setenv("DESIGN_PIPELINE_OFF", "")
-	t.Setenv("DESIGN_ACK_TTL", "")
-	in := `{"session_id":"s","cwd":` + q(proj) + `,"tool_name":"Edit","tool_input":{"file_path":` + q(filepath.Join(proj, "Button.tsx")) + `}}`
-
-	var out bytes.Buffer
-	if err := runHook([]string{"design-gate"}, procIO(strings.NewReader(in), &out)); err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(out.String(), `"permissionDecision":"deny"`) || !strings.Contains(out.String(), "`aval design ack <surface>`") {
-		t.Errorf("want a deny naming `aval design ack <surface>`, got %q", out.String())
-	}
-
-	t.Setenv("DESIGN_PIPELINE_OFF", "1")
-	out.Reset()
-	if err := runHook([]string{"design-gate"}, procIO(strings.NewReader(in), &out)); err != nil || out.Len() != 0 {
-		t.Errorf("DESIGN_PIPELINE_OFF must silence the gate, got %q err=%v", out.String(), err)
-	}
-}
-
-func TestRunHookDesignGateAllowsAfterAck(t *testing.T) {
-	cache, proj := t.TempDir(), t.TempDir()
-	t.Setenv("XDG_CACHE_HOME", cache)
-	t.Setenv("DESIGN_PIPELINE_OFF", "")
-	t.Setenv("DESIGN_ACK_TTL", "")
-	if err := runDesign([]string{"ack", "pricing"}, proj, &bytes.Buffer{}, os.Getenv); err != nil {
-		t.Fatal(err)
-	}
-	in := `{"session_id":"s","cwd":` + q(proj) + `,"tool_name":"Write","tool_input":{"file_path":` + q(filepath.Join(proj, "app.css")) + `}}`
-	var out bytes.Buffer
-	if err := runHook([]string{"design-gate"}, procIO(strings.NewReader(in), &out)); err != nil || out.Len() != 0 {
-		t.Errorf("an acked project must be allowed, got %q err=%v", out.String(), err)
-	}
-	if !fileExists(filepath.Join(cache, "design-gate", "ui-edited.s")) {
-		t.Error("an allowed UI edit must stamp the session")
-	}
-}
-
-func TestRunHookDesignShotStopUsesCache(t *testing.T) {
-	cache, proj := t.TempDir(), t.TempDir()
-	t.Setenv("XDG_CACHE_HOME", cache)
-	t.Setenv("DESIGN_PIPELINE_OFF", "")
-	writeFile(t, filepath.Join(cache, "design-gate", "ui-edited.s9"), proj)
-	var out bytes.Buffer
-	if err := runHook([]string{"design-shot-stop"}, procIO(strings.NewReader(`{"session_id":"s9"}`), &out)); err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(out.String(), `"decision":"block"`) {
-		t.Errorf("want a block, got %q", out.String())
-	}
-}
-
 func TestRunHookRtkRewriteWithoutRtkIsASilentNoOp(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
 	var out bytes.Buffer
@@ -228,14 +174,16 @@ func TestLessonsInjectionAgainstTheRealLessons(t *testing.T) {
 		{"running docker injects the Kiri lesson", `{"session_id":"d2","tool_name":"Bash","tool_input":{"command":"docker compose up -d"}}`, `Kiri`},
 		{"editing Go code injects the strict-TDD lesson", `{"session_id":"g1","tool_name":"Edit","tool_input":{"file_path":"/p/main.go"}}`, `tdd-gate`},
 		{"committing injects the attribution lesson", `{"session_id":"c1","tool_name":"Bash","tool_input":{"command":"git commit -m \"feat: x\""}}`, `Co-Authored-By`},
+		{"editing Markdown injects the docs lesson", `{"session_id":"m1","tool_name":"Edit","tool_input":{"file_path":"/p/docs/guide.md"}}`, `Lead with the answer`},
+		{"editing a .tsx file injects the accessibility essentials", `{"session_id":"u3","tool_name":"Edit","tool_input":{"file_path":"/p/web/src/Card.tsx"}}`, `focus-visible`},
 	}
 	for _, c := range cases {
 		if got := fire(c.payload); !regexp.MustCompile(c.want).MatchString(got) {
 			t.Errorf("%s: /%s/ not found in %q", c.what, c.want, got)
 		}
 	}
-	if got := fire(`{"session_id":"n1","tool_name":"Edit","tool_input":{"file_path":"/p/notes.md"}}`); got != "" {
-		t.Errorf("editing prose injects nothing: got %q", got)
+	if got := fire(`{"session_id":"n1","tool_name":"Edit","tool_input":{"file_path":"/p/notes.txt"}}`); got != "" {
+		t.Errorf("editing plain text injects nothing: got %q", got)
 	}
 	if got := fire(`{"session_id":"d1","tool_name":"Edit","tool_input":{"file_path":"/p/api/Dockerfile"}}`); got != "" {
 		t.Errorf("a lesson shows once per session: got %q", got)

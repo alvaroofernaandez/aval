@@ -123,7 +123,6 @@ func TestMessagesUsage(t *testing.T) {
 		{name: "install with a stray argument", args: []string{"install", "extra"}, code: 1,
 			stderr: "error: usage: aval install [--dry-run] [--yes] [--copy]: unexpected argument \"extra\"\n"},
 		{name: "deck without a subcommand", args: []string{"deck"}, code: 1, stderr: "error: usage:\n  aval deck build <spec.json> -o <out.pdf> [--plan <odd/tasks/plan.md>] [--open]\n  aval deck check <spec.json>     validate the spec (layouts, required fields, text limits)\n  aval deck example               print a complete spec that uses every layout\n\nlayouts:\n  cards      2-4 side-by-side cards: title and text\n  checklist  2-6 things that are guaranteed or included\n  closing    last slide: title and an optional lede\n  compare    before and after: exactly 2 items\n  cover      first slide: title and an optional lede\n  flow       2-5 boxes joined by arrows, left to right\n  groups     1-4 groups: title, text and chips\n  section    divider between parts: title and an optional lede\n  statement  one big idea: title and lede\n  steps      2-5 numbered steps in order\n  table      2-4 columns and 1-8 rows of short cells\n  timeline   2-6 moments: tag is the time or label\n  tree       2-5 questions (title) leading to an answer (tag)\n\n"},
-		{name: "design gate that does not exist", args: []string{"design", "gate", "nope"}, code: 1, stderr: "error: unknown gate \"nope\"\nusage:\n  aval design ack <surface>\n  aval design gate contrast <fg> <bg> [--large]\n  aval design gate tokens <file|dir>...\n  aval design gate pairs <colors.json> [--aaa]\n  aval design gate hardcodes [--ext .css,.tsx] [--no-tw] <path>...\n  aval design gate theme-refs --theme <theme.css>... <path>...\n  aval design gate component [--root <dir>]      (checks <dir>/components/*.md)\n  aval design gate emoji <path>...\n  aval design gate native <path>...              (native select/date/dialog/confirm)\n"},
 		{name: "release without a kind", args: []string{"release"}, code: 1, stderr: "error: usage: aval release <command>\n\n  status                 latest tags, unreleased commits, next suggested version\n  patch | minor | major  cut a stable release\n  rc | beta              cut the next prerelease of the upcoming version\n  promote                turn the latest rc into the stable release (same commit)\n  environment <tag>      the GitHub environment the tag publishes from (used by CI)\n  npm-tag <tag>          the npm dist-tag the tag publishes under (used by CI)\n  notes <tag>            the full release body: both notes, links pinned to the tag, the\n                         commit list from --commits <file> folded in (used by CI)\n\n  cut commands take --yes (skip the prompt) and --dry-run (show only)\n"},
 		{name: "deps with an unknown layer", args: []string{"deps", "--layer", "kernel"}, code: 1,
 			stderr: "error: unknown layer \"kernel\"; use harness, agent or env\nusage: aval deps [--json] [--layer harness|agent|env]\n"},
@@ -340,8 +339,6 @@ Agent tooling
                             <url | file.html> [--widths=390,768,1440] [--out=dir]
   aval review             git-only risk tier and reviewer lenses
                             assess [--base] [--json]
-  aval design             design gates for the project in the current directory
-                            <gate|ack> ...
   aval deck               turn a plan into a PDF slide deck, rendered locally
                             <build|check|example> ...
   aval pdf                scaffold PDF report projects and their brand assets
@@ -352,7 +349,7 @@ Agent tooling
 Plumbing
   Called by hooks and scripts, rarely by hand.
   aval hook               agent hooks and the git pre-push gate
-                            <lessons|design-gate|pre-push|...>
+                            <lessons|plan-gate|pre-push|...>
   aval statusline         Claude Code status line
   aval relay              context relay: status, log, pause, enable
                             <subcommand>
@@ -439,8 +436,6 @@ Herramientas de agentes
                             <url | file.html> [--widths=390,768,1440] [--out=dir]
   aval review             nivel de riesgo según git y lentes de revisión
                             assess [--base] [--json]
-  aval design             controles de diseño para el proyecto del directorio actual
-                            <gate|ack> ...
   aval deck               convierte un plan en una presentación PDF, generada en local
                             <build|check|example> ...
   aval pdf                crea proyectos de informes PDF y sus recursos de marca
@@ -451,7 +446,7 @@ Herramientas de agentes
 Piezas internas
   Las llaman los hooks y los scripts, pocas veces a mano.
   aval hook               hooks de agentes y el control previo al push de git
-                            <lessons|design-gate|pre-push|...>
+                            <lessons|plan-gate|pre-push|...>
   aval statusline         línea de estado de Claude Code
   aval relay              relay de contexto: status, log, pause, enable
                             <subcommand>

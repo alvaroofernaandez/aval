@@ -20,8 +20,6 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/agent/rtkhook"
 	"github.com/alvaroofernaandez/aval/internal/core/doctor"
 	"github.com/alvaroofernaandez/aval/internal/deck"
-	"github.com/alvaroofernaandez/aval/internal/design/ack"
-	"github.com/alvaroofernaandez/aval/internal/design/hook"
 )
 
 // runHook is `aval hook <name>`: agent-hook entry points that must be fast and
@@ -40,8 +38,8 @@ func runHook(args []string, c cmdIO) error {
 	switch name {
 	case "repo-profile":
 		repoprofile.Run(in, out, profileNotes(getenv)...) // SessionStart; never fails the session
-	case "design-gate", "plan-gate", "design-shot-stop":
-		gateHook(name, in, out, getenv, home)
+	case "plan-gate":
+		gateHook(in, out, getenv, home)
 	case "rate-guard":
 		// PreToolUse on Bash, sync: fails open, exits 0 whatever happens.
 		rateguard.Run(in, out, func() ([]string, error) { return rateGuardHosts(getenv) })
@@ -64,7 +62,7 @@ func runHook(args []string, c cmdIO) error {
 		// can be mistaken for a block.
 		_ = lessons.Run(in, out, lessonsOptions(getenv))
 	default:
-		return newUsage("usage: aval hook lessons|repo-profile|relay-precompact|relay-sessionstart|relay-prompt|relay-sessionend|design-gate|plan-gate|design-shot-stop|rate-guard|guard|rtk-rewrite|pre-push|fmt|done-gate (reads hook JSON on stdin)")
+		return newUsage("usage: aval hook lessons|repo-profile|relay-precompact|relay-sessionstart|relay-prompt|relay-sessionend|plan-gate|rate-guard|guard|rtk-rewrite|pre-push|fmt|done-gate (reads hook JSON on stdin)")
 	}
 	return nil
 }
@@ -84,31 +82,14 @@ func hookAllowed(name string, c cmdIO) bool {
 	return false
 }
 
-// gateHook runs the design and plan gates: PreToolUse (and Stop for the shot
-// check), sync, fail open, exit 0 whatever happens.
-func gateHook(name string, in io.Reader, out io.Writer, getenv func(string) string, home func() (string, error)) {
-	switch name {
-	case "design-gate":
-		cache, err := ack.CacheDirFrom(getenv, home)
-		if err != nil {
-			return
-		}
-		hook.Gate(in, out, hook.GateOptions{
-			Off: getenv("DESIGN_PIPELINE_OFF") != "", Cache: cache, TTL: ack.TTLFrom(getenv), Now: time.Now(),
-		})
-	case "plan-gate":
-		cache, err := deck.PlanCacheDirFrom(getenv, home)
-		if err != nil {
-			return
-		}
-		deck.Gate(in, out, deck.GateOptions{Off: getenv("AVAL_PLAN_DECK_OFF") != "", Now: time.Now(), Cache: cache})
-	case "design-shot-stop":
-		cache, err := ack.CacheDirFrom(getenv, home)
-		if err != nil {
-			return
-		}
-		hook.ShotStop(in, out, hook.StopOptions{Off: getenv("DESIGN_PIPELINE_OFF") != "", Cache: cache})
+// gateHook runs the plan gate: PreToolUse, sync, fail open, exit 0 whatever
+// happens.
+func gateHook(in io.Reader, out io.Writer, getenv func(string) string, home func() (string, error)) {
+	cache, err := deck.PlanCacheDirFrom(getenv, home)
+	if err != nil {
+		return
 	}
+	deck.Gate(in, out, deck.GateOptions{Off: getenv("AVAL_PLAN_DECK_OFF") != "", Now: time.Now(), Cache: cache})
 }
 
 // runGuard is PreToolUse on Bash, sync: fails open, exits 0 whatever happens.
@@ -164,7 +145,7 @@ func profileNotes(getenv func(string) string) []string {
 // (`mark`) saves the turn-start state. Both exit 0 whatever happens.
 func doneGate(args []string, c cmdIO) {
 	home := func() (string, error) { return userHomeDir(c.env) }
-	cache, err := ack.CacheDirFrom(c.env, home)
+	cache, err := deck.PlanCacheDirFrom(c.env, home) // XDG_CACHE_HOME, else ~/.cache
 	if err != nil {
 		return
 	}
@@ -177,4 +158,27 @@ func doneGate(args []string, c cmdIO) {
 		return
 	}
 	donegate.Run(c.stdin, c.stdout, opt)
+}
+
+// splitFlags separates positionals from flags. valued flags take the next
+// argument; the rest are booleans. Flags may appear anywhere.
+func splitFlags(args []string, valued ...string) (pos []string, flags map[string][]string) {
+	flags = map[string][]string{}
+	isValued := map[string]bool{}
+	for _, v := range valued {
+		isValued[v] = true
+	}
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		switch {
+		case isValued[a] && i+1 < len(args):
+			flags[a] = append(flags[a], args[i+1])
+			i++
+		case strings.HasPrefix(a, "--"):
+			flags[a] = append(flags[a], "")
+		default:
+			pos = append(pos, a)
+		}
+	}
+	return pos, flags
 }

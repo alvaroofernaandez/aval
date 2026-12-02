@@ -76,6 +76,9 @@ func TestAgentRulesSyncIsIdempotentAndCheckSeesDrift(t *testing.T) {
 	writeFile(t, filepath.Join(tmp, "install.manifest"), "")
 	ents, _ := os.ReadDir(filepath.Join(src, "config", "claude", "lessons"))
 	for _, e := range ents {
+		if e.IsDir() { // reference/ holds long docs, not lessons
+			continue
+		}
 		copyIn(tmp, filepath.Join("config", "claude", "lessons", e.Name()))
 	}
 	before := readFile(t, filepath.Join(src, "config/opencode/AGENTS.md"))
@@ -105,4 +108,13 @@ func TestAgentRulesSyncIsIdempotentAndCheckSeesDrift(t *testing.T) {
 	if got := readFile(t, filepath.Join(stale, "config/opencode/AGENTS.md")); got != staleAgents {
 		t.Error("--check does not write")
 	}
+}
+
+func readFile(t *testing.T, path string) string {
+	t.Helper()
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
 }

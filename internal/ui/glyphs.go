@@ -14,7 +14,7 @@ type Glyphs struct {
 }
 
 // UnicodeGlyphs is the tier for UTF-8 terminals. The check marks are √ and ×:
-// the Dingbat marks fail `aval design gate emoji`.
+// the Dingbat marks fail `the no-emoji rule`.
 var UnicodeGlyphs = Glyphs{
 	Cursor:  "›",
 	Checked: "[√]", Unchecked: "[ ]", Partial: "[-]",

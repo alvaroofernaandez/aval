@@ -491,7 +491,7 @@ func TestHookProfileCheck(t *testing.T) {
 	o.HookProfile = &HookProfile{Name: "strict"}
 	expect(t, Run(o), "hook-profile", OK, false)
 
-	o.HookProfile = &HookProfile{Name: "standard", Inactive: []string{"design-shot-stop", "done-gate"}}
+	o.HookProfile = &HookProfile{Name: "standard", Inactive: []string{"fmt", "done-gate"}}
 	r := expect(t, Run(o), "hook-profile", Warn, false)
 	if !strings.Contains(r.Message, "standard") || !strings.Contains(r.Message, "done-gate") {
 		t.Errorf("message must name the profile and the inactive hooks: %q", r.Message)

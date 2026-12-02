@@ -24,7 +24,7 @@ func behindPreview() coreupdate.Preview {
 	return coreupdate.Preview{
 		Status: coreupdate.Status{Current: "a1b2c3d", Latest: "d4e5f6a", Behind: 3},
 		Stat: " config/zsh/.zshrc         | 12 +++--\n" +
-			" skills/plan-deck/SKILL.md |  4 +-\n" +
+			" skills/aval-plan-deck/SKILL.md |  4 +-\n" +
 			" 2 files changed, 10 insertions(+), 6 deletions(-)",
 		Added: []string{"skills/new-skill -> .claude/skills/new-skill"},
 	}
@@ -130,7 +130,7 @@ func TestUpdatePreviewShowsWhatThePullBrings(t *testing.T) {
 	for _, want := range []string{
 		"Update", "~/.aval",
 		"3 commits behind origin", "a1b2c3d → d4e5f6a",
-		"Managed paths that change", "config/zsh/.zshrc", "12 +++--", "skills/plan-deck/SKILL.md",
+		"Managed paths that change", "config/zsh/.zshrc", "12 +++--", "skills/aval-plan-deck/SKILL.md",
 		"New manifest entries", "+ skills/new-skill -> ~/.claude/skills/new-skill",
 		"› Update and re-apply", "pull with --ff-only, then link what is new",
 		"  Back", "change nothing",

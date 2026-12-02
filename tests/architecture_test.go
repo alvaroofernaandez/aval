@@ -42,14 +42,11 @@ type archRule struct {
 var archRules = []archRule{
 	{pkg: "cmd/aval", allow: []string{"internal/*"}, why: "composition root: wires every package"},
 	{pkg: "internal/ui", allow: []string{"internal/core/*", "internal/devmode", "internal/i18n", "internal/release", "internal/ui/caps"},
-		allowTest: []string{"internal/design/gate"}, why: "the hub drives core use cases; tests check the design gate"},
+		why: "the hub drives core use cases"},
 	{pkg: "internal/ui/cli", allow: []string{"internal/i18n", "internal/ui", "internal/ui/caps"}, why: "plain-terminal front end over the ui models"},
 	{pkg: "internal/ui/caps", why: "leaf: terminal capabilities"},
 	{pkg: "internal/core/*", allow: []string{"internal/core/*", "internal/release"}, why: "domain: install, sync, doctor, update"},
-	{pkg: "internal/design/hook", allow: []string{"internal/design/ack"}, why: "the PreToolUse gate reads the ack it checks"},
-	{pkg: "internal/design/ack", why: "leaf"},
 	{pkg: "internal/design/shot", why: "leaf"},
-	{pkg: "internal/design/gate", why: "leaf"},
 	{pkg: "internal/agent/*", why: "leaf: agent hooks and helpers"},
 	{pkg: "internal/devops/*", why: "leaf: docker and runtime helpers"},
 	{pkg: "internal/term/*", why: "leaf: terminal integrations"},
@@ -355,7 +352,7 @@ func archNodeID(c string) string {
 }
 
 // archLayered are the components drawn outside the leaves box.
-var archLayered = []string{"cmd/aval", "ui/cli", "ui", "core/*", "design/hook"}
+var archLayered = []string{"cmd/aval", "ui/cli", "ui", "core/*"}
 
 // archModel renders docs/architecture/model.md from the rules and the graph.
 func archModel(g *archGraph) string {
@@ -586,5 +583,24 @@ func TestArchitectureModel(t *testing.T) {
 	b, _ := os.ReadFile(path)
 	if err := archModelDrift(string(b), gen); err != nil {
 		t.Errorf("%v\n  regenerate it: go test ./tests/ -run TestArchitectureModel -update", err)
+	}
+}
+
+// The blocking design pipeline was retired (ADR 0002 amendment, 2026-12-02):
+// its packages and its two Claude hooks must not come back.
+func TestDesignPipelineIsRetired(t *testing.T) {
+	for _, dir := range []string{"internal/design/ack", "internal/design/hook", "internal/design/gate"} {
+		if _, err := os.Stat(p(dir)); !errors.Is(err, os.ErrNotExist) {
+			t.Errorf("%s must not exist (err=%v)", dir, err)
+		}
+	}
+	b, err := os.ReadFile(p("config", "claude", "settings.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, h := range []string{"hook design-gate", "hook design-shot-stop"} {
+		if strings.Contains(string(b), h) {
+			t.Errorf("config/claude/settings.json still declares %q", h)
+		}
 	}
 }

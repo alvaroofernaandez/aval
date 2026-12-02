@@ -11,8 +11,7 @@ import (
 // the shell, and the hot paths start with a broken config on disk. Output is
 // asserted in process; here only the code and one marker of the right path.
 //
-// Entry points smoke-tested elsewhere in this package: hook design-gate,
-// hook design-shot-stop and design ack (design_pipeline_test.go), hook
+// Entry points smoke-tested elsewhere in this package: hook
 // rate-guard (rateguard_test.go), hook lessons (lessons_test.go), hook
 // pre-push (pre_push_test.go), rules sync (rules_sync_test.go), install
 // (install_test.go, manifest_test.go), dev (devmode_test.go) and tmux launch

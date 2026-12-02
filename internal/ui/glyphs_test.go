@@ -23,7 +23,7 @@ func TestASCIIGlyphsArePureASCII(t *testing.T) {
 
 func TestGlyphTiersMatchDesignContract(t *testing.T) {
 	// Pinned against .agents/DESIGN.md section 10. The check marks are √ and ×,
-	// never the Dingbats, which fail `aval design gate emoji`.
+	// never the Dingbats, which fail `the no-emoji rule`.
 	want := map[bool]Glyphs{
 		true: {
 			Cursor: "›", Checked: "[√]", Unchecked: "[ ]", Partial: "[-]",

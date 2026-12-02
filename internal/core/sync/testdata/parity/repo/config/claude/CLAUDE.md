@@ -48,14 +48,14 @@ This section carries only tooling and workflow directives — it does not restat
 
 ## Plan deck (BLOCKING before executing a plan)
 
-- Before executing an `odd/tasks` plan, run the `plan-deck` skill (a local PDF via
+- Before executing an `odd/tasks` plan, run the `aval-plan-deck` skill (a local PDF via
   `aval deck build … --plan <plan>`). `plan-gate` blocks other edits until then.
 
 ## Strict TDD (MANDATORY, every project)
 
 RED (failing test, on an assertion) → GREEN (minimum code) → REFACTOR. Never
 invert it. Before implementation code emit the `[tdd-gate]` block (Runner, RED
-test); details in the `strict-tdd` skill.
+test); details in the `aval-tdd` skill.
 
 ## Skills (MANDATORY)
 

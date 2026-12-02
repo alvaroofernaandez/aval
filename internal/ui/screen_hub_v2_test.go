@@ -2,8 +2,6 @@ package ui
 
 import (
 	"io"
-	"os"
-	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -14,7 +12,6 @@ import (
 	"github.com/muesli/termenv"
 
 	"github.com/alvaroofernaandez/aval/internal/core/backup"
-	"github.com/alvaroofernaandez/aval/internal/design/gate"
 	"github.com/alvaroofernaandez/aval/internal/ui/caps"
 )
 
@@ -55,8 +52,7 @@ func pane(out string) []string {
 	return p
 }
 
-func TestHubIconsPassTheGateAndAreOneCell(t *testing.T) {
-	dir := t.TempDir()
+func TestHubIconsAreEmojiFreeAndOneCell(t *testing.T) {
 	for _, e := range hubMenu {
 		if e.icon == "" {
 			t.Errorf("%s has no icon", hubName(e))
@@ -72,12 +68,8 @@ func TestHubIconsPassTheGateAndAreOneCell(t *testing.T) {
 				t.Errorf("%s icon %q (U+%04X) has an ambiguous East Asian width", hubName(e), e.icon, r)
 			}
 		}
-		f := filepath.Join(dir, e.view+".md")
-		if err := os.WriteFile(f, []byte(e.icon+"\n"), 0o644); err != nil {
-			t.Fatal(err)
-		}
-		if code := gate.Emoji(io.Discard, []string{f}); code != 0 {
-			t.Errorf("%s icon %q fails aval design gate emoji", hubName(e), e.icon)
+		if hasEmoji(e.icon) {
+			t.Errorf("%s icon %q fails the no-emoji rule", hubName(e), e.icon)
 		}
 	}
 }

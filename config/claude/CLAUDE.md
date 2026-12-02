@@ -38,24 +38,41 @@ This section carries only tooling and workflow directives — it does not restat
 <!-- Kept byte-identical in config/opencode/AGENTS.md by
      `aval rules sync`. Edit HERE, never there. -->
 
-## Design Architecture (BLOCKING for UI work)
-
-- `.agents/DESIGN.md` outranks your taste and any skill. Read it first.
-- Before editing a visible surface: run the `design-pipeline` skill (laws,
-  direction, gates), then `aval design ack <surface>`. The PreToolUse gate denies UI
-  edits without a fresh ack. Bypass: `DESIGN_PIPELINE_OFF=1`.
-- Prove the result with `aval design gate`, never by claim.
-
 ## Plan deck (BLOCKING before executing a plan)
 
-- Before executing an `odd/tasks` plan, run the `plan-deck` skill (a local PDF via
+- Before executing an `odd/tasks` plan, run the `aval-plan-deck` skill (a local PDF via
   `aval deck build … --plan <plan>`). `plan-gate` blocks other edits until then.
 
-## Strict TDD (MANDATORY, every project)
+## Writing code
 
-RED (failing test, on an assertion) → GREEN (minimum code) → REFACTOR. Never
-invert it. Before implementation code emit the `[tdd-gate]` block (Runner, RED
-test); details in the `strict-tdd` skill.
+Be lazy about the solution, never about the change. First list every place the
+change must reach (callers, tests, fixtures, config, exports); that is the
+scope, extras are not. Then take the first rung that fully works:
+
+1. Does it need to exist? If not, write nothing.
+2. Is it already in this codebase? Reuse it.
+3. Standard library or platform feature? Then an installed dependency. Never
+   add a dependency for a few lines.
+4. One line a reader gets at a glance.
+5. Otherwise the minimum code that works.
+
+- No abstraction, option, wrapper or "for later" code nobody asked for. An
+  interface needs a second implementation or a test that uses it today.
+- Deletion beats addition; keep the structure the codebase already has.
+- A bug fix: find every caller, fix the root cause once in the shared code.
+- Never cut validation at trust boundaries, error handling that prevents data
+  loss, security or accessibility, and a refactor keeps all of them.
+- Comment only the why the code cannot show, in one line.
+- End the report with one or two lines: what you skipped or did not check, and
+  any risk the user must know.
+
+## TDD of what is necessary
+
+Logic, risk (money, security, persisted data), a bug fix or shared code: RED
+(failing test, on an assertion) → GREEN (minimum code) → REFACTOR, never
+inverted. Copy, config, wiring, renames and deletions need no new test. Before
+implementation code emit `[tdd-gate]` (Runner, RED test) or `No test: <case>`;
+details in the `aval-tdd` skill.
 
 ## Skills (MANDATORY)
 
@@ -64,7 +81,8 @@ or the files, invoke it with `Skill` first. Several can apply.
 
 ## Scoped lessons
 
-UI verification and native elements, Docker/Kiri, headless browser,
+Frontend UX (Laws of UX), TDD, UI verification and native elements,
+Docker/Kiri, headless browser,
 Herdr and commit attribution live in `~/.claude/lessons/*.md`;
 `aval hook lessons` injects the matching one before an edit or command.
 

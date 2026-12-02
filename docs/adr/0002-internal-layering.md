@@ -95,3 +95,16 @@ share: the sandbox and the check do not import each other.
 
 The family is a rule of its own because `archRules` matches `internal/devmode`
 exactly; a subpackage would otherwise be a package no rule matches.
+
+### 2026-12-02
+
+`internal/design/ack`, `internal/design/hook` and `internal/design/gate` were
+removed, with the `aval design ack|gate` commands and the `design-gate` and
+`design-shot-stop` hooks. The owner retired the blocking design pipeline: it
+cost every UI edit a ceremony, and the numbers it measured are covered by the
+palette tests in `internal/ui`. The 2026-11-23 amendment lines about
+`design/hook` importing `design/ack` and `ui` importing `design/gate` from
+tests no longer apply; the contrast helper those tests used now lives in
+`internal/ui` as a test-only file. `internal/design/shot` stays a leaf behind
+`aval shot`. The allowlist in `archRules` and the generated model no longer
+list the removed packages.

@@ -31,7 +31,6 @@ func TestAgentsMDHasItsSections(t *testing.T) {
 		"-count=1",
 		`errors\.Is`,
 		`(?i)skipped is not passed`,
-		"`aval design ack",
 		"docs/architecture/model\\.md",
 		"docs/adr",
 		"odd/tasks",
@@ -77,7 +76,7 @@ func projectSkillDirs(t *testing.T) []string {
 
 func TestAgentsMDListsEveryProjectSkill(t *testing.T) {
 	table := tableSkills(t)
-	for _, s := range []string{"aval-architecture", "aval-testing", "aval-docs", "aval-release", "plan-deck", "design-pipeline", "strict-tdd"} {
+	for _, s := range []string{"aval-dev-architecture", "aval-dev-testing", "aval-dev-docs", "aval-dev-release", "aval-plan-deck", "aval-tdd"} {
 		isTrue(t, "AGENTS.md table names "+s, table[s])
 	}
 	for _, dir := range projectSkillDirs(t) {
@@ -87,7 +86,7 @@ func TestAgentsMDListsEveryProjectSkill(t *testing.T) {
 
 func TestAgentsMDNamesOnlySkillsThatExist(t *testing.T) {
 	for s := range tableSkills(t) {
-		if !strings.HasPrefix(s, "aval-") {
+		if !strings.HasPrefix(s, "aval-dev-") {
 			isTrue(t, "distributed skill skills/"+s+" exists", isDir(p("skills", s)))
 			continue
 		}
@@ -119,7 +118,7 @@ func TestAgentsMDLayeringLineMatchesArchRules(t *testing.T) {
 		t.Fatal("AGENTS.md: no Where things live section")
 	}
 	section := md[start:]
-	for _, re := range []string{"`herdr/\\*`", "`tools/\\*`", "`ui/caps`", "`design/hook`[^\\n]*`design/ack`", "`ui` sits on `core/\\*`"} {
+	for _, re := range []string{"`herdr/\\*`", "`tools/\\*`", "`ui/caps`", "`ui` sits on `core/\\*`"} {
 		mustHave(t, re, section, "AGENTS.md Where things live")
 	}
 	mustNotHave(t, "`design/\\*`", section, "AGENTS.md Where things live calls all of design/* a leaf")

@@ -14,9 +14,9 @@ import (
 // installed release.
 
 func TestHerdrSkill(t *testing.T) {
-	s := skill(t, "herdr")
+	s := skill(t, "aval-herdr")
 	for _, c := range []struct{ what, re string }{
-		{"frontmatter name matches dir", `^name: herdr$`},
+		{"frontmatter name matches dir", `^name: aval-herdr$`},
 		{"description is one quoted line", `^description: ".+"$`},
 		{"loads the version-matched hc manual", `hc --skill`},
 		{"loads the version-matched window manual", `herdr-app --skill`},
@@ -55,7 +55,7 @@ func TestHerdrNoOrcaLeftBehind(t *testing.T) {
 // or `herdr-app` runs) and the shared block only points at the lessons dir.
 func TestHerdrLessonAndSharedBlockPointer(t *testing.T) {
 	lesson := read(t, "config/claude/lessons/herdr-workspace.md")
-	mustContain(t, lesson, "`herdr`", "the herdr lesson points to the herdr skill")
+	mustContain(t, lesson, "`aval-herdr`", "the herdr lesson points to the herdr skill")
 	isTrue(t, "the herdr lesson triggers on hc and herdr-app", has(`commands:`, lesson) && has(`hc\|herdr-app`, lesson))
 	blk := sharedBlock(read(t, "config/claude/CLAUDE.md"))
 	isTrue(t, "CLAUDE.md: shared block points to the lessons", has(`Herdr`, blk) && has(`lessons`, blk))

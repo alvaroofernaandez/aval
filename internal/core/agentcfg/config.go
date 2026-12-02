@@ -8,7 +8,7 @@
 // keyed by adapter name, and every other adapter ignores them by definition.
 //
 // Every portable item is an Element with an HCS-style dotted id
-// ("skill.strict-tdd", "hook.PreToolUse.0") and a content hash. An adapter
+// ("skill.aval-tdd", "hook.PreToolUse.0") and a content hash. An adapter
 // must account for each one: it is either projected into the runtime's files
 // or reported in a warning, never dropped in silence.
 package agentcfg

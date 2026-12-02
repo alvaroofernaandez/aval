@@ -13,7 +13,7 @@ import (
 func sample() agentcfg.Config {
 	return agentcfg.Config{
 		Rules:    []agentcfg.Rule{{ID: "agent-rules", Body: "Strict TDD."}},
-		Skills:   []agentcfg.Skill{{Name: "strict-tdd", Description: "RED first", Hash: "sha256:00"}},
+		Skills:   []agentcfg.Skill{{Name: "aval-tdd", Description: "RED first", Hash: "sha256:00"}},
 		Commands: []agentcfg.Command{{Name: "debug", Description: "Find the cause", Body: "Debug $ARGUMENTS"}},
 		Agents:   []agentcfg.Agent{{Name: "planner", Description: "Plans", Body: "You plan."}},
 		Hooks: []agentcfg.HookGroup{{Event: "PreToolUse", Matcher: "Bash", Handlers: []agentcfg.HookHandler{
@@ -45,7 +45,7 @@ func TestUnsupportedCapabilityWarnsPerElement(t *testing.T) {
 	for _, w := range r.Warnings {
 		got[w.ID] = w.Capability
 	}
-	for _, id := range []string{"hook.PreToolUse.0", "permission.deny.Read(~/.ssh/**)", "mcp.denied.chrome-devtools", "skill.strict-tdd"} {
+	for _, id := range []string{"hook.PreToolUse.0", "permission.deny.Read(~/.ssh/**)", "mcp.denied.chrome-devtools", "skill.aval-tdd"} {
 		if _, ok := got[id]; !ok {
 			t.Errorf("no warning for %s; warnings: %v", id, r.Warnings)
 		}

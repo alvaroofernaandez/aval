@@ -79,7 +79,6 @@ var spanishCLI = catalog{
 	"cli.relay.doctor.slow":          {other: "un hook de SessionStart se ejecuta tras cada relay y puede ser lento: {detail}"},
 	"cli.relay.log.row":              {other: "{at}  {trigger}  {action}  {before} a {after}"},
 	"cli.usage.cmd.review":           {other: "nivel de riesgo según git y lentes de revisión"},
-	"cli.usage.cmd.design":           {other: "controles de diseño para el proyecto del directorio actual"},
 	"cli.usage.cmd.config":           {other: "muestra o cambia los ajustes de aval (tema, glifos, animación)"},
 	"cli.usage.cmd.restore":          {other: "lista o restaura copias de seguridad"},
 	"cli.usage.cmd.generations":      {other: "instantáneas inmutables de lo que aval genera: crear, activar, revertir"},

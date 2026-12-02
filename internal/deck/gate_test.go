@@ -83,7 +83,7 @@ func TestPlanGateBlocksSourceEditsUntilTheDeckExists(t *testing.T) {
 	if reason == "" {
 		t.Fatal("a source edit with an open plan and no deck must be denied")
 	}
-	for _, want := range []string{"odd/tasks/feature.md", "plan-deck", "aval deck build", "--plan", "AVAL_PLAN_DECK_OFF"} {
+	for _, want := range []string{"odd/tasks/feature.md", "aval-plan-deck", "aval deck build", "--plan", "AVAL_PLAN_DECK_OFF"} {
 		if !strings.Contains(reason, want) {
 			t.Errorf("reason does not mention %q: %s", want, reason)
 		}

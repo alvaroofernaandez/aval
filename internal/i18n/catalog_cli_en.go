@@ -79,7 +79,6 @@ var englishCLI = catalog{
 	"cli.relay.doctor.slow":          {other: "a SessionStart hook runs after every relay and may be slow: {detail}"},
 	"cli.relay.log.row":              {other: "{at}  {trigger}  {action}  {before} to {after}"},
 	"cli.usage.cmd.review":           {other: "git-only risk tier and reviewer lenses"},
-	"cli.usage.cmd.design":           {other: "design gates for the project in the current directory"},
 	"cli.usage.cmd.config":           {other: "show or change aval settings (theme, glyphs, motion)"},
 	"cli.usage.cmd.restore":          {other: "list or restore backup runs"},
 	"cli.usage.cmd.generations":      {other: "immutable snapshots of what aval renders: build, activate, roll back"},
