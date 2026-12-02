@@ -315,6 +315,18 @@ func literalHeaderSecret(name, value string) bool {
 	return authHeader.MatchString(name) && !isReference(value) || literalSecret(name, value)
 }
 
+// secretFlagName reports whether a flag name (no dashes) names a secret: its
+// last word (split on - and _) is a secret word, and it is not a no-* switch.
+// So --api-key and --client-secret are, --keyboard, --max-tokens, --keyfile and
+// --no-token-check are not.
+func secretFlagName(name string) bool {
+	words := strings.FieldsFunc(strings.ToLower(name), func(r rune) bool { return r == '-' || r == '_' })
+	if len(words) == 0 || words[0] == "no" {
+		return false
+	}
+	return slices.Contains([]string{"token", "secret", "key", "apikey", "password", "passwd", "pass", "passphrase", "pwd"}, words[len(words)-1])
+}
+
 // argSecret is a literal secret in a stdio server's args.
 type argSecret struct {
 	key   string // as reported: "--token", "api-key" or a bare KEY=VALUE's KEY
@@ -355,7 +367,7 @@ func argSecrets(srv map[string]any) []argSecret {
 			}
 			continue
 		}
-		if strings.HasPrefix(s, "-") && secretName.MatchString(s) && i+1 < len(args) {
+		if strings.HasPrefix(s, "-") && secretFlagName(strings.TrimLeft(s, "-")) && i+1 < len(args) {
 			next, _ := args[i+1].(string)
 			if !strings.HasPrefix(next, "-") && !isReference(next) {
 				found = append(found, argSecret{strings.TrimLeft(s, "-"), i + 1, next, true})

@@ -123,22 +123,35 @@ func TestMigrateSecretsNeverLosesAValueToANameCollision(t *testing.T) {
 		}
 	}
 	names, _ := store.List()
-	held := map[string]string{}
+	var held []string
 	for _, n := range names {
 		v, _ := store.Get(n)
-		held[n] = v
+		held = append(held, v)
 	}
 	for _, v := range []string{"AAA", "BBB", "CCC", "new-value", "preexisting"} {
-		if func() bool {
-			for _, x := range held {
-				if x == v {
-					return false
-				}
-			}
-			return true
-		}() {
+		if !slices.Contains(held, v) {
 			t.Errorf("value %q lost; store %v", v, held)
 		}
+	}
+}
+
+func TestSecretFlagName(t *testing.T) {
+	for name, want := range map[string]bool{
+		"token": true, "api-key": true, "apikey": true, "API_KEY": true, "access-token": true,
+		"client-secret": true, "password": true, "db-passwd": true, "pass": true,
+		"keyboard": false, "max-tokens": false, "keyfile": false, "key-file": false,
+		"no-token-check": false, "no-key": false, "port": false, "monkey": false,
+	} {
+		if got := secretFlagName(name); got != want {
+			t.Errorf("secretFlagName(%q) = %v, want %v", name, got, want)
+		}
+	}
+}
+
+func TestArgSecretsLeavesNonSecretFlagsAlone(t *testing.T) {
+	srv := map[string]any{"command": "x", "args": []any{"--keyboard", "hello", "--max-tokens", "100", "--keyfile", "/p/k.pem", "--no-token-check", "pos", "--token", "--next"}}
+	if got := argSecrets(srv); len(got) != 0 {
+		t.Errorf("argSecrets = %v, want none", got)
 	}
 }
 
