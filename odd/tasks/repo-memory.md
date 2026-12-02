@@ -33,7 +33,7 @@ named in AGENTS.md and the ADRs can rot without a failing test.
 
 ## Tasks
 
-- [ ] **M1 store**: `internal/agent/notes` (parse, add, prune, render), pure,
+- [x] **M1 store**: `internal/agent/notes` (parse, add, prune, render), pure,
   table tests.
 - [ ] **M2 command**: `aval notes` and `aval notes add`, i18n text, git exclude.
 - [ ] **M3 injection**: repo-profile appends the rendered memory; hot-path test.
