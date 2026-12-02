@@ -123,3 +123,42 @@ jobs:
           name: fuzz-corpus
           path: "**/testdata/fuzz/**"
           if-no-files-found: ignore
+
+  # The integration build tag drives the real OS stores of internal/core/secrets
+  # (#138): the Secret Service on Linux, the Credential Manager on Windows.
+  # macOS keeps the login keychain, which a runner cannot unlock: local only.
+  # AVAL_REQUIRE_STORE makes a missing store fail here instead of skipping.
+  secrets-stores:
+    name: secrets stores (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    env:
+      AVAL_REQUIRE_STORE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.25"
+      - name: install the Secret Service (linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq gnome-keyring libsecret-tools dbus-user-session
+      # A private session bus with the login keyring created and unlocked by an
+      # empty password, so secret-tool store and lookup work without a prompt.
+      - name: secrets integration (linux)
+        if: runner.os == 'Linux'
+        run: |
+          dbus-run-session -- bash -e <<'EOS'
+          eval "$(printf '' | gnome-keyring-daemon --unlock --components=secrets)"
+          go test -count=1 -v -tags integration ./internal/core/secrets/...
+          EOS
+      - name: secrets integration (windows)
+        if: runner.os == 'Windows'
+        run: go test -count=1 -v -tags integration ./internal/core/secrets/...
