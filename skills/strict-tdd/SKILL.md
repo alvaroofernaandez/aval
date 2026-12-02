@@ -1,108 +1,154 @@
 ---
 name: strict-tdd
 description: >
-  The full strict-TDD contract: RED/GREEN/REFACTOR discipline, per-layer scope
-  (backend, frontend, infra), the setup-first rule for projects with no runner,
-  the [tdd-gate] pre-flight block, why after-the-fact tests are forbidden. Invoke when starting any feature, bug fix or
-  behavioural refactor, or when a project has no test runner configured yet.
+  TDD of what is necessary: when a change needs a failing test first and when it
+  needs none, RED/GREEN/REFACTOR, the [tdd-gate] block, lowest-level tests,
+  affected-first runs, determinism, flakes. Invoke when starting any feature,
+  bug fix or behavioural refactor, or when a project has no test runner yet.
 ---
 
-## Strict TDD (MANDATORY for ALL projects — frontend AND backend)
+## The rule
 
-This rule is **STRICT** and **BLOCKING** across every project, every language, every layer. There is no "TDD only when the project supports it" — if a project doesn't support TDD yet, you set it up first, then write code.
+A test is written first wherever a change adds or alters behaviour that can be
+wrong. Nowhere else. A test that cannot catch a real regression is cost with no
+return: it slows every run and breaks on every rewording.
 
-### Iron law
+### A failing test comes first (RED, then GREEN, then refactor)
 
-For ANY new feature, bug fix, refactor with behavioral changes, or any code touching logic:
+- **Logic:** a branch, loop, parser, mapping, validation, calculation, state
+  transition, retry, concurrency.
+- **Risk:** money, security, permissions, data written to disk or a database,
+  anything a person cannot undo.
+- **A bug fix:** the RED test reproduces the bug before the fix.
+- **A behavioural refactor:** if nothing pins the current behaviour, a
+  characterisation test pins it first.
+- **Shared code:** for every existing command or option that shares the code you
+  touched, one regression test proves its previous behaviour holds.
 
-1. **RED** — write the failing test first. The test MUST fail for the right reason (assertion failure, not import error).
-2. **GREEN** — write the minimum code that makes the test pass. Nothing more.
-3. **REFACTOR** — clean up while keeping the test green.
+### No new test is needed
 
-Never invert this order. Never write the implementation first and "add tests later". "Later" never comes; this is non-negotiable.
+- Copy, labels and messages: the one place that pins user-facing text changes,
+  nothing else.
+- Configuration values, dependency bumps, renames, moves, formatting.
+- Wiring with no decision in it: the entry point's smoke test already covers it.
+- Deleting dead code: the existing suite is the check.
+- Docs and comments.
 
-### Scope (no exceptions)
+When you skip a test, say so in one line of your report, with the reason. If you
+cannot tell whether a change has logic, it has: write the test.
 
-- **Backend**: APIs, services, domain logic, data access, jobs, scripts → unit + integration tests via the project's runner (pytest, jest, vitest, go test, etc.).
-- **Frontend**: components, hooks, stores, utilities, page logic → unit/component tests via the project's runner (vitest + RTL, jest + RTL, etc.). E2E with Playwright for critical user flows.
-- **Infra/Scripts**: if logic is non-trivial, write tests. If truly one-shot and disposable, document why no test exists.
+### Iron law, where a test is required
 
-### Setup-first rule
+1. **RED:** the test fails on its assertion, not on an import, compile or setup
+   error.
+2. **GREEN:** the minimum code that passes. Nothing speculative.
+3. **REFACTOR:** clean up while green.
 
-If a project has no test runner configured, your FIRST commit in that project is to bootstrap one (install deps, add config, write one passing smoke test). Only then do you start the requested work — RED → GREEN → REFACTOR.
+Never write the implementation first and cover it afterwards: that skips the
+design feedback and tests the code you already trust. If you catch yourself
+doing it, delete the implementation and restart from RED.
 
-### Pre-flight check (emit before any implementation)
-
-Before writing implementation code, emit a `[tdd-gate]` block:
+### Pre-flight (emit before implementation code)
 
 ```
 [tdd-gate]
-Runner: <pytest | vitest | jest | go test | …>
-RED test: <path/to/test_file::test_name — what it asserts and why it must fail now>
+Runner: <go test | vitest | pytest | …>
+RED test: <path::name — what it asserts and why it fails now>
 ```
 
-If you cannot fill this block honestly, you are not allowed to write implementation code yet.
+or, for a change in the "no new test" list:
 
-### After-the-fact tests are forbidden
+```
+[tdd-gate]
+No test: <which case above, in one line>
+```
 
-Writing the code first and then "covering it with tests" is NOT TDD. It is regression testing of code you already trust — which means you skipped the design feedback that TDD provides. Do not do this. If you catch yourself doing it, STOP, delete the implementation, and restart from RED.
+If you cannot fill either honestly, do not write implementation code yet.
 
-## Testing checklist
+### Setup first
 
-The iron law says when to write a test. This is how to write a good one, in any language.
+A project with no runner gets one before the first change that needs a test: the
+runner, its config and one passing smoke test, in their own commit.
 
-### Levels
+## How to write the test
 
-Test at the lowest level that catches the regression, and assert through the public interface (output, exit code, return value, files written), not private helpers.
+### Lowest level that catches the regression
+
+Assert through the public interface (output, exit code, return value, data
+written), never private helpers or internal order.
 
 | What you verify | Level |
 | --- | --- |
-| A parser, planner, mapping, renderer | Unit, pure, scratch in the framework's temp dir |
-| A command or handler's behaviour | In process: call the entry function with args, input and output streams, env |
-| Process startup: argv, exit code, PATH | One real-process smoke test per entry point (spawn the built binary or script once) |
+| A parser, planner, mapping, renderer | Unit, in memory, scratch in the framework's temp dir |
+| A command or handler's behaviour | In process: call the entry function with args, streams and env |
+| A schema, protocol or file format | One contract test, parameterised, in one place |
+| Process startup: argv, exit code, PATH | One real-process smoke test per entry point |
 | Repository rules: budgets, boundaries, docs | A repo-level guard test |
-| Real browsers, terminals, services | e2e behind a tag or marker, kept out of the default run |
+| Real browsers, terminals, services | e2e behind a tag, out of the default run |
 
-If a command cannot be tested in process, that is a design finding: make the entry point take its args, streams and env instead of reading globals, then test it directly.
+If a command cannot be tested in process, that is a design finding: make its
+entry point take args, streams and env instead of reading globals.
 
-### Assert identity, not text
+### What to assert
 
-- Errors: assert the error's identity, never its message. Go: `errors.Is` for sentinels, `errors.As` for typed errors. TS/JS: `instanceof` or an error `code`. Python: `pytest.raises(SpecificError)` or a `.code`. If the code returns only a string, add a sentinel, class or code first (RED), then assert it.
-- User-facing text is pinned in one place (a single messages test or snapshot). Logic tests assert data, not sentences, so rewording a message breaks one test, not forty.
-- One reason to fail per test. Prefer in-memory fakes that behave like the real thing over mocks that assert call order.
+| Do | Avoid |
+| --- | --- |
+| Error identity, returned data, state, persisted invariants | Message text in logic tests |
+| One reason to fail per test | Private names, internal order, counts of temp files |
+| A parameterised table in one file | The same invariant re-checked across many files |
+| In-memory fakes that behave like the real thing | Mocks that assert call order |
 
-```go
-if !errors.Is(err, ErrNotFound) { t.Fatalf("want ErrNotFound, got %v", err) }
-```
-```ts
-await expect(load("x")).rejects.toMatchObject({ code: "NOT_FOUND" });
-```
-```python
-with pytest.raises(NotFoundError): load("x")
-```
+- Errors: Go `errors.Is` / `errors.As`; TS/JS `instanceof` or an error `code`;
+  Python `pytest.raises(SpecificError)`. If the code returns only a string, add a
+  sentinel, class or code first (RED), then assert it.
+- User-facing text is pinned in one place, so rewording breaks one test, not forty.
+- Evidence before abstractions: add an interface or seam only when a test (or a
+  second real implementation) uses it today. "Easier to mock later" is not a need.
 
 ### Determinism
 
-- No fixed sleeps. Inject a fake clock, or poll a condition with a deadline and fail with the last observed state. `sleep(100)` is a guess that is wrong on a loaded machine.
-- Scratch only in the framework's temp dir (`t.TempDir()`, `tmp_path`, `fs.mkdtemp` under `os.tmpdir()` cleaned in teardown). Never write into the repo, `$HOME` or a fixed `/tmp` name; set env through the framework's scoped helper (`t.Setenv`, `monkeypatch`, `vi.stubEnv`).
-- Goldens are regenerated by a flag, never by hand; mask times, durations, absolute paths and versions before comparing.
+- No fixed sleeps. Inject a clock, or poll a condition with a deadline and fail
+  with the last observed state.
+- Scratch only in the framework's temp dir (`t.TempDir()`, `tmp_path`, a cleaned
+  `mkdtemp`). Never the repo, `$HOME` or a fixed `/tmp` name. Env through the
+  framework's scoped helper (`t.Setenv`, `monkeypatch`, `vi.stubEnv`).
+- Goldens are regenerated by a flag, never by hand; mask times, paths and versions.
+- Committed tests never read git history or a fixed commit.
+
+## Running
+
+- While iterating: only the focused test.
+- Before committing: the tests affected by the change. In Go, the touched
+  packages and their importers; elsewhere, the import graph (for example
+  `archsieve affected`). Fall back to the full suite when a manifest, lockfile,
+  test helper, fixture or build config changed.
+- Once at the end (and in CI): the full suite. Do not rerun it to "check again".
+- Mutation testing is on demand over touched code when a test looks weak; a
+  surviving mutant becomes a RED test. Never a gate.
 
 ### Flake protocol
 
-1. Reproduce by repeating it: `go test -race -count=20 -run '^TestX$'`, `pytest --count=20 -k x`, `vitest --repeat 20`.
-2. Run it alone and serially, then with the whole package. A test that passes alone but fails in parallel is a finding (shared env, ports, files, globals), not noise.
-3. Find the mechanism. Often the code has a real race: make it deterministic (hold an event back, a fake that answers late) to get a RED that fails every run, then fix the code.
+1. Reproduce by repetition: `go test -race -count=20 -run '^TestX$'`,
+   `vitest --repeat 20`, `pytest --count=20 -k x`.
+2. Run it alone and serially, then with its package. Passing alone and failing in
+   parallel is a finding (shared env, ports, files, globals), not noise.
+3. Find the mechanism. It is often a real race: make it deterministic (hold an
+   event back, a fake that answers late) to get a RED that fails every run, then
+   fix the code.
 4. Never loosen an assertion, add a sleep or retry blindly until it passes.
 
 ### Differential check
 
-Before finishing a change to a command, compare it with the base commit. Build the base in a separate worktree, run both builds with the same args and the same throwaway home and fixtures, and diff stdout, stderr and exit code. A sibling command that shares code you touched must behave as before. Every difference you did not intend is a regression: fix it and pin it with a test. Committed tests never read git history; this check is a one-off you run.
+Before finishing a change to a command, build the base commit in a separate
+worktree, run both builds with the same args and throwaway home, and compare
+stdout, stderr and exit code. Every difference you did not intend is a
+regression: fix it and pin it with a test.
 
-### Output contract
-
-When you report a test run, state:
+## Output contract
 
 - **What ran:** the exact command, exit code, pass, fail and skip counts.
-- **What did not run, and why:** a tag not set, a missing tool, another OS. Skipped is not passed.
+- **What did not run, and why:** a tag not set, a missing tool, another OS.
+  Skipped is not passed.
 - **Failures:** the test name and the output tail, not a paraphrase.
-- **TDD evidence:** the RED line (the failing assertion) and the GREEN output for each rule, plus the differential result.
+- **TDD evidence:** the RED line and the GREEN output per rule, the tests skipped
+  with their reason, and the differential result.

@@ -32,6 +32,9 @@ func TestDistributedStrictTddCarriesTheTestingChecklist(t *testing.T) {
 		"the differential check":                              `(?i)differential check`,
 		"the output contract":                                 `(?i)output contract`,
 		"skipped is not passed":                               `(?i)skipped is not passed`,
+		"changes that need no new test":                       `(?i)no new test is needed`,
+		"a skipped test is reported with its reason":          `(?i)No test: <`,
+		"affected tests before the full suite":                `(?i)tests affected by the change`,
 	} {
 		mustHave(t, re, text, "strict-tdd: "+what)
 	}

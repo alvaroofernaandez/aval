@@ -2,12 +2,13 @@
 triggers:
   - "**/*.{go,ts,tsx,js,jsx,mjs,py,rs,vue,svelte}"
 ---
-Strict TDD before this edit: write the failing test first (it fails on an
-assertion, not an import error), then the minimum code, then refactor while
-green. Emit before implementation code:
+TDD of what is necessary. Logic, risk (money, security, persisted data), a bug
+fix or shared code: write the failing test first (it fails on an assertion),
+then the minimum code, then refactor while green. Copy, config, wiring, renames
+and deletions need no new test. Emit before implementation code:
 
     [tdd-gate]
-    Runner: <pytest | vitest | jest | go test | …>
-    RED test: <path::name — what it asserts and why it must fail now>
+    Runner: <go test | vitest | pytest | …>
+    RED test: <path::name — what it asserts, why it fails now>
 
-If you cannot fill it honestly, do not write implementation code yet.
+or `No test: <which case>`. Can't fill it honestly: don't write code yet.

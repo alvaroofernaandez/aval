@@ -9,7 +9,7 @@ Load before writing or changing a test, or before running any suite, in this rep
 
 ## Hard rules
 
-- **Test first.** One RED test per rule; it fails on its assertion, not on a compile error, a missing file or setup. Then GREEN with the minimum code, then refactor while green.
+- **Test first where it is necessary.** Logic, risk, a bug fix or shared code: one RED test per rule; it fails on its assertion, not on a compile error, a missing file or setup. Then GREEN with the minimum code, then refactor while green. Copy, config, wiring, renames and deletions need no new test (the distributed `strict-tdd` lists the cases); report the skip.
 - **Never invent evidence.** Report the command you ran and what you saw.
 - **Lowest level that catches the regression.** Assert through the public interface: output, exit code, returned values, files written. Not private helpers.
 - **Regression guard.** For every existing command or option sharing code you touched (flags, parsers, helpers), one test proves its previous behaviour holds.
