@@ -111,7 +111,7 @@ func TestNoProprietaryMaterialInAnyCommit(t *testing.T) {
 
 // Deleting the skills would pass both scans while destroying the tooling.
 func TestNoProprietaryGenericSkillsReplacedTheDeletedOnes(t *testing.T) {
-	for _, skill := range []string{"pdf-report", "repo-prep"} {
+	for _, skill := range []string{"pdf-report"} {
 		isTrue(t, "the generic "+skill+" skill exists", exists(p("skills", skill, "SKILL.md")))
 	}
 }

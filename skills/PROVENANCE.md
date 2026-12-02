@@ -14,7 +14,6 @@ Skills with no licence line are this repo's own work.
 | Skill | Licence | Author |
 | ----- | ------- | ------ |
 | `accessibility` | MIT | web-quality-skills |
-| `ai-sdk-5` | Apache-2.0 | gentleman-programming |
 | `branch-pr` | Apache-2.0 | gentleman-programming |
 | `chained-pr` | Apache-2.0 | gentleman-programming |
 | `cognitive-doc-design` | Apache-2.0 | gentleman-programming |
@@ -23,9 +22,6 @@ Skills with no licence line are this repo's own work.
 | `react-19` | Apache-2.0 | gentleman-programming |
 | `readme-guardian` | Apache-2.0 | gentleman-programming |
 | `readme-portal` | Apache-2.0 | alvaroofernaandez |
-| `repo-prep` | Apache-2.0 | — |
 | `skill-creator` | Apache-2.0 | gentleman-programming |
-| `tailwind-4` | Apache-2.0 | gentleman-programming |
 | `typescript` | Apache-2.0 | gentleman-programming |
 | `work-unit-commits` | Apache-2.0 | gentleman-programming |
-| `zod-4` | Apache-2.0 | gentleman-programming |

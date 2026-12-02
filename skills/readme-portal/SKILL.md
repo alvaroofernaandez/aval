@@ -26,7 +26,6 @@ Load when the user wants a repo's README turned into a visual docs portal: image
 
 | Situation | Action |
 |-----------|--------|
-| Badges, GitHub description/topics needed | Use `repo-prep`; do not duplicate |
 | README must stay current before push | Use `readme-guardian` |
 | Repo has logo/colors | Derive the palette from them |
 | No brand at all | Derive a palette; ask once only if unsure |

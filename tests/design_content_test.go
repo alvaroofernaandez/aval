@@ -118,7 +118,7 @@ func descLen(text string) int {
 
 // Skills this repo owns keep their trigger words in <= 220 chars.
 func TestDesignPipelineOwnSkillDescriptionsStayShort(t *testing.T) {
-	for _, sk := range []string{"laws-of-ux", "design-refactor", "design-pipeline"} {
+	for _, sk := range []string{"laws-of-ux", "design-pipeline"} {
 		n := descLen(read(t, "skills/"+sk+"/SKILL.md"))
 		isTrue(t, sk+" description stays under 220 chars (is "+strconv.Itoa(n)+")", n > 0 && n <= 220)
 	}
@@ -169,7 +169,7 @@ func TestDesignPipelineHasNoNodeRender(t *testing.T) {
 		isTrue(t, gone+" is removed", !exists(p("skills/design-pipeline/scripts/"+gone)))
 	}
 	for _, f := range []string{
-		"skills/design-pipeline/SKILL.md", "skills/design-refactor/SKILL.md",
+		"skills/design-pipeline/SKILL.md",
 		"config/claude/lessons/ui-visual-verification.md", "config/claude/lessons/headless-browser.md",
 		"config/opencode/AGENTS.md",
 	} {

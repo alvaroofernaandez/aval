@@ -11,15 +11,7 @@ import (
 // guards keep the two skills loadable, installed, complete, and free of this
 // repository's own paths, which mean nothing in a user's project.
 
-var distributedStandards = []string{"strict-tdd", "architecture-evidence"}
-
-func TestDistributedSkillArchitectureEvidenceHasValidFrontmatter(t *testing.T) {
-	text := read(t, "skills/architecture-evidence/SKILL.md")
-	name, desc, ok := projectSkillFrontmatter(text)
-	isTrue(t, "SKILL.md opens with a closed frontmatter block", ok)
-	eq(t, "frontmatter name is the directory name", "architecture-evidence", name)
-	isTrue(t, "description says when to use it", strings.HasPrefix(desc, "Use when"))
-}
+var distributedStandards = []string{"strict-tdd"}
 
 func TestDistributedSkillsAreFannedOutByTheManifest(t *testing.T) {
 	m := parseManifest(read(t, "install.manifest"))
