@@ -106,7 +106,7 @@ probe = bin hc
 
 [lightpanda]
 layer = agent
-used_by = skill lightpanda-browser
+used_by = catalog skill lightpanda-browser
 if_missing = degrades
 native_substitute = none
 probe = bin lightpanda
@@ -127,7 +127,7 @@ probe = bin docker --version
 
 [docker-buildx]
 layer = agent
-used_by = aval kiri, skill docker-build-optimized
+used_by = aval kiri, catalog skill docker-build-optimized
 if_missing = degrades
 native_substitute = none
 probe = bin docker-buildx

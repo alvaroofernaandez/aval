@@ -162,7 +162,7 @@
     "name": "lightpanda",
     "layer": "agent",
     "used_by": [
-      "skill lightpanda-browser"
+      "catalog skill lightpanda-browser"
     ],
     "if_missing": "degrades",
     "native_substitute": "none",
@@ -203,7 +203,7 @@
     "layer": "agent",
     "used_by": [
       "aval kiri",
-      "skill docker-build-optimized"
+      "catalog skill docker-build-optimized"
     ],
     "if_missing": "degrades",
     "native_substitute": "none",

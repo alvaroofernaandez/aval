@@ -6,7 +6,7 @@ Documento impreso, no interfaz. Superficie: PDF A4 generado desde HTML con Chrom
 
 Documento que la organización entrega como PDF impreso.
 
-> Plantilla del sistema `pdf-report`. Ajusta esta sección al documento
+> Plantilla de `aval pdf init`. Ajusta esta sección al documento
 > concreto; el resto son invariantes del sistema y no se tocan sin motivo.
 
 El caso base es un documento técnico denso que alguien tiene que leer para decidir algo.
