@@ -883,7 +883,7 @@ between them is Ghostty's job: tmux never sees those keys.
 ## 🗂️ Plan decks
 
 aval's rule is that **nobody runs a plan they have not seen**. After an agent writes
-`odd/tasks/<feature>.md` and before it executes it, the `plan-deck` skill turns the plan
+`odd/tasks/<feature>.md` and before it executes it, the `aval-plan-deck` skill turns the plan
 into a short PDF deck and the `plan-gate` hook keeps code edits closed until it exists.
 
 | Step | What happens |
@@ -923,9 +923,9 @@ each tool reinstalls them on its own. Those that ship with a licence carry their
 
 | Family | Skills |
 | :--- | :--- |
-| Discipline | `plan-deck` · `strict-tdd` · `skill-creator` |
+| Discipline | `aval-plan-deck` · `aval-tdd` · `aval-skill-creator` |
 | Git and delivery | `aval-work-units` · `aval-pr` |
-| Environment | `herdr` |
+| Environment | `aval-herdr` |
 
 **Per-project skills.** Stack skills live in `catalog/skills/` (`react-19`, `typescript`,
 `lightpanda-browser`, `docker-build-optimized`, `accessibility`) and are never installed

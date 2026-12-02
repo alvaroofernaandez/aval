@@ -1,15 +1,15 @@
 ---
-name: aval-testing
+name: aval-dev-testing
 description: "Use when writing or changing a test, doing TDD (RED/GREEN), running any suite, or chasing a flaky or slow test in aval. Test levels, error assertions, determinism, the flake protocol, the differential check and the output contract, for Go."
 ---
 
 ## Activation contract
 
-Load before writing or changing a test, or before running any suite, in this repository. It carries the general discipline and the aval specifics; where it disagrees with a global testing skill (including the distributed `strict-tdd`), this one wins. Runners, env vars and pitfalls: [references/aval.md](references/aval.md). The why behind each rule: [references/field-notes.md](references/field-notes.md).
+Load before writing or changing a test, or before running any suite, in this repository. It carries the general discipline and the aval specifics; where it disagrees with a global testing skill (including the distributed `aval-tdd`), this one wins. Runners, env vars and pitfalls: [references/aval.md](references/aval.md). The why behind each rule: [references/field-notes.md](references/field-notes.md).
 
 ## Hard rules
 
-- **Test first where it is necessary.** Logic, risk, a bug fix or shared code: one RED test per rule; it fails on its assertion, not on a compile error, a missing file or setup. Then GREEN with the minimum code, then refactor while green. Copy, config, wiring, renames and deletions need no new test (the distributed `strict-tdd` lists the cases); report the skip.
+- **Test first where it is necessary.** Logic, risk, a bug fix or shared code: one RED test per rule; it fails on its assertion, not on a compile error, a missing file or setup. Then GREEN with the minimum code, then refactor while green. Copy, config, wiring, renames and deletions need no new test (the distributed `aval-tdd` lists the cases); report the skip.
 - **Never invent evidence.** Report the command you ran and what you saw.
 - **Lowest level that catches the regression.** Assert through the public interface: output, exit code, returned values, files written. Not private helpers.
 - **Regression guard.** For every existing command or option sharing code you touched (flags, parsers, helpers), one test proves its previous behaviour holds.

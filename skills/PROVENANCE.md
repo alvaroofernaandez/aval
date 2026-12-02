@@ -21,5 +21,5 @@ finding". No ponytail file is vendored.
 | ----- | ------- | ------ |
 | `accessibility` | MIT | web-quality-skills |
 | `react-19` | Apache-2.0 | gentleman-programming |
-| `skill-creator` | Apache-2.0 | gentleman-programming |
+| `aval-skill-creator` | Apache-2.0 | gentleman-programming |
 | `typescript` | Apache-2.0 | gentleman-programming |

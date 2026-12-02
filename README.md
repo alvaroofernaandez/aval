@@ -82,7 +82,7 @@ How it decides, the layouts and the bypass: [guide → Plan decks](docs/guide.md
 | No secret reaches git | `gitleaks` scans the tree **and the full history** on every test run |
 | Nothing ships without a test | Strict TDD: the agent writes a `[tdd-gate]` naming the failing test before any code |
 | Nothing visual is approved by eye | `aval shot` renders the page in a real browser and reports measured numbers; the agent quotes them |
-| No plan runs unseen | Every plan becomes a short PDF deck (`plan-deck` skill, `aval deck`, rendered locally); a hook blocks edits until it exists |
+| No plan runs unseen | Every plan becomes a short PDF deck (`aval-plan-deck` skill, `aval deck`, rendered locally); a hook blocks edits until it exists |
 | One source of truth | The TUI, `--yes`, `update`, `doctor` and `uninstall` all read `install.manifest`; nothing keeps its own list |
 | Installing deletes nothing | Anything in the way moves to `~/.aval-backup/<date>/` before linking |
 | The agent does not forget | Persistent memory with Engram across sessions and compactions |

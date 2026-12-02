@@ -1,12 +1,12 @@
 ---
-name: plan-deck
+name: aval-plan-deck
 description: >
   Turn a plan into a short, very visual PDF slide deck before it runs, rendered locally with `aval deck`
   (no vendor, any project, any agent). Use before executing any odd/tasks plan, and whenever someone asks
   for slides, a deck, a presentation or "diapositivas" of a plan, feature or architecture.
 ---
 
-# plan-deck
+# aval-plan-deck
 
 aval's rule: **nobody runs a plan they have not seen.** Before executing a plan,
 turn it into a deck the person can read in five minutes and understand without

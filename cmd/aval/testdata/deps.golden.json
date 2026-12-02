@@ -149,7 +149,7 @@
     "layer": "agent",
     "used_by": [
       "config herdr",
-      "skill herdr"
+      "skill aval-herdr"
     ],
     "if_missing": "degrades",
     "native_substitute": "#12",

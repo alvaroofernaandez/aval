@@ -1,5 +1,5 @@
 ---
-name: strict-tdd
+name: aval-tdd
 description: >
   TDD of what is necessary: when a change needs a failing test first and when it
   needs none, RED/GREEN/REFACTOR, the [tdd-gate] block, lowest-level tests,

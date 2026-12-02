@@ -76,7 +76,7 @@ func projectSkillDirs(t *testing.T) []string {
 
 func TestAgentsMDListsEveryProjectSkill(t *testing.T) {
 	table := tableSkills(t)
-	for _, s := range []string{"aval-architecture", "aval-testing", "aval-docs", "aval-release", "plan-deck", "strict-tdd"} {
+	for _, s := range []string{"aval-dev-architecture", "aval-dev-testing", "aval-dev-docs", "aval-dev-release", "aval-plan-deck", "aval-tdd"} {
 		isTrue(t, "AGENTS.md table names "+s, table[s])
 	}
 	for _, dir := range projectSkillDirs(t) {
@@ -86,7 +86,7 @@ func TestAgentsMDListsEveryProjectSkill(t *testing.T) {
 
 func TestAgentsMDNamesOnlySkillsThatExist(t *testing.T) {
 	for s := range tableSkills(t) {
-		if !strings.HasPrefix(s, "aval-") {
+		if !strings.HasPrefix(s, "aval-dev-") {
 			isTrue(t, "distributed skill skills/"+s+" exists", isDir(p("skills", s)))
 			continue
 		}

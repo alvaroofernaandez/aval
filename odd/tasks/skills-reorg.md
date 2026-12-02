@@ -63,9 +63,9 @@ Out of scope: skills paired with hooks (light, agnostic, modular), own issue; av
   (type, area, size, status)
 
 ## T6 Rename to aval-*
-- [ ] RED: distributed skills test: every dir under `skills/` starts with `aval-` and
+- [x] RED: distributed skills test: every dir under `skills/` starts with `aval-` and
   every dir under `.claude/skills` with `aval-dev-`
-- [ ] GREEN: rename strict-tdd, plan-deck, skill-creator, herdr and the five dev skills;
+- [x] GREEN: rename strict-tdd, plan-deck, skill-creator, herdr and the five dev skills;
   update AGENTS.md, config/claude/CLAUDE.md, opencode AGENTS.md, plan-gate text, lessons,
   docs and every other reference (`rg` for each old name must come back empty outside
   CHANGELOG and odd/)

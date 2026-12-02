@@ -1,4 +1,4 @@
-# Field notes behind aval-testing
+# Field notes behind aval-dev-testing
 
 Background for the rules in `../SKILL.md`. Read only when a rule needs its why.
 

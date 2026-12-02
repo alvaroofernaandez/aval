@@ -11,7 +11,7 @@ import (
 // guards keep the two skills loadable, installed, complete, and free of this
 // repository's own paths, which mean nothing in a user's project.
 
-var distributedStandards = []string{"strict-tdd", "aval-work-units", "aval-pr"}
+var distributedStandards = []string{"aval-tdd", "aval-work-units", "aval-pr"}
 
 func TestDistributedSkillsAreFannedOutByTheManifest(t *testing.T) {
 	m := parseManifest(read(t, "install.manifest"))
@@ -22,7 +22,7 @@ func TestDistributedSkillsAreFannedOutByTheManifest(t *testing.T) {
 }
 
 func TestDistributedStrictTddCarriesTheTestingChecklist(t *testing.T) {
-	text := read(t, "skills/strict-tdd/SKILL.md")
+	text := read(t, "skills/aval-tdd/SKILL.md")
 	for what, re := range map[string]string{
 		"levels, with one real-process smoke per entry point": `(?i)real-process smoke`,
 		"error identity, not text":                            `errors\.Is`,
@@ -36,7 +36,7 @@ func TestDistributedStrictTddCarriesTheTestingChecklist(t *testing.T) {
 		"a skipped test is reported with its reason":          `(?i)No test: <`,
 		"affected tests before the full suite":                `(?i)tests affected by the change`,
 	} {
-		mustHave(t, re, text, "strict-tdd: "+what)
+		mustHave(t, re, text, "aval-tdd: "+what)
 	}
 }
 
@@ -47,7 +47,7 @@ func TestDistributedStandardsNameNoAvalInternals(t *testing.T) {
 		for _, f := range append(files, refs...) {
 			rel, _ := filepath.Rel(repo, f)
 			text := read(t, rel)
-			for _, bad := range []string{"AVAL_TEST_REPO", "internal/", "cmd/aval", "aval-testing", "aval-architecture"} {
+			for _, bad := range []string{"AVAL_TEST_REPO", "internal/", "cmd/aval", "aval-dev-testing", "aval-dev-architecture"} {
 				if strings.Contains(text, bad) {
 					t.Errorf("%s names the aval-internal %q", rel, bad)
 				}
@@ -87,5 +87,19 @@ func TestAvalPrShipsAgentFirstTemplatesAndLabels(t *testing.T) {
 	}
 	for _, gone := range []string{"issue-creation-pro", "branch-pr", "prs-pro", "work-unit-commits", "chained-pr"} {
 		isTrue(t, gone+" was replaced by aval-pr and aval-work-units", !exists(p("skills", gone)))
+	}
+}
+
+// One name pattern: what aval distributes is aval-<name>, what the repo uses
+// to develop itself is aval-dev-<name>. skills/_shared is a helper dir, not a skill.
+func TestSkillNamesFollowOnePattern(t *testing.T) {
+	for _, d := range subdirs(t, "skills") {
+		if d == "_shared" {
+			continue
+		}
+		isTrue(t, "skills/"+d+" starts with aval-", strings.HasPrefix(d, "aval-"))
+	}
+	for _, d := range subdirs(t, ".claude/skills") {
+		isTrue(t, ".claude/skills/"+d+" starts with aval-dev-", strings.HasPrefix(d, "aval-dev-"))
 	}
 }

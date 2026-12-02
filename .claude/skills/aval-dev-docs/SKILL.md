@@ -1,5 +1,5 @@
 ---
-name: aval-docs
+name: aval-dev-docs
 description: "Use when editing any Markdown file in aval (README, docs/, guides, CHANGELOG, ADRs) or any documentation image or GIF. The house style the docs tests enforce: generated excerpts and images, vhs demos, verified numbers, ADR rules, no personal paths."
 ---
 

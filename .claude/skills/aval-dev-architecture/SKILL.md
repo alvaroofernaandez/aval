@@ -1,5 +1,5 @@
 ---
-name: aval-architecture
+name: aval-dev-architecture
 description: "Use when adding a package, interface or seam, adding an import between internal/ packages, moving code across layers, or before and after a refactor in aval. Evidence before abstractions, the ADR 0002 allowlist, the ratchet, the generated model, optional archsieve reports."
 ---
 

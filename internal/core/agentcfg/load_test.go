@@ -39,12 +39,12 @@ func fixtureRepo(t *testing.T) string {
 	t.Helper()
 	repo := t.TempDir()
 	put(t, repo, "config/claude/CLAUDE.md", "# Global\n\n<!-- shared:agent-rules -->\n## Rules\n\n- Strict TDD.\n<!-- /shared:agent-rules -->\n\nPersonal tail.\n")
-	put(t, repo, "skills/strict-tdd/SKILL.md", "---\nname: strict-tdd\ndescription: >\n  RED first,\n  then GREEN.\n---\n\nBody.\n")
-	put(t, repo, "skills/strict-tdd/references/levels.md", "levels")
+	put(t, repo, "skills/aval-tdd/SKILL.md", "---\nname: aval-tdd\ndescription: >\n  RED first,\n  then GREEN.\n---\n\nBody.\n")
+	put(t, repo, "skills/aval-tdd/references/levels.md", "levels")
 	put(t, repo, "skills/_shared/notes.md", "not a skill")
 	put(t, repo, "skills/PROVENANCE.md", "not a skill")
 	put(t, repo, "config/claude/commands/debug.md", "---\ndescription: Find the cause\nargument-hint: \"<log>\"\n---\nDebug `$ARGUMENTS`.\n")
-	put(t, repo, "config/claude/agents/planner.md", "---\ndescription: Plans work\nmodel: sonnet\nskills: [strict-tdd]\n---\n\nYou plan.\n")
+	put(t, repo, "config/claude/agents/planner.md", "---\ndescription: Plans work\nmodel: sonnet\nskills: [aval-tdd]\n---\n\nYou plan.\n")
 	put(t, repo, "config/claude/settings.json", settings)
 	return repo
 }
@@ -57,7 +57,7 @@ func TestLoadReadsEveryPartOfTheRepo(t *testing.T) {
 	if want := []agentcfg.Rule{{ID: "agent-rules", Body: "## Rules\n\n- Strict TDD."}}; !reflect.DeepEqual(cfg.Rules, want) {
 		t.Errorf("rules = %#v, want %#v", cfg.Rules, want)
 	}
-	if len(cfg.Skills) != 1 || cfg.Skills[0].Name != "strict-tdd" || cfg.Skills[0].Description != "RED first, then GREEN." ||
+	if len(cfg.Skills) != 1 || cfg.Skills[0].Name != "aval-tdd" || cfg.Skills[0].Description != "RED first, then GREEN." ||
 		!reflect.DeepEqual(cfg.Skills[0].Files, []string{"SKILL.md", "references/levels.md"}) || cfg.Skills[0].Hash == "" {
 		t.Errorf("skills = %#v", cfg.Skills)
 	}
@@ -66,7 +66,7 @@ func TestLoadReadsEveryPartOfTheRepo(t *testing.T) {
 		t.Errorf("commands = %#v", cfg.Commands)
 	}
 	if len(cfg.Agents) != 1 || cfg.Agents[0].Name != "planner" || cfg.Agents[0].Model != "sonnet" ||
-		!reflect.DeepEqual(cfg.Agents[0].Skills, []string{"strict-tdd"}) || cfg.Agents[0].Body != "\nYou plan.\n" {
+		!reflect.DeepEqual(cfg.Agents[0].Skills, []string{"aval-tdd"}) || cfg.Agents[0].Body != "\nYou plan.\n" {
 		t.Errorf("agents = %#v", cfg.Agents)
 	}
 	wantHooks := []agentcfg.HookGroup{
@@ -111,7 +111,7 @@ func TestSameRepoSameHash(t *testing.T) {
 	if a.Hash() != b.Hash() || a.Hash() == "" {
 		t.Errorf("two loads of the same repo hash differently: %s %s", a.Hash(), b.Hash())
 	}
-	put(t, repo, "skills/strict-tdd/references/levels.md", "changed")
+	put(t, repo, "skills/aval-tdd/references/levels.md", "changed")
 	c, _ := agentcfg.Load(repo)
 	if c.Hash() == a.Hash() {
 		t.Error("a changed skill file did not change the model hash")

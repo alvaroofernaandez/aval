@@ -1,5 +1,5 @@
 ---
-name: skill-creator
+name: aval-skill-creator
 description: "Trigger: new skills, agent instructions, documenting AI usage patterns. Create LLM-first skills with valid frontmatter."
 license: Apache-2.0
 metadata:

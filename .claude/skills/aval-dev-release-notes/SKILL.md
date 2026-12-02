@@ -1,11 +1,11 @@
 ---
-name: aval-release-notes
+name: aval-dev-release-notes
 description: "Use when writing the changelog or release notes of an aval version, before cutting it, or when checking the GitHub release body after publish. Detailed, bilingual (English and Spanish), visual notes."
 ---
 
 ## Activation contract
 
-Load before writing `docs/releases/vX.Y.Z.md`, its Spanish twin or the `CHANGELOG.md` section of a version, and again after publish to check the GitHub release body. `aval-release` owns the cut; `aval-docs` owns images and links. This skill owns what the notes say and how they look. The owner's standard: **detailed, explanatory, in English and Spanish, visually beautiful, very visual.**
+Load before writing `docs/releases/vX.Y.Z.md`, its Spanish twin or the `CHANGELOG.md` section of a version, and again after publish to check the GitHub release body. `aval-dev-release` owns the cut; `aval-dev-docs` owns images and links. This skill owns what the notes say and how they look. The owner's standard: **detailed, explanatory, in English and Spanish, visually beautiful, very visual.**
 
 ## Hard rules
 
@@ -15,7 +15,7 @@ Load before writing `docs/releases/vX.Y.Z.md`, its Spanish twin or the `CHANGELO
 - **Explain, don't list.** Each section says what the user can do now and why it matters, then how it works. A commit subject is not a sentence for a user.
 - **Every number is measured** from the repo or a run: catalog keys, views, themes, goldens. Write down how you measured each one for the report, and never invent a capability. If a claim is unverified, the notes say so, under Known limits.
 - **House style in both languages:** sentence case, no emoji, no em dashes, no exclamation marks. The Spanish is neutral and professional, uses usted or impersonal forms, and follows the catalog's terms: copia de seguridad (short form copia), fijar, sincronizar. Hook, overlay and sandbox stay in English.
-- **Visuals are real.** Use the GIFs, PNGs and SVGs the generators make (`aval-docs` table). A new GIF comes from a `.tape` file through vhs. A Spanish feature shows a Spanish recording, for example `docs/hub-demo-es.tape`. Never hand-edit an image.
+- **Visuals are real.** Use the GIFs, PNGs and SVGs the generators make (`aval-dev-docs` table). A new GIF comes from a `.tape` file through vhs. A Spanish feature shows a Spanish recording, for example `docs/hub-demo-es.tape`. Never hand-edit an image.
 - **Links:** relative in the repo files. In the release body they are absolute and pinned to the tag (the builder does it).
 
 ## Structure (both files, this order; drop what a release lacks)
@@ -31,7 +31,7 @@ Copy [assets/template.md](assets/template.md).
 7. **Fixes:** one line each, prefixed with the bold scope.
 8. **Upgrade notes** in a `> [!IMPORTANT]`: behaviour changes and what stays the same.
 9. **Known limits:** honest; untested-by-hand goes here.
-10. **Verify this release:** the exact commands from `aval-release`.
+10. **Verify this release:** the exact commands from `aval-dev-release`.
 11. `<details>` for contributors: the engineering changes.
 
 ## Release body (automatic)

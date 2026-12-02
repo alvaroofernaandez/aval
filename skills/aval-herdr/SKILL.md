@@ -1,5 +1,5 @@
 ---
-name: herdr
+name: aval-herdr
 description: "Trigger: herdr, hc, herdr-core, herdr-app, delegate to another agent/Codex, run agents in parallel, background agent, long build/test/server in its own terminal, open a space/tab/pane, worktree workspace. Run and coordinate terminals and agents through Herdr."
 metadata:
   author: "alvaroofernaandez"

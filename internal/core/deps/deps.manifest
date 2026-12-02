@@ -99,7 +99,7 @@ probe = bin engram
 
 [herdr]
 layer = agent
-used_by = config herdr, skill herdr
+used_by = config herdr, skill aval-herdr
 if_missing = degrades
 native_substitute = #12
 probe = bin hc

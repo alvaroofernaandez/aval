@@ -9,8 +9,8 @@ import (
 
 func valid() agentcfg.Config {
 	return agentcfg.Config{
-		Skills: []agentcfg.Skill{{Name: "strict-tdd", Description: "RED first"}},
-		Agents: []agentcfg.Agent{{Name: "planner", Description: "Plans", Skills: []string{"strict-tdd"}}},
+		Skills: []agentcfg.Skill{{Name: "aval-tdd", Description: "RED first"}},
+		Agents: []agentcfg.Agent{{Name: "planner", Description: "Plans", Skills: []string{"aval-tdd"}}},
 		Hooks:  []agentcfg.HookGroup{{Event: "Stop", Handlers: []agentcfg.HookHandler{{Type: "command", Command: "aval hook done"}}}},
 	}
 }
@@ -30,8 +30,8 @@ func TestValidateRejectsBrokenReferences(t *testing.T) {
 	}{
 		{"agent preloads a missing skill", func(c *agentcfg.Config) { c.Agents[0].Skills = []string{"ghost"} }, agentcfg.ErrUnknownSkill, "agent.planner"},
 		{"hook without a command", func(c *agentcfg.Config) { c.Hooks[0].Handlers[0].Command = " " }, agentcfg.ErrHookWithoutCommand, "hook.Stop.0"},
-		{"skill defined twice", func(c *agentcfg.Config) { c.Skills = append(c.Skills, c.Skills[0]) }, agentcfg.ErrDuplicate, "skill.strict-tdd"},
-		{"skill without description", func(c *agentcfg.Config) { c.Skills[0].Description = "" }, agentcfg.ErrNoDescription, "skill.strict-tdd"},
+		{"skill defined twice", func(c *agentcfg.Config) { c.Skills = append(c.Skills, c.Skills[0]) }, agentcfg.ErrDuplicate, "skill.aval-tdd"},
+		{"skill without description", func(c *agentcfg.Config) { c.Skills[0].Description = "" }, agentcfg.ErrNoDescription, "skill.aval-tdd"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
