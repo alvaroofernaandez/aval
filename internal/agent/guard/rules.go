@@ -85,6 +85,7 @@ var rules = []struct {
 	{ruleKubectl, func(s scene) bool { return (s.name == "kubectl" || s.name == "oc") && kubectlDelete(s.args) }},
 	{rulePipe, func(s scene) bool { return shells[s.name] && readsDownload(s.words, s.cs, s.i) }},
 	{ruleSecret, func(s scene) bool { return secretReaders[s.name] && readsSecret(s.name, s.args, s.c) }},
+	{ruleSecret, func(s scene) bool { return readsKeychain(s.name, s.args) }},
 }
 
 func checkCommand(cs []command, i int, c Context, depth int, lenient bool) (Finding, bool) {
@@ -439,56 +440,6 @@ func readsDownload(words []string, cs []command, i int) bool {
 	for j := i - 1; j >= 0 && cs[j].PipeNext; j-- {
 		w, _ := peel(cs[j].Words)
 		if len(w) > 0 && downloaders[base(w[0])] {
-			return true
-		}
-	}
-	return false
-}
-
-// --- secrets -----------------------------------------------------------
-
-var (
-	secretReaders = set("cat", "head", "tail", "less", "more", "bat", "batcat", "cp", "tac", "nl", "grep", "egrep", "fgrep", "rg")
-	envFile       = regexp.MustCompile(`^\.env(rc)?([.\-_].*)?$`)
-	envExample    = set(".env.example", ".env.sample", ".env.template", ".env.dist")
-)
-
-func secretPath(w string, c Context) bool {
-	w = expand(w, c)
-	b := path.Base(strings.ReplaceAll(w, `\`, "/"))
-	if envFile.MatchString(b) && !envExample[b] {
-		return true
-	}
-	if c.Home == "" {
-		return false
-	}
-	p, ok := resolve(w, c)
-	if !ok {
-		return false
-	}
-	home := clean(c.Home)
-	return within(p, home+"/.ssh") || within(p, home+"/.aws")
-}
-
-func readsSecret(name string, args []string, c Context) bool {
-	var files []string
-	for _, a := range args {
-		if !strings.HasPrefix(a, "-") || a == "-" {
-			files = append(files, a)
-		}
-	}
-	switch name {
-	case "cp":
-		if len(files) > 0 {
-			files = files[:len(files)-1] // the destination is written, not read
-		}
-	case "grep", "egrep", "fgrep", "rg":
-		if len(files) > 0 {
-			files = files[1:] // the pattern
-		}
-	}
-	for _, f := range files {
-		if secretPath(f, c) {
 			return true
 		}
 	}

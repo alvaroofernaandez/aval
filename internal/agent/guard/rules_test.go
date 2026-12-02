@@ -190,6 +190,22 @@ func TestSecretReadRule(t *testing.T) {
 	})
 }
 
+func TestKeychainReadRule(t *testing.T) {
+	runCases(t, []ruleCase{
+		{`security find-generic-password -w -s github`, rSecret},
+		{`security find-generic-password -s github -g`, rSecret},
+		{`security find-internet-password -gw -s example.com`, rSecret},
+		{`/usr/bin/security find-generic-password -a me -w`, rSecret},
+		{`sh -c "security find-generic-password -w -s x"`, rSecret},
+		{`secret-tool lookup service aval name gh`, rSecret},
+		{`secret-tool search --all --unlock service aval`, rSecret},
+		{`security find-generic-password -s github`, ""},
+		{`security list-keychains`, ""},
+		{`secret-tool store --label x service aval name gh`, ""},
+		{`secret-tool clear service aval name gh`, ""},
+	})
+}
+
 func TestRmTempDirs(t *testing.T) {
 	c := Context{Cwd: "/work/proj", Home: "/home/u", Tmp: []string{"/var/folders/ab/cd/T"},
 		Real: func(p string) string {
