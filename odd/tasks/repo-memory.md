@@ -12,8 +12,8 @@ named in AGENTS.md and the ADRs can rot without a failing test.
 
 ## Behaviour
 
-- **Memory file**: `<repo>/.aval/notes.md`, git-excluded through
-  `.git/info/exclude`, one entry per line:
+- **Memory file**: `<repo>/.aval/notes.md`, ignored by its own
+  `.aval/.gitignore` (`*`, works in worktrees), one entry per line:
   `- [YYYY-MM-DD] decision|gotcha|next: text (evidence: path)`. Evidence is
   optional.
 - **`aval notes add <kind> <text> [--evidence path]`** appends an entry, then
@@ -35,7 +35,7 @@ named in AGENTS.md and the ADRs can rot without a failing test.
 
 - [x] **M1 store**: `internal/agent/notes` (parse, add, prune, render), pure,
   table tests.
-- [ ] **M2 command**: `aval notes` and `aval notes add`, i18n text, git exclude.
+- [x] **M2 command**: `aval notes` and `aval notes add`, i18n text, self-ignoring `.aval/`.
 - [ ] **M3 injection**: repo-profile appends the rendered memory; hot-path test.
 - [ ] **M4 spawn guard**: `tests/hook_spawn_test.go`.
 - [ ] **M5 docs guard**: `tests/docs_paths_test.go`, fix any broken path found.
