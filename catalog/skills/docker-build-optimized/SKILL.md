@@ -13,7 +13,7 @@ Load when writing or reviewing a `Dockerfile`, `.dockerignore`, `compose.yaml`/`
 ## Hard Rules
 
 - Read `Dockerfile`, `.dockerignore` and the compose file BEFORE building or editing.
-- Build against the `kiri` context with `BUILDX_BUILDER=multiarch` (see `kiri-docker`). Never build deploy images on Kiri's own `kiri` builder: it can silently return ARM64 for `--platform linux/amd64`.
+- Build against the `kiri` context with `BUILDX_BUILDER=multiarch`. Never build deploy images on Kiri's own `kiri` builder: it can silently return ARM64 for `--platform linux/amd64`.
 - Pin base images to a version tag (e.g. `node:22.11-alpine`, `python:3.12-slim`); never `latest`.
 - Show proposed Dockerfile changes as a diff and explain each; do not rewrite build files the user did not ask to change.
 - Tag images consistently: `<app>:<git-short-sha>` or `<app>:local` for dev; never rely on implicit `latest`.
@@ -38,13 +38,9 @@ Load when writing or reviewing a `Dockerfile`, `.dockerignore`, `compose.yaml`/`
 3. Build: `docker buildx build --tag <app>:local --load .` or `docker compose up -d --build` (builder `multiarch`, `default-load=true`).
 4. For any image to push or deploy, verify: `docker image inspect -f '{{.Architecture}}' <image>` must print `amd64` (or the intended arch). Do not push otherwise.
 5. Report: `docker image ls`, `docker system df`.
-6. If build cache exceeds ~10 GB or `/` has < 20 GiB free, suggest `docker-space-optimizer`.
+6. If build cache exceeds ~10 GB or `/` has < 20 GiB free, suggest `aval docker cleanup`.
 
 ## Output Contract
 
 Return: changes applied (diff), build command, image size before/after, build time if measured, and `docker system df` summary.
 
-## References
-
-- `../kiri-docker/SKILL.md` — runtime rules.
-- `../docker-space-optimizer/SKILL.md` — cache cleanup.

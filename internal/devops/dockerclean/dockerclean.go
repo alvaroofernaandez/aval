@@ -51,7 +51,7 @@ func Cleanup(o Options) int {
 	ctx, _ := o.Output("docker", "context", "show")
 	if ctx = strings.TrimSpace(ctx); ctx != "kiri" {
 		fmt.Fprintf(o.Err, "Refusing to prune: active docker context is '%s', expected 'kiri'.\n", ctx)
-		fmt.Fprintln(o.Err, "Run: docker context use kiri (or load the kiri-health skill)")
+		fmt.Fprintln(o.Err, "Run: docker context use kiri")
 		return 1
 	}
 
@@ -100,7 +100,7 @@ func Cleanup(o Options) int {
 		}
 	}
 	if err := run("buildx", "prune", "--builder", "multiarch", "-af"); err != nil {
-		fmt.Fprintln(o.Out, "builder 'multiarch' not available, skipped (see kiri-health).")
+		fmt.Fprintln(o.Out, "builder 'multiarch' not available, skipped.")
 	}
 	trimVMDisk(o, run)
 	fmt.Fprintln(o.Out)

@@ -189,8 +189,7 @@
     "layer": "agent",
     "used_by": [
       "aval kiri",
-      "aval docker",
-      "skill kiri-docker"
+      "aval docker"
     ],
     "if_missing": "degrades",
     "native_substitute": "none",
@@ -217,7 +216,6 @@
     "name": "docker-compose",
     "layer": "agent",
     "used_by": [
-      "skill kiri-docker",
       "zsh helpers"
     ],
     "if_missing": "degrades",
@@ -232,8 +230,7 @@
     "layer": "agent",
     "used_by": [
       "aval kiri",
-      "aval docker",
-      "skill kiri-health"
+      "aval docker"
     ],
     "if_missing": "degrades",
     "native_substitute": "none",

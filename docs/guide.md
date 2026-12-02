@@ -925,7 +925,7 @@ each tool reinstalls them on its own. Those that ship with a licence carry their
 | :--- | :--- |
 | Discipline | `plan-deck` · `strict-tdd` · `skill-creator` |
 | Git and delivery | `branch-pr` · `chained-pr` · `prs-pro` · `work-unit-commits` · `issue-creation-pro` |
-| Environment | `kiri-docker` · `kiri-health` · `docker-space-optimizer` · `mac-disk-cleanup` · `herdr` |
+| Environment | `herdr` |
 
 **Per-project skills.** Stack skills live in `catalog/skills/` (`react-19`, `typescript`,
 `lightpanda-browser`, `docker-build-optimized`, `accessibility`) and are never installed

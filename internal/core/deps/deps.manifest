@@ -120,7 +120,7 @@ probe = bin node --version
 
 [docker]
 layer = agent
-used_by = aval kiri, aval docker, skill kiri-docker
+used_by = aval kiri, aval docker
 if_missing = degrades
 native_substitute = none
 probe = bin docker --version
@@ -134,14 +134,14 @@ probe = bin docker-buildx
 
 [docker-compose]
 layer = agent
-used_by = skill kiri-docker, zsh helpers
+used_by = zsh helpers
 if_missing = degrades
 native_substitute = none
 probe = bin docker-compose
 
 [kiri]
 layer = agent
-used_by = aval kiri, aval docker, skill kiri-health
+used_by = aval kiri, aval docker
 if_missing = degrades
 native_substitute = none
 probe = app /Applications/Kiri.app

@@ -52,7 +52,7 @@ Out of scope: skills paired with hooks (light, agnostic, modular), own issue; av
   per-project install (symlink into `<repo>/.claude/skills` + `.git/info/exclude`)
 
 ## T4 Private layer
-- [ ] Move kiri-docker, kiri-health, docker-space-optimizer, mac-disk-cleanup to
+- [x] Move kiri-docker, kiri-health, docker-space-optimizer, mac-disk-cleanup to
   `~/.config/aval/private/skills` (keep the owner's uncommitted `targets.md` change);
   drop them and their tests from the repo
 
