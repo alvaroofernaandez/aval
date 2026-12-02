@@ -81,18 +81,26 @@ func secretsGet(args []string, c cmdIO, d secretsDeps) error {
 
 func secretsExec(args []string, d secretsDeps) error {
 	i := slices.Index(args, "--")
-	if i != 1 || i == len(args)-1 {
+	if i < 0 || i > 1 || i == len(args)-1 {
 		return newUsage(secretsUsage)
 	}
-	env, err := secrets.ChildEnv(d.store, strings.Split(args[0], ","), os.Environ())
+	var names []string
+	if i == 1 {
+		names = strings.Split(args[0], ",")
+	}
+	env, err := secrets.ChildEnv(d.store, names, os.Environ())
 	if err != nil {
 		return err
 	}
-	path, err := exec.LookPath(args[i+1])
+	argv, err := secrets.ExpandArgs(d.store, args[i+1:])
 	if err != nil {
 		return err
 	}
-	return d.exec(path, args[i+1:], env)
+	path, err := exec.LookPath(argv[0])
+	if err != nil {
+		return err
+	}
+	return d.exec(path, argv, env)
 }
 
 // secretsHeaders is the headersHelper of an http/sse MCP server: it prints the

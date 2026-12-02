@@ -135,3 +135,18 @@ func TestSecretsHeadersErrors(t *testing.T) {
 		}
 	}
 }
+
+func TestSecretsExecExpandsPlaceholdersInTheChildArgv(t *testing.T) {
+	r := newRig()
+	_ = r.store.Set("srv.token", sentinel)
+	if err := r.run("", "exec", "--", "echo", "--token={{secret:srv.token}}", "plain"); err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"echo", "--token=" + sentinel, "plain"}; !slices.Equal(r.execArgv, want) {
+		t.Errorf("exec argv = %v, want %v (no mapping list is allowed)", r.execArgv, want)
+	}
+	r = newRig()
+	if err := r.run("", "exec", "--", "echo", "{{secret:nope}}"); !errors.Is(err, secrets.ErrNotFound) || r.execCalled {
+		t.Errorf("unknown name: err = %v, exec called = %v; want ErrNotFound and no exec", err, r.execCalled)
+	}
+}

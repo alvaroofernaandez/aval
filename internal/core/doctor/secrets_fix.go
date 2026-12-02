@@ -5,8 +5,9 @@ package doctor
 // rewritten to `aval secrets exec VAR=NAME -- <original command>`. An http/sse
 // server with a literal header gets the value in the keychain, the header out of
 // `headers` and `"headersHelper": "aval secrets headers Header=NAME,..."`.
-// Flag arguments are reported by the check but not rewritten. Values never
-// appear in a returned message.
+// The value of a secret flag (`--token=V`, `--token V`) goes the same way and
+// the argument becomes `{{secret:NAME}}`, which `aval secrets exec` expands in
+// the child argv. Values never appear in a returned message.
 
 import (
 	"bytes"
@@ -14,6 +15,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 
@@ -176,9 +178,14 @@ func migrateHeaders(server string, srv map[string]any, redact bool) ([]secretSet
 // migrateStdio rewrites one stdio server in place and returns the secrets to
 // store and the "server KEY" labels.
 func migrateStdio(server string, srv map[string]any, redact bool) ([]secretSet, []Moved) {
-	cmd, _ := srv["command"].(string)
 	env, _ := srv["env"].(map[string]any)
-	if len(env) == 0 {
+	var flags []argSecret
+	for _, a := range argSecrets(srv) {
+		if a.flag {
+			flags = append(flags, a)
+		}
+	}
+	if len(env) == 0 && len(flags) == 0 {
 		return nil, nil
 	}
 	keys := make([]string, 0, len(env))
@@ -204,22 +211,59 @@ func migrateStdio(server string, srv map[string]any, redact bool) ([]secretSet, 
 			delete(env, k)
 		}
 	}
+	args, _ := srv["args"].([]any)
+	flagSets, flagLabels := migrateFlags(server, args, flags, redact)
+	sets, labels = append(sets, flagSets...), append(labels, flagLabels...)
 	if len(sets) == 0 || redact {
 		return sets, labels
 	}
 	if len(env) == 0 {
 		delete(srv, "env")
 	}
-	args, _ := srv["args"].([]any)
-	if cmd == "aval" && len(args) >= 4 && args[0] == "secrets" && args[1] == "exec" {
-		args[2] = fmt.Sprint(args[2]) + "," + strings.Join(maps, ",")
-		srv["args"] = args
-		return sets, labels
-	}
-	wrapped := []any{"secrets", "exec", strings.Join(maps, ","), "--", cmd}
-	srv["args"] = append(wrapped, args...)
-	srv["command"] = "aval"
+	wrapExec(srv, args, strings.Join(maps, ","))
 	return sets, labels
+}
+
+// migrateFlags replaces the value of each secret flag, in args, with a
+// {{secret:NAME}} placeholder (or a <keychain:NAME> one in a redacted copy).
+func migrateFlags(server string, args []any, flags []argSecret, redact bool) ([]secretSet, []Moved) {
+	var sets []secretSet
+	var labels []Moved
+	for _, f := range flags {
+		name := secretNameFor(server, strings.TrimLeft(f.key, "-"))
+		sets = append(sets, secretSet{name, f.value})
+		labels = append(labels, Moved{server, f.key, name})
+		arg, _ := args[f.idx].(string)
+		repl := secrets.Placeholder(name)
+		if redact {
+			repl = "<keychain:" + name + ">"
+		}
+		args[f.idx] = arg[:len(arg)-len(f.value)] + repl
+	}
+	return sets, labels
+}
+
+// wrapExec makes the server run under `aval secrets exec [mapping] --`, or adds
+// mapping to the wrapper it already has.
+func wrapExec(srv map[string]any, args []any, mapping string) {
+	if dash, ok := wrapperDash(srv, args); ok {
+		switch {
+		case mapping == "":
+		case dash == 3:
+			args[2] = fmt.Sprint(args[2]) + "," + mapping
+		default:
+			args = slices.Insert(args, 2, any(mapping))
+		}
+		srv["args"] = args
+		return
+	}
+	wrapped := []any{"secrets", "exec"}
+	if mapping != "" {
+		wrapped = append(wrapped, mapping)
+	}
+	cmd, _ := srv["command"].(string)
+	srv["args"] = append(append(wrapped, "--", cmd), args...)
+	srv["command"] = "aval"
 }
 
 // secretNameFor is the keychain name of a server's env key: legal characters only.

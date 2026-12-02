@@ -1,0 +1,115 @@
+package doctor
+
+import (
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/alvaroofernaandez/aval/internal/core/secrets"
+)
+
+func flagMachine(t *testing.T, server string) (Options, string) {
+	t.Helper()
+	opt := secMachine(t)
+	mcp := filepath.Join(opt.Repo, ".mcp.json")
+	w(t, mcp, `{"mcpServers":{`+server+`}}`)
+	return opt, mcp
+}
+
+func argsOf(srv map[string]any) []string {
+	var out []string
+	for _, a := range srv["args"].([]any) {
+		out = append(out, a.(string))
+	}
+	return out
+}
+
+func noBackup(string, []byte) error { return nil }
+
+func TestMigrateSecretsMovesFlagValuesToTheStore(t *testing.T) {
+	opt, mcp := flagMachine(t, `"srv":{"command":"npx","args":["-y","pkg","--token=`+secret+`","--api-key","k-2","--port=80"]}`)
+	store := secrets.NewMemory()
+	moved, err := MigrateSecrets(opt, store, noBackup)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(mcp)
+	if strings.Contains(string(b), secret) || strings.Contains(string(b), "k-2") {
+		t.Errorf("a value is still in the file:\n%s", b)
+	}
+	if v, err := store.Get("srv.token"); err != nil || v != secret {
+		t.Errorf("srv.token = %q, %v", v, err)
+	}
+	if v, err := store.Get("srv.api-key"); err != nil || v != "k-2" {
+		t.Errorf("srv.api-key = %q, %v", v, err)
+	}
+	srv := readServer(t, mcp, "srv")
+	want := []string{"secrets", "exec", "--", "npx", "-y", "pkg", "--token={{secret:srv.token}}", "--api-key", "{{secret:srv.api-key}}", "--port=80"}
+	if srv["command"] != "aval" || !slices.Equal(argsOf(srv), want) {
+		t.Errorf("entry = %v %v, want aval %v", srv["command"], argsOf(srv), want)
+	}
+	if len(moved) != 2 {
+		t.Errorf("moved = %v, want two entries", moved)
+	}
+}
+
+func TestMigrateSecretsFlagsAndEnvShareOneWrapper(t *testing.T) {
+	opt, mcp := flagMachine(t, `"srv":{"command":"x","args":["--token=`+secret+`"],"env":{"GH_TOKEN":"e-1"}}`)
+	if _, err := MigrateSecrets(opt, secrets.NewMemory(), noBackup); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"secrets", "exec", "GH_TOKEN=srv.GH_TOKEN", "--", "x", "--token={{secret:srv.token}}"}
+	if got := argsOf(readServer(t, mcp, "srv")); !slices.Equal(got, want) {
+		t.Errorf("args = %v, want %v", got, want)
+	}
+}
+
+func TestMigrateSecretsFlagsInAnExistingWrapper(t *testing.T) {
+	opt, mcp := flagMachine(t, `"srv":{"command":"aval","args":["secrets","exec","--","x","--token=`+secret+`"],"env":{"GH_TOKEN":"e-1"}}`)
+	if _, err := MigrateSecrets(opt, secrets.NewMemory(), noBackup); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"secrets", "exec", "GH_TOKEN=srv.GH_TOKEN", "--", "x", "--token={{secret:srv.token}}"}
+	if got := argsOf(readServer(t, mcp, "srv")); !slices.Equal(got, want) {
+		t.Errorf("args = %v, want %v", got, want)
+	}
+}
+
+func TestMigrateSecretsFlagsAreIdempotent(t *testing.T) {
+	opt, mcp := flagMachine(t, `"srv":{"command":"x","args":["--token=`+secret+`","--api-key","k-2"]}`)
+	store := secrets.NewMemory()
+	if _, err := MigrateSecrets(opt, store, noBackup); err != nil {
+		t.Fatal(err)
+	}
+	first, _ := os.ReadFile(mcp)
+	calls := 0
+	moved, err := MigrateSecrets(opt, store, func(string, []byte) error { calls++; return nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, _ := os.ReadFile(mcp)
+	if string(first) != string(second) || len(moved) != 0 || calls != 0 {
+		t.Errorf("second run changed something: moved=%v backups=%d\n%s", moved, calls, second)
+	}
+}
+
+func TestMigrateSecretsSnapshotCoversFlags(t *testing.T) {
+	opt, _ := flagMachine(t, `"srv":{"command":"x","args":["--token=`+secret+`","--api-key","k-2"]}`)
+	var snap []byte
+	if _, err := MigrateSecrets(opt, secrets.NewMemory(), func(_ string, r []byte) error { snap = r; return nil }); err != nil {
+		t.Fatal(err)
+	}
+	s := string(snap)
+	if strings.Contains(s, secret) || strings.Contains(s, "k-2") || !strings.Contains(s, "--token=<keychain:srv.token>") || !strings.Contains(s, "<keychain:srv.api-key>") {
+		t.Errorf("snapshot should keep the shape with placeholders:\n%s", s)
+	}
+}
+
+func TestServerSecretKeysIgnoresPlaceholdersAndTheWrapper(t *testing.T) {
+	srv := map[string]any{"command": "aval", "args": []any{"secrets", "exec", "GH_TOKEN=srv.GH_TOKEN", "--", "x", "--token={{secret:srv.token}}", "--api-key", "{{secret:srv.api-key}}"}}
+	if got := serverSecretKeys(srv); len(got) != 0 {
+		t.Errorf("serverSecretKeys = %v, want none", got)
+	}
+}

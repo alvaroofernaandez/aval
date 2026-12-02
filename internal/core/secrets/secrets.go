@@ -6,6 +6,7 @@ package secrets
 import (
 	"errors"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -115,4 +116,31 @@ func ChildEnv(s Store, names []string, base []string) ([]string, error) {
 		env = append(env, envVar+"="+v)
 	}
 	return env, nil
+}
+
+var placeholder = regexp.MustCompile(`\{\{secret:([^}]*)\}\}`)
+
+// Placeholder is the text a config holds in place of a secret inside an
+// argument; ExpandArgs swaps it for the value at launch.
+func Placeholder(name string) string { return "{{secret:" + name + "}}" }
+
+// ExpandArgs returns argv with every {{secret:NAME}} replaced by the value of
+// NAME read from s. An unknown NAME is an error (ErrNotFound), never an empty
+// substitution.
+func ExpandArgs(s Store, argv []string) ([]string, error) {
+	out := make([]string, len(argv))
+	for i, a := range argv {
+		var err error
+		out[i] = placeholder.ReplaceAllStringFunc(a, func(m string) string {
+			v, gerr := s.Get(placeholder.FindStringSubmatch(m)[1])
+			if err == nil {
+				err = gerr
+			}
+			return v
+		})
+		if err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
 }
