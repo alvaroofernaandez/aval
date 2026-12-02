@@ -479,7 +479,8 @@ OpenCode has no such hook: it reads the lessons by hand.
 `TRUNCATE` through `psql`, `mysql` or `mongosh` on a host that is not local, `docker volume|system prune`,
 `kubectl delete`, a download piped into a shell (`curl ... | sh`, `bash <(curl ...)`) and reading `~/.ssh`,
 `~/.aws` or an `.env*` file with `cat`, `head`, `tail`, `less`, `bat`, `cp`, `grep` or `<` (`.env.example`,
-`.env.sample`, `.env.template` and `.env.dist` pass). It works on words, not raw text, so flag order and
+`.env.sample`, `.env.template` and `.env.dist` pass), and printing a keychain password (`security
+find-generic-password` or `find-internet-password` with `-w`/`-g`, `secret-tool lookup`/`search`). It works on words, not raw text, so flag order and
 wrappers (`sh -c`, `bash -c`, `eval`, `env`, `sudo`, `nohup`, `xargs`, `time`, `command`) do not evade it, up
 to four levels deep. The deny names the rule and the command. Text that does not parse is read loosely and
 denied only if a rule still matches; an internal error lets the command through. Limits: a bare
