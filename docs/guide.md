@@ -924,7 +924,7 @@ each tool reinstalls them on its own. Those that ship with a licence carry their
 | Family | Skills |
 | :--- | :--- |
 | Discipline | `plan-deck` · `strict-tdd` · `skill-creator` |
-| Git and delivery | `branch-pr` · `chained-pr` · `prs-pro` · `work-unit-commits` · `issue-creation-pro` |
+| Git and delivery | `aval-work-units` · `aval-pr` |
 | Environment | `herdr` |
 
 **Per-project skills.** Stack skills live in `catalog/skills/` (`react-19`, `typescript`,

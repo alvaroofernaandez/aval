@@ -57,9 +57,9 @@ Out of scope: skills paired with hooks (light, agnostic, modular), own issue; av
   drop them and their tests from the repo
 
 ## T5 aval-work-units and aval-pr
-- [ ] Write both (target ~60 and ~80 lines), delete the five they replace; distributed
+- [x] Write both (target ~60 and ~80 lines), delete the five they replace; distributed
   skills test lists the new set
-- [ ] `aval-pr` ships the agent-first issue and PR spec templates and the label set
+- [x] `aval-pr` ships the agent-first issue and PR spec templates and the label set
   (type, area, size, status)
 
 ## T6 Rename to aval-*
