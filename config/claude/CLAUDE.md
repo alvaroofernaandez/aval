@@ -8,6 +8,10 @@ the full answer); a failed memory call never blocks the answer. On
 retry with `project`, `project_choice_reason=user_selected_after_ambiguous_project`
 and the `recovery_token`.
 
+A fact about this repo the next session needs (where work stopped, a trap, a local
+decision) goes to `aval notes add next|gotcha|decision <text> [--evidence <path>]`;
+everything else goes to Engram.
+
 @RTK.md
 ## Rules
 

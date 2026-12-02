@@ -12,10 +12,11 @@ type fake struct {
 	rewritten string
 	code      int
 	asked     []string
+	versions  int
 }
 
 func (f *fake) Available() bool { return !f.missing }
-func (f *fake) Version() string { return f.version }
+func (f *fake) Version() string { f.versions++; return f.version }
 func (f *fake) Rewrite(cmd string) (string, int) {
 	f.asked = append(f.asked, cmd)
 	return f.rewritten, f.code
@@ -112,5 +113,18 @@ func TestRunKeepsToolInputKeyOrderAndEscapes(t *testing.T) {
     }`
 	if !strings.Contains(out.String(), want) {
 		t.Errorf("updatedInput must keep original key order and not HTML-escape:\n%s", out.String())
+	}
+}
+
+// A payload with no command is the no-op path: rtk must not even be asked its
+// version (ADR 0007).
+func TestNoCommandStartsNoProcess(t *testing.T) {
+	for _, in := range []string{`{}`, `{"tool_input":{"file_path":"a.go"}}`, `not json`} {
+		f := &fake{version: "rtk 0.30.0"}
+		var out, errw bytes.Buffer
+		Run(strings.NewReader(in), &out, &errw, f)
+		if f.versions != 0 || len(f.asked) != 0 {
+			t.Errorf("%s: version asked %d times, rewrite %v", in, f.versions, f.asked)
+		}
 	}
 }

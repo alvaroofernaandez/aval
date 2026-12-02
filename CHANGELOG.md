@@ -9,6 +9,17 @@ list GoReleaser generates from conventional commits (see [docs/releasing.md](doc
 This file keeps a short, dated summary per release and links the notes; the section
 "Before v0.1.0" is the history before versions existed.
 
+## Unreleased
+
+### Features
+
+- **notes:** `aval notes` keeps short per-repo notes (`next`, `gotcha`, `decision`) in `.aval/notes.md`, git-ignored; the session start shows the live ones, and a note whose evidence file is gone, older than 60 days or past 25 entries or 2 KB is dropped; text that looks like a secret is refused
+
+### Fixes
+
+- **hooks:** `rtk-rewrite` and `done-gate` start no process on their no-op path; `tests/hook_spawn_test.go` guards every hook
+- **docs:** `tests/docs_paths_test.go` fails on a path named in AGENTS.md, DESIGN.md, ARCHITECTURE.md or README.md that does not exist
+
 ## v0.3.1 (2026-11-29)
 
 [Release notes](docs/releases/v0.3.1.md) · [Notas en español](docs/releases/v0.3.1.es.md)
