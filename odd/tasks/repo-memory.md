@@ -37,7 +37,7 @@ named in AGENTS.md and the ADRs can rot without a failing test.
   table tests.
 - [x] **M2 command**: `aval notes` and `aval notes add`, i18n text, self-ignoring `.aval/`.
 - [x] **M3 injection**: repo-profile appends the rendered memory; hot-path test.
-- [ ] **M4 spawn guard**: `tests/hook_spawn_test.go`.
+- [x] **M4 spawn guard**: `tests/hook_spawn_test.go`.
 - [ ] **M5 docs guard**: `tests/docs_paths_test.go`, fix any broken path found.
 - [ ] **M6 docs**: guide section, CHANGELOG, skill note so agents call
   `aval notes add` for repo facts and Engram for the rest.
