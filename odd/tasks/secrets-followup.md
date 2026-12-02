@@ -41,9 +41,9 @@ adapter was run against a real store, and no budget is measured.
 - [x] **F2 `security -i` exit status**: verified 2026-12-02, it exits with the failed command status (44 not found, 45 duplicate); pinned by an integration test, no adapter change.
 - [x] **F3 headers**: `aval secrets headers`, migration of `headers` to `headersHelper`, idempotent, redacted backup.
 - [x] **F4 flag args**: detection shared with the check, rewrite, placeholder expansion in `exec`.
-- [ ] **F5 real stores in CI**: ubuntu and windows integration jobs.
-- [ ] **F6 budgets**: benchmarks, budget guard, latency in the guide.
-- [ ] **F7 docs**: guide, ADR amendment (headers and flags are now rewritten), CHANGELOG.
+- [x] **F5 real stores in CI**: ubuntu and windows integration jobs.
+- [x] **F6 budgets**: benchmarks, budget guard, latency in the guide.
+- [x] **F7 docs**: guide, ADR amendment (headers and flags are now rewritten), CHANGELOG.
 
 PRs: F1+F2 · F3+F4 · F5+F6+F7, chained.
 

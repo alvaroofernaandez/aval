@@ -347,7 +347,19 @@ environment only (a real exec on macOS and Linux). `aval doctor --security --fix
 stdio MCP servers into the keychain and rewrites the entry to `aval secrets exec VAR=NAME -- <original command>`.
 Each value is stored and read back before the file is rewritten atomically, and a copy of the original with every value
 replaced by `<keychain:NAME>` is saved in `~/.aval-backup/secrets/`, so no backup holds a token. To read a value back:
-`aval secrets get NAME --show`. Headers and flag arguments are reported but not rewritten, because there is no process to wrap.
+`aval secrets get NAME --show`. An http/sse server with a literal header gets the value in the keychain, the header
+out of `headers` and `"headersHelper": "aval secrets headers Header=NAME,..."` in its place; `aval secrets headers`
+prints the JSON object Claude Code reads. The value of a secret flag (`--token=V`, `--token V`) goes to the keychain too
+and the argument becomes `{{secret:NAME}}`, which `aval secrets exec` expands in the child's argv (every placeholder in
+the argv of a command it runs, not only the ones aval wrote).
+
+The real stores are tested in CI on Ubuntu (Secret Service through `gnome-keyring` and `secret-tool`, in a private
+`dbus-run-session`) and on Windows (Credential Manager) with `go test -tags integration ./internal/core/secrets/...`;
+macOS keeps the login keychain, which a runner cannot unlock, so run that command locally there. Latency: with the
+in-memory store `secrets get`, `secrets exec` and `doctor --security --fix` over ten servers cost microseconds, and
+`tests/secrets_budget_test.go` gates them at 50 ms, 50 ms and 1 s. One `Get` against the real macOS keychain, through
+the `security` CLI, measured 14.2 to 14.7 ms on an Apple M4 (`go test -tags integration -run '^$' -bench RealStore
+./internal/core/secrets`, five runs); the Linux and Windows stores were not measured.
 
 `sync` keeps `~/.claude/settings.json` as a real file (other tools rewrite it and it holds personal
 keys): it **replaces** `hooks`, `attribution`, `worktree`, `spinnerTipsEnabled` and

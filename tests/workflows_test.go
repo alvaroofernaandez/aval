@@ -256,8 +256,7 @@ func TestCIRunsOnPullRequestsWithoutSecrets(t *testing.T) {
 // Empty today: the only gate is `!windows` (tmux e2e), which runs on Linux and
 // macOS. Add `"e2e": "needs a real X; run locally with go test -tags e2e ./pkg"`.
 var ciExemptTags = map[string]string{
-	"browser":     "needs an installed Chromium browser whose version CI runners do not pin; run locally with go test -tags browser ./internal/design/shot",
-	"integration": "needs a real OS keychain (login keychain, Secret Service, Credential Manager) that CI runners do not unlock; run locally with go test -tags integration ./internal/core/secrets",
+	"browser": "needs an installed Chromium browser whose version CI runners do not pin; run locally with go test -tags browser ./internal/design/shot",
 }
 
 // ciExemptRunners: path globs (slash form, relative to the repo root) of
@@ -560,6 +559,34 @@ func ciGaps(root string, ex ciExemptions) []string {
 		}
 	}
 
+	// A job other than `test` (the real-store job) may set a tag of its own on a
+	// narrowed package; the tag counts as run in CI.
+	for name, job := range jobs(ci) {
+		if name == "test" {
+			continue
+		}
+		for _, s := range ciSteps(job) {
+			for _, line := range strings.Split(s.run, "\n") {
+				f := strings.Fields(line)
+				if len(f) < 3 || f[0] != "go" || f[1] != "test" {
+					continue
+				}
+				for i, a := range f[2:] {
+					switch {
+					case strings.HasPrefix(a, "-tags="):
+						for _, tg := range strings.Split(strings.TrimPrefix(a, "-tags="), ",") {
+							ciTags[tg] = true
+						}
+					case a == "-tags" && i+3 < len(f):
+						for _, tg := range strings.Split(f[i+3], ",") {
+							ciTags[tg] = true
+						}
+					}
+				}
+			}
+		}
+	}
+
 	// Walk the tree once.
 	var testFiles, goTestSrc, runnerFiles []string // rel paths
 	testDirs := map[string]bool{}
@@ -847,6 +874,14 @@ func TestWorkflowCIGapsAreDetected(t *testing.T) {
 			t.Errorf("unexpected gaps: %q", g)
 		}
 		wantGap(t, ciGaps(d, ciExemptions{tags: map[string]string{"e2e": "x"}}), "ci.yml sets it now")
+	})
+	t.Run("tag set by a job other than test", func(t *testing.T) {
+		d := fakeCIRepo(t, func(s string) string {
+			return s + "\n  stores:\n    runs-on: ubuntu-latest\n    steps:\n      - run: go test -tags integration ./e/...\n"
+		}, map[string]string{"e/e_test.go": "//go:build integration\n\npackage e\n"})
+		if g := ciGaps(d, none); len(g) != 0 {
+			t.Errorf("unexpected gaps: %q", g)
+		}
 	})
 	t.Run("node test nobody runs", func(t *testing.T) {
 		d := fakeCIRepo(t, nil, map[string]string{"web/x.test.mjs": "// t\n", "npm/cli/lib/a.test.js": "// t\n"})
