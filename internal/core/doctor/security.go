@@ -292,6 +292,7 @@ var (
 	secretName = regexp.MustCompile(`(?i)(token|secret|key|passw(or)?d)`)
 	flagEq     = regexp.MustCompile(`^-{1,2}([A-Za-z0-9_.-]+)=(.*)$`)
 	envEq      = regexp.MustCompile(`^([A-Za-z_][A-Za-z0-9_]*)=(.*)$`)
+	authHeader = regexp.MustCompile(`(?i)^(proxy-)?authorization$`)
 )
 
 // isReference reports whether a value defers to the environment instead of
@@ -307,14 +308,24 @@ func literalSecret(name, value string) bool {
 	return secretName.MatchString(name) && !isReference(value)
 }
 
+// literalHeaderSecret is literalSecret plus the Authorization headers, whose
+// names say nothing about a secret but whose values always are one.
+func literalHeaderSecret(name, value string) bool {
+	return authHeader.MatchString(name) && !isReference(value) || literalSecret(name, value)
+}
+
 // serverSecretKeys names the config keys of one MCP server that hold a
 // literal secret. Values are inspected, never returned.
 func serverSecretKeys(srv map[string]any) []string {
 	var keys []string
 	for _, field := range []string{"env", "headers"} {
 		m, _ := srv[field].(map[string]any)
+		detect := literalSecret
+		if field == "headers" {
+			detect = literalHeaderSecret
+		}
 		for k, v := range m {
-			if s, ok := v.(string); ok && literalSecret(k, s) {
+			if s, ok := v.(string); ok && detect(k, s) {
 				keys = append(keys, k)
 			}
 		}

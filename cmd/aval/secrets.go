@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -13,7 +14,7 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/core/secrets"
 )
 
-const secretsUsage = "usage: aval secrets set NAME | get NAME [--show] | list | rm NAME | exec NAME[,NAME2] -- cmd [args]"
+const secretsUsage = "usage: aval secrets set NAME | get NAME [--show] | list | rm NAME | exec [NAME[,NAME2]] -- cmd [args] | headers Header=NAME[,Header2=NAME2]"
 
 // secretsDeps is what the command needs from the machine: the keychain and the
 // way a child process starts.
@@ -48,6 +49,8 @@ func runSecrets(sub []string, c cmdIO, d secretsDeps) error {
 		return d.store.Delete(sub[1])
 	case "exec":
 		return secretsExec(sub[1:], d)
+	case "headers":
+		return secretsHeaders(sub[1:], c, d)
 	}
 	return newUsage(secretsUsage)
 }
@@ -90,4 +93,27 @@ func secretsExec(args []string, d secretsDeps) error {
 		return err
 	}
 	return d.exec(path, args[i+1:], env)
+}
+
+// secretsHeaders is the headersHelper of an http/sse MCP server: it prints the
+// JSON object Claude Code reads, one header per Header=NAME mapping.
+func secretsHeaders(args []string, c cmdIO, d secretsDeps) error {
+	if len(args) != 1 {
+		return newUsage(secretsUsage)
+	}
+	headers := map[string]string{}
+	for _, m := range strings.Split(args[0], ",") {
+		h, name, ok := strings.Cut(m, "=")
+		if !ok || !secrets.ValidName(h) {
+			return newUsage(secretsUsage)
+		}
+		v, err := d.store.Get(name)
+		if err != nil {
+			return err
+		}
+		headers[h] = v
+	}
+	enc := json.NewEncoder(c.stdout)
+	enc.SetEscapeHTML(false)
+	return enc.Encode(headers)
 }
