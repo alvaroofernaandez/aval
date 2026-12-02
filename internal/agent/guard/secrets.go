@@ -30,26 +30,61 @@ func secretPath(w string, c Context) bool {
 }
 
 // readsKeychain reports a command that prints a stored password: macOS
-// `security find-*-password` with -w or -g (alone or combined, as in -gw), and
-// Linux `secret-tool lookup` or `search`.
+// `security find-*-password` with -w or -g, `security -i` (its commands come
+// from stdin, out of the guard's sight), and Linux `secret-tool lookup` or
+// `search`.
 func readsKeychain(name string, args []string) bool {
-	if len(args) == 0 {
-		return false
-	}
 	switch name {
 	case "secret-tool":
-		return args[0] == "lookup" || args[0] == "search"
+		return len(args) > 0 && (args[0] == "lookup" || args[0] == "search")
 	case "security":
-		if args[0] != "find-generic-password" && args[0] != "find-internet-password" {
+		i, interactive := getopt(args, "p", "i")
+		if interactive {
+			return true
+		}
+		if i >= len(args) || (args[i] != "find-generic-password" && args[i] != "find-internet-password") {
 			return false
 		}
-		for _, a := range args[1:] {
-			if len(a) > 1 && a[0] == '-' && strings.Trim(a[1:], "gw") == "" {
+		for rest := args[i+1:]; len(rest) > 0; rest = rest[1:] { // rest[0] after getopt: an operand, such as a keychain path
+			n, hit := getopt(rest, "acCdDGjlprsPt", "gw")
+			if hit {
 				return true
+			}
+			if rest = rest[n:]; len(rest) == 0 {
+				break
 			}
 		}
 	}
 	return false
+}
+
+// getopt walks the option clusters at the start of args as getopt(3) does: a
+// letter in values takes the rest of its cluster, or the next argument, as its
+// value. It returns the index of the first operand and whether a letter in want
+// appeared.
+func getopt(args []string, values, want string) (int, bool) {
+	i := 0
+	for ; i < len(args); i++ {
+		a := args[i]
+		if a == "--" {
+			return i + 1, false
+		}
+		if len(a) < 2 || a[0] != '-' {
+			return i, false
+		}
+		for k := 1; k < len(a); k++ {
+			if strings.IndexByte(want, a[k]) >= 0 {
+				return i, true
+			}
+			if strings.IndexByte(values, a[k]) >= 0 {
+				if k == len(a)-1 {
+					i++ // the value is the next argument
+				}
+				break
+			}
+		}
+	}
+	return i, false
 }
 
 func readsSecret(name string, args []string, c Context) bool {
