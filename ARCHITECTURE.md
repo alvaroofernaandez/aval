@@ -54,6 +54,7 @@ Layers, from the top: `cmd/aval` may import anything; `ui/cli` sits on `ui`, `ui
 | `internal/relay/adapter/transcript` | relay adapter | Reads a runtime's session transcript from a byte offset into the requests and token counts the capsule and the estimator use; a half-written last line is left for the next read. |
 | `internal/relay/runtime/hookdialect` | relay runtime | Per runtime, the hook events, input keys, output shape and capability vector that `aval hook relay <runtime> <event>` speaks; a runtime whose spike has not passed is held at the floor tier. |
 | `internal/relay/adapter/mcpserver` | relay adapter | The stdio MCP server of the relay floor (`aval relay mcp`): relay tools, resources and the continue prompt, hand-rolled, tier T3 on any runtime that loads it. |
+| `internal/relay/adapter/jsonrpc` | relay adapter | The newline-delimited JSON-RPC transport the ACP and Codex app-server clients share: id correlation, requests answered off the read loop, notifications in order. |
 | `internal/relay/adapter/notify` | relay adapter | The OS notification of a relay as an argv: osascript, notify-send, a PowerShell toast on Windows and WSL, or an OSC 9 sequence; the text is never part of a script. |
 | `internal/relay/runtime` | relay adapter | The profiles of Pi, OpenCode, Kilo Code, Hermes and OpenClaw: the documented capability vector, the spike result that gates it, and slot conflicts (#68). |
 | `internal/devmode` | leaf | The `aval dev` sandbox: a throwaway HOME for trying aval. |

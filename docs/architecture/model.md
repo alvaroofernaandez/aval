@@ -31,6 +31,7 @@ flowchart TD
     relay_adapter_claudemod["relay/adapter/claudemod"]
     relay_adapter_facts["relay/adapter/facts"]
     relay_adapter_jobs["relay/adapter/jobs"]
+    relay_adapter_jsonrpc["relay/adapter/jsonrpc"]
     relay_adapter_mcpserver["relay/adapter/mcpserver"]
     relay_adapter_notify["relay/adapter/notify"]
     relay_adapter_rulesgen["relay/adapter/rulesgen"]
