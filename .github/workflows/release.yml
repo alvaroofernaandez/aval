@@ -160,6 +160,10 @@ jobs:
       - name: build and publish the release
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          # Write access to alvaroofernaandez/homebrew-aval only, a secret of the
+          # environment preflight picked; read here and nowhere else (see
+          # tests/homebrew_tap_test.go). GoReleaser skips the tap for prereleases.
+          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
         run: |
           set -euo pipefail
           # A stable release lists everything since the previous stable one (or
@@ -228,6 +232,29 @@ jobs:
           set -euo pipefail
           tar -xzf "aval_${VERSION}_linux_amd64.tar.gz" aval
           ./aval version | tee /dev/stderr | head -1 | grep -qF "aval ${VERSION} "
+
+      # A stable release only: skip_upload: auto leaves the tap alone for -rc and
+      # -beta. The tap is public, so no token is needed to read it.
+      - name: the Homebrew tap cask matches the release
+        if: ${{ !contains(needs.preflight.outputs.version, '-') }}
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.preflight.outputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" != *-* ]] || exit 0
+          gh api -H 'Accept: application/vnd.github.raw' repos/alvaroofernaandez/homebrew-aval/contents/Casks/aval.rb > cask.rb
+          grep -qF "version \"${VERSION}\"" cask.rb \
+            || { echo "::error::Casks/aval.rb in homebrew-aval is not at version ${VERSION}"; exit 1; }
+          grep -qF "github.com/${GITHUB_REPOSITORY}/releases/download/" cask.rb \
+            || { echo "::error::Casks/aval.rb does not download from ${GITHUB_REPOSITORY} releases"; exit 1; }
+          for arch in darwin_amd64 darwin_arm64 linux_amd64 linux_arm64; do
+            sum="$(awk -v f="aval_${VERSION}_${arch}.tar.gz" '$2 == f { print $1 }' SHA256SUMS)"
+            [ -n "$sum" ] || { echo "::error::SHA256SUMS has no aval_${VERSION}_${arch}.tar.gz"; exit 1; }
+            grep -qF "sha256 \"${sum}\"" cask.rb \
+              || { echo "::error::Casks/aval.rb does not carry the SHA256 of the ${arch} archive"; exit 1; }
+          done
 
   npm:
     needs: [preflight, verify]

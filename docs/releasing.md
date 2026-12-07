@@ -121,8 +121,8 @@ fails without them).
 | Job | Permissions | Checks / does |
 | :--- | :--- | :--- |
 | `preflight` | read-only | the tag has the form `vX.Y.Z[-rc.N\|-beta.N]`, is annotated and is on `origin/main`; `ci.yml` finished successfully on that commit; the release notes build (`aval release notes`); `goreleaser check` and a `release --snapshot` build all 6 targets |
-| `publish` | `contents: write`, `id-token`, `attestations`; **`release` environment** | GoReleaser builds, creates the release (a prerelease if it contains `-`) and uploads archives + `SHA256SUMS`; `gh release edit` sets the full body; provenance attestation on each archive |
-| `verify` | read-only | downloads what was published: `sha256sum -c SHA256SUMS`, `gh attestation verify` on each archive, and that the binary prints the tag's version |
+| `publish` | `contents: write`, `id-token`, `attestations`; **`release` environment** | GoReleaser builds, creates the release (a prerelease if it contains `-`) and uploads archives + `SHA256SUMS`, and for a stable tag commits the cask to the Homebrew tap; `gh release edit` sets the full body; provenance attestation on each archive |
+| `verify` | read-only | downloads what was published: `sha256sum -c SHA256SUMS`, `gh attestation verify` on each archive, that the binary prints the tag's version, and (stable only) that the tap's `Casks/aval.rb` has the release version and the SHA256 of the four macOS and Linux archives |
 | `npm` | the environment preflight picks, `id-token` | reuses the same already-verified binaries; publishes under the dist-tag `aval release npm-tag` picks: `latest` for the newest stable, `next` for a prerelease newer than every tag, else `superseded`, which it removes right after, so an older release published late (an rc approved out of order, a re-run) never moves `latest` or `next` back |
 
 Commits on `main` only run `ci.yml`; they never publish.
@@ -156,9 +156,49 @@ tar -xzf aval_0.2.0_linux_amd64.tar.gz && ./aval version
   is in the `checksums.txt` of its release, line `goreleaser_Linux_x86_64.tar.gz`) and test with
   `goreleaser release --snapshot --clean --skip=publish`.
 
+## Homebrew tap
+
+```sh
+brew install --cask alvaroofernaandez/aval/aval
+```
+
+GoReleaser commits `Casks/aval.rb` to the public repository
+[`alvaroofernaandez/homebrew-aval`](https://github.com/alvaroofernaandez/homebrew-aval) with the URL and
+SHA256 of every archive of a stable release. A prerelease (`-rc.N`, `-beta.N`) never touches the tap
+(`skip_upload: auto` in `.goreleaser.yaml`). It is a **cask**, not a formula: GoReleaser deprecated
+`brews` in v2.10 and sends precompiled binaries to `homebrew_casks`
+([docs](https://goreleaser.com/customization/publish/homebrew_casks)). The binary is not notarized, so the
+cask removes the quarantine flag after installing. A cask has no `brew test`; `verify` is what checks the
+tap.
+
+The token that writes to the tap is the most valuable secret of the pipeline, so it has one place:
+`HOMEBREW_TAP_TOKEN`, a secret of the `release` environment, read by the `goreleaser release --clean`
+step of `publish` and nothing else. `tests/homebrew_tap_test.go` fails if any other job or workflow
+mentions it, or if a secret is read at workflow level.
+
+### Create the token
+
+1. On GitHub: *Settings, Developer settings, Fine-grained personal access tokens, Generate new token*.
+2. Resource owner `alvaroofernaandez`; *Only select repositories*: `homebrew-aval` and nothing else.
+3. Repository permissions: *Contents: Read and write*. Leave everything else at *No access*. Set an
+   expiry (90 days or less) and put it in your calendar.
+4. In the aval repository: *Settings, Environments, release, Add environment secret*, name
+   `HOMEBREW_TAP_TOKEN`. Not a repository or organization secret.
+5. A stable patch publishes from `release-patch`, which cannot read the `release` secret. Decide whether
+   patches should update the tap; if so, add the same secret to `release-patch` as well (it has no
+   approval, so that widens who can trigger a write to the tap).
+
+### Rotate or revoke
+
+Generate a new token as above, replace the environment secret, then delete the old token in
+*Developer settings*. To revoke without a replacement, delete the token and the secret: the next
+stable release fails in `publish` at the tap step, after the GitHub release exists, so re-run it
+once the secret is back.
+
 ## One-time requirements
 
 A `release` environment with owner approval and a `release-patch` environment without it, both
 limited to `v*` tags and both holding the `NPM_TOKEN` secret (an automation token with publish
-permission on `@alvaroofernaandez`). The moving `latest` tag and its "Latest build"
+permission on `@alvaroofernaandez`). `release` also holds `HOMEBREW_TAP_TOKEN` (see
+[Homebrew tap](#homebrew-tap)), and the public `homebrew-aval` repository must exist. The moving `latest` tag and its "Latest build"
 release from before this system were deleted when v0.1.0 shipped.
