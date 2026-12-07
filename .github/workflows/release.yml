@@ -91,7 +91,7 @@ jobs:
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: "1.25"
+          go-version: "1.26"
 
       # Both rules live in Go (internal/release/env.go): the environment, and
       # the npm dist-tag, which only the newest release of its kind moves.
@@ -145,7 +145,7 @@ jobs:
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: "1.25"
+          go-version: "1.26"
 
       - name: install goreleaser
         run: |

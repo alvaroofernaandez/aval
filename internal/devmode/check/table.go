@@ -5,7 +5,7 @@ package check
 // ci.yml's setup and install steps to carry the same values. Nothing is
 // "latest".
 const (
-	GoVersion         = "1.25"
+	GoVersion         = "1.26"
 	NodeVersion       = "22"
 	ActionlintVersion = "v1.7.12"
 	GitleaksVersion   = "v8.30.1"
