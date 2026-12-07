@@ -531,13 +531,13 @@ The file is read only after a rule matched (ADR 0009), so every other command do
 network, and `aval budget` holds the hook to 10 ms.
 
 *Policy* (ADR 0012). A `guard.policy` file changes what a rule does. Layers, last wins: the built-in rules
-(all `deny`), the private file `~/.config/aval/private/guard.policy` (`$AVAL_PRIVATE_DIR/guard.policy`, may
+(all `deny` except `secrets-push`, `ask`), the private file `~/.config/aval/private/guard.policy` (`$AVAL_PRIVATE_DIR/guard.policy`, may
 tighten or relax), and `.aval/guard.policy` in the repo (found by walking up from the working directory to
 the folder with `.git`; it can only tighten, so a clone cannot switch a rule off). One directive per line:
 
 ```
 # deny | ask | allow, per rule id: rm-outside-roots git-force-push sql-destructive
-# docker-prune kubectl-delete pipe-to-shell secret-read env-dump
+# docker-prune kubectl-delete pipe-to-shell secret-read env-dump secrets-push
 level docker-prune ask
 # extra paths for secret-read: a folder protects what is below it; no slash = base name
 protect ~/.kube
@@ -550,6 +550,12 @@ is unreadable or invalid is ignored whole, never partly applied, and the reason 
 changes. The policy is read when a rule matched or a file reader (`cat`, `grep`, `<` ...) needs the protected
 paths; `ls` or `go test` read nothing. `guard.allow` is unchanged. Protected paths are matched as written,
 resolved against the working directory; symlinks are not followed.
+
+*Secrets push.* The rule `secrets-push` (default `ask`) matches a command that sends a secret to a remote service:
+`curl`, `wget`, `http`, `scp`, `rsync` and `nc` given a protected file (`curl -d @.env`, `scp ~/.ssh/id_rsa host:`; a
+`-i` identity is used, not sent), and the CLIs that store a secret remotely (`gh secret set`, `wrangler secret put`,
+`fly secrets set`, `vercel env add`, `heroku config:set`, `kubectl create secret`, `aws secretsmanager put-secret-value`).
+Set it to `deny` or `allow` like any rule; a repo policy can tighten it but not relax it.
 
 *Last deny.* When the guard denies a command it keeps the rule and the command in one private file,
 `guard.last-deny` next to `guard.allow` (mode 0600, replaced on each deny, nothing on a pass or an `ask`).

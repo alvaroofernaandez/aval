@@ -25,6 +25,14 @@ const (
 	maxRepoDepth = 64
 )
 
+// DefaultLevel is the built-in level of a rule, before any policy file.
+func DefaultLevel(rule string) string {
+	if rule == ruleSecretsPush {
+		return LevelAsk
+	}
+	return LevelDeny
+}
+
 var levelRank = map[string]int{LevelAllow: 0, LevelAsk: 1, LevelDeny: 2}
 
 // Policy is one parsed policy file: a level per rule id and extra protected
@@ -124,7 +132,7 @@ func (e effective) level(rule string) string {
 	if l, ok := e.levels[rule]; ok {
 		return l
 	}
-	return LevelDeny
+	return DefaultLevel(rule)
 }
 
 // layer names where the level of rule comes from.

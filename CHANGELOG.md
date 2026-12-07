@@ -14,6 +14,7 @@ This file keeps a short, dated summary per release and links the notes; the sect
 ### Features
 
 - **secrets:** `{{secret-file:NAME}}` in the argv of `aval secrets exec` becomes the path of a 0600 temp file holding the value, removed when the command ends (also on error or SIGINT/SIGTERM); aval stays the parent and scrubs the output
+- **guard:** rule `secrets-push`, `ask` by default (`aval guard level` changes it), for a command that sends a protected file to a remote host (`curl -d @.env`, `scp`, `rsync`) or stores a secret remotely (`gh secret set`, `wrangler secret put`, `kubectl create secret`)
 - **secrets:** `aval secrets exec` scrubs injected values from the output: when stdout or stderr is not a terminal it stays as the parent, forwards SIGINT/SIGTERM, keeps the child's exit code and replaces each injected value with `[secret:NAME]` in every non-terminal stream (values under 4 bytes are not scrubbed and are named on stderr)
 - **secrets:** `.aval/secrets.manifest` maps env VAR to keychain NAME (names only); `aval secrets exec -- cmd` with no names injects the manifest, and `aval secrets import [.env]` moves the values into the keychain, writes the manifest, saves a redacted 0600 backup under `~/.aval-backup/secrets` and removes the `.env`
 - **guard:** `aval guard why <command>` prints the rule, level and layer that decide a command; `aval guard allow --last` allows the last denied command (terminal only; a redacted record is refused)
