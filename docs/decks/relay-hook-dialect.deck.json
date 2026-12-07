@@ -1,0 +1,53 @@
+{
+  "title": "Relay for ten more runtimes",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · relay hook dialect", "title": "After a runtime compacts, the work carries on", "lede": "Ten coding agents compact on their own. aval will hand the right working notes back to the model right after, so nothing important is forgotten."},
+    {"layout": "statement", "eyebrow": "First, one word", "title": "A capsule is the working notes of a session", "lede": "The goal, the files touched, the work still running and a next step, kept short and free of secrets."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "Native compaction forgets what mattered", "items": [
+      {"title": "Summary is the runtime's own", "text": "aval cannot replace it on these tools.", "tone": "warn"},
+      {"title": "Ten tools, ten formats", "text": "Same idea, different event names and fields.", "tone": "warn"},
+      {"title": "Loops are easy", "text": "A hook that injects twice makes the agent repeat itself.", "tone": "warn"}
+    ]},
+    {"layout": "flow", "eyebrow": "The idea", "title": "One translator between each tool and aval", "items": [
+      {"title": "Tool hook", "text": "Sends its own JSON when it compacts."},
+      {"title": "Dialect table", "text": "Turns it into aval's protocol.", "tone": "good"},
+      {"title": "Capsule", "text": "Built from the transcript and sent back in the tool's own shape."}
+    ]},
+    {"layout": "steps", "eyebrow": "How it works", "title": "Four steps around a compaction", "items": [
+      {"title": "Tool compacts", "text": "Qwen can be steered; Codex only observed."},
+      {"title": "aval notes it", "text": "One pending injection per compaction."},
+      {"title": "Next hook fires", "text": "Session start, stop or prompt, by tool."},
+      {"title": "Capsule goes in once", "text": "Marked with a fixed header.", "tone": "good"}
+    ]},
+    {"layout": "groups", "eyebrow": "Who it covers", "title": "Two first, then eight", "items": [
+      {"title": "First", "text": "True post-compaction injection.", "chips": ["Codex", "Qwen Code"], "tone": "good"},
+      {"title": "Then", "text": "Documented hooks, spikes still to run.", "chips": ["Cursor", "Copilot", "Gemini", "Kimi"]},
+      {"title": "Last", "text": "Few or no compaction hooks.", "chips": ["Windsurf", "Antigravity", "Kiro", "Trae"], "tone": "muted"}
+    ]},
+    {"layout": "checklist", "eyebrow": "What is guaranteed", "title": "Safe by construction", "items": [
+      {"title": "Once per compaction", "text": "A second hook finds nothing pending."},
+      {"title": "Never overwrites", "text": "Only aval's marked config entries change."},
+      {"title": "Fast", "text": "Target under 20 ms; reads the transcript from the last offset."},
+      {"title": "Honest", "text": "No early trigger is claimed where none exists."}
+    ]},
+    {"layout": "section", "eyebrow": "Part two", "title": "Inside: how it is built", "lede": "Packages, decisions and the road."},
+    {"layout": "table", "eyebrow": "Decisions taken", "title": "Why it is built this way", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["Pure dialect tables", "Ten near-identical handlers would drift", "Ten hook handlers"],
+      ["Observe plus inject counts as T1", "That is what the issue promises", "Demoting them to T3"],
+      ["Unrun spike means T3", "Nothing is claimed unproven", "Trusting the docs alone"]
+    ]},
+    {"layout": "table", "eyebrow": "Map", "title": "Where each part lives", "columns": ["Part", "Place"], "rows": [
+      ["Dialect tables", "internal/relay/runtime/hookdialect"],
+      ["Transcript readers", "internal/relay/adapter/transcript"],
+      ["Command", "aval hook relay <runtime> <event>"],
+      ["Config install", "aval sync"]
+    ]},
+    {"layout": "steps", "eyebrow": "The road", "title": "Three chained pull requests", "items": [
+      {"title": "U1 core and first two", "text": "Gate: Codex injection test.", "tone": "good"},
+      {"title": "U2 the other eight", "text": "Dialects and transcript readers."},
+      {"title": "U3 install and docs", "text": "Sync, Windows, doctor, spikes."}
+    ]},
+    {"layout": "closing", "eyebrow": "Next step", "title": "Write the Codex test first", "lede": "Spikes on uninstalled tools are marked not run; the owner list comes in the final report."}
+  ]
+}

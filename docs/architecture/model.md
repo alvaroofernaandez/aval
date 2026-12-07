@@ -37,6 +37,7 @@ flowchart TD
     relay_adapter_statefs["relay/adapter/statefs"]
     relay_adapter_workfacts["relay/adapter/workfacts"]
     relay_runtime["relay/runtime"]
+    relay_runtime_hookdialect["relay/runtime/hookdialect"]
     release["release"]
     term["term/*"]
     testenv["testenv"]
@@ -82,6 +83,7 @@ flowchart TD
   relay_adapter_statefs --> relay
   relay_adapter_workfacts --> relay
   relay_runtime --> relay
+  relay_runtime_hookdialect --> relay
   ui --> core
   ui --> devmode
   ui --> i18n
