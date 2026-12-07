@@ -8,10 +8,12 @@
 package jobs
 
 import (
+	"bytes"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"io"
 	"io/fs"
 	"os"
 	"os/exec"
@@ -29,11 +31,17 @@ var (
 	ErrBadID   = errors.New("jobs: id is not a job id")
 	ErrUnknown = errors.New("jobs: no such job")
 	ErrNoArgv  = errors.New("jobs: nothing to run")
+	ErrBadName = errors.New("jobs: chain is not a safe file name")
 )
 
-var idShape = regexp.MustCompile(`^j[0-9a-f]{8}$`)
+var (
+	idShape    = regexp.MustCompile(`^j[0-9a-f]{8}$`)
+	chainShape = regexp.MustCompile(`^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,63}$`)
+)
 
 const (
+	maxTail = 64 << 10 // what one tail returns at most
+	maxRead = 4 << 20  // what Output returns at most
 	// startGrace is how long a job without a pid file counts as starting.
 	startGrace = 2 * time.Second
 )
@@ -206,6 +214,134 @@ func (m Manager) running(dir string, started time.Time) bool {
 	}
 	pid, err := strconv.Atoi(string(raw))
 	return err == nil && m.alive(pid)
+}
+
+// List reports every job, oldest first.
+func (m Manager) List() ([]Status, error) {
+	ents, err := os.ReadDir(m.Dir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var out []Status
+	for _, e := range ents {
+		if st, err := m.Status(e.Name()); err == nil {
+			out = append(out, st)
+		}
+	}
+	slices.SortFunc(out, func(a, b Status) int { return a.Started.Compare(b.Started) })
+	return out, nil
+}
+
+// Tail returns the output of job id that chain has not read yet, at most
+// maxTail bytes, redacted, and moves the chain's cursor past it. A running
+// job's partial last line waits for its newline.
+func (m Manager) Tail(id, chain string) (string, error) {
+	dir, err := m.dir(id)
+	if err != nil {
+		return "", err
+	}
+	if !chainShape.MatchString(chain) {
+		return "", ErrBadName
+	}
+	st, err := m.Status(id)
+	if err != nil {
+		return "", err
+	}
+	cursor := filepath.Join(dir, "cursor-"+chain)
+	off := 0
+	if raw, err := os.ReadFile(cursor); err == nil {
+		off, _ = strconv.Atoi(string(raw))
+	}
+	chunk, err := readAt(filepath.Join(dir, "out.log"), off, maxTail)
+	if err != nil {
+		return "", err
+	}
+	if st.State != relay.JobFinished || len(chunk) == maxTail {
+		if i := bytes.LastIndexByte(chunk, '\n'); i >= 0 {
+			chunk = chunk[:i+1]
+		} else if len(chunk) < maxTail {
+			chunk = nil
+		}
+	}
+	if len(chunk) == 0 {
+		return "", nil
+	}
+	if err := os.WriteFile(cursor, []byte(strconv.Itoa(off+len(chunk))), 0o600); err != nil {
+		return "", err
+	}
+	return relay.Redact(string(chunk)), nil
+}
+
+// Output returns the output of job id from the start, redacted, without a
+// cursor.
+func (m Manager) Output(id string) (string, error) {
+	dir, err := m.dir(id)
+	if err != nil {
+		return "", err
+	}
+	if _, err := m.Status(id); err != nil {
+		return "", err
+	}
+	chunk, err := readAt(filepath.Join(dir, "out.log"), 0, maxRead)
+	return relay.Redact(string(chunk)), err
+}
+
+// Kill stops job id and everything it started, and records it as ended.
+func (m Manager) Kill(id string) error {
+	st, err := m.Status(id)
+	if err != nil {
+		return err
+	}
+	dir := filepath.Join(m.Dir, id)
+	if st.State == relay.JobRunning {
+		raw, err := os.ReadFile(filepath.Join(dir, "pid"))
+		if err != nil {
+			return err
+		}
+		pid, err := strconv.Atoi(string(raw))
+		if err != nil {
+			return err
+		}
+		if err := killTree(pid); err != nil && m.alive(pid) {
+			return err
+		}
+	}
+	return writeExit(dir, exitRecord{Code: -1, Killed: true})
+}
+
+// Ledger is the jobs as the relay's work register: what is running, what
+// finished and what the supervisor lost.
+func (m Manager) Ledger() relay.Ledger {
+	all, _ := m.List()
+	var events []relay.Event
+	var alive []string
+	for _, st := range all {
+		events = append(events, relay.Event{JobID: st.ID, Kind: "job", Finished: st.State == relay.JobFinished})
+		if st.State == relay.JobRunning {
+			alive = append(alive, st.ID)
+		}
+	}
+	return relay.Replay(events).Reconcile(alive)
+}
+
+func readAt(path string, off, limit int) ([]byte, error) {
+	f, err := os.Open(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	buf := make([]byte, limit)
+	n, err := f.ReadAt(buf, int64(off))
+	if err != nil && n == 0 && !errors.Is(err, io.EOF) {
+		return nil, err
+	}
+	return buf[:n], nil
 }
 
 func writeJSON(path string, v any) error {

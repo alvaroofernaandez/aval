@@ -21,3 +21,7 @@ func processAlive(pid int) bool {
 	err := syscall.Kill(pid, 0)
 	return err == nil || errors.Is(err, syscall.EPERM)
 }
+
+// killTree kills the supervisor's whole process group: the supervisor leads
+// its own session, so the group is the job and what it started.
+func killTree(pid int) error { return syscall.Kill(-pid, syscall.SIGKILL) }
