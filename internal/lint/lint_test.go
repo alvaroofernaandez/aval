@@ -200,3 +200,34 @@ func TestHookCommandsWithoutNamesIsAnErrorNotASkip(t *testing.T) {
 	eq(t, "refs", refs(r, "hook-commands"), []string{"options"})
 	eq(t, "errors", r.Errors(), 1)
 }
+
+func TestMCPJSON(t *testing.T) {
+	t.Parallel()
+	r := Run(tree(map[string]string{
+		".mcp.json":           `{"mcpServers":{"ok":{"command":"x"},"web":{"url":"https://x"},"bad":{}}}`,
+		"sub/mcp.json":        `{"mcpServers": `,
+		"notobj/mcp.json":     `{"mcpServers": []}`,
+		"opencode.json":       `{"mcp":{"e":{"command":["engram"],"type":"local"},"r":{"type":"remote","url":"u"},"bad2":{"type":"local"}}}`,
+		"plain/opencode.json": `{"model":"x"}`,
+		"other.json":          `{broken`,
+	}), Rules(), Options{})
+	eq(t, "refs", refs(r, "mcp-json"), []string{"bad", "mcpServers", "bad2", "json"})
+	eq(t, "checked", r.Checked["mcp-json"], 5)
+}
+
+func TestAgentRulesDuplicateSections(t *testing.T) {
+	t.Parallel()
+	r := Run(tree(map[string]string{
+		"AGENTS.md":     lines("# T", "## A", "### X", "## B", "### X", "## A", "```", "## A", "```"),
+		"sub/CLAUDE.md": lines("# T", "## A", "## A"),
+		"README.md":     lines("# T", "## A", "## A"),
+	}), Rules(), Options{})
+	eq(t, "findings", at(r, "agent-rules-duplicates"), []string{"AGENTS.md:6", "sub/CLAUDE.md:3"})
+	eq(t, "checked", r.Checked["agent-rules-duplicates"], 2)
+	eq(t, "warnings do not fail", r.Errors(), 0)
+	for _, f := range r.Findings {
+		if f.Severity != Warning {
+			t.Errorf("%s: severity %q, want warning", f.Path, f.Severity)
+		}
+	}
+}

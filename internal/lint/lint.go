@@ -78,6 +78,8 @@ func Rules() []Rule {
 		{ID: "skill-frontmatter", Severity: Error, Check: checkSkills},
 		{ID: "md-links", Severity: Error, Check: checkLinks},
 		{ID: "hook-commands", Severity: Error, Check: checkHooks},
+		{ID: "mcp-json", Severity: Error, Check: checkMCP},
+		{ID: "agent-rules-duplicates", Severity: Warning, Check: checkDuplicates},
 	}
 }
 
