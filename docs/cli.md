@@ -9,7 +9,7 @@ Run `aval <command> --help` for the same text in the terminal.
 - Setup: [install](#aval-install), [update](#aval-update), [sync](#aval-sync), [config](#aval-config), [dev](#aval-dev)
 - Health: [doctor](#aval-doctor), [budget](#aval-budget), [bench](#aval-bench), [usage](#aval-usage), [deps](#aval-deps), [lint](#aval-lint), [context](#aval-context), [version](#aval-version), [help](#aval-help)
 - Undo: [restore](#aval-restore), [generations](#aval-generations), [uninstall](#aval-uninstall)
-- Agent tooling: [rules](#aval-rules), [agents](#aval-agents), [skills](#aval-skills), [mcp](#aval-mcp), [shot](#aval-shot), [review](#aval-review), [job](#aval-job), [guard](#aval-guard), [notes](#aval-notes), [memory](#aval-memory), [deck](#aval-deck), [pdf](#aval-pdf), [release](#aval-release)
+- Agent tooling: [rules](#aval-rules), [agents](#aval-agents), [skills](#aval-skills), [mcp](#aval-mcp), [shot](#aval-shot), [review](#aval-review), [job](#aval-job), [run](#aval-run), [guard](#aval-guard), [notes](#aval-notes), [memory](#aval-memory), [deck](#aval-deck), [pdf](#aval-pdf), [release](#aval-release)
 - Plumbing: [hook](#aval-hook), [statusline](#aval-statusline), [relay](#aval-relay), [secrets](#aval-secrets), [ctl](#aval-ctl), [tmux](#aval-tmux), [macos](#aval-macos), [reap-orphan-tests](#aval-reap-orphan-tests), [kiri](#aval-kiri), [docker](#aval-docker)
 - Global flags: [flags](#global-flags)
 
@@ -216,6 +216,14 @@ usage: aval review assess [--base] [--json]
 aval job: durable background jobs that outlive a chat
 
 usage: aval job run [--] <command...> | attach|status|tail|kill <id> | list [--json]
+```
+
+### aval run
+
+```text
+aval run: run an agent on a task of odd/tasks in its own worktree, and tell you when it ends
+
+usage: aval run --task <file.md[#T3]> [--agent cmd] | --list | --stop <id> | --clean
 ```
 
 ### aval guard

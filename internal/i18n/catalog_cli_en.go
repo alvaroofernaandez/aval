@@ -55,6 +55,7 @@ var englishCLI = catalog{
 	"cli.usage.cmd.relay":            {other: "context relay: status, log, pause, enable"},
 	"cli.usage.cmd.job":              {other: "durable background jobs that outlive a chat"},
 	"cli.usage.cmd.secrets":          {other: "keychain secrets: set, get, list, rm, exec"},
+	"cli.usage.cmd.run":              {other: "run an agent on a task of odd/tasks in its own worktree, and tell you when it ends"},
 	"cli.usage.cmd.ctl":              {other: "drive aval core's terminals: serve, run, send, wait, ls, kill"},
 	"cli.usage.cmd.notes":            {other: "per-repo notes the agent sees at session start"},
 	"cli.usage.cmd.memory":           {other: "agent memory behind one port: save, search, context, summary, export and import"},
@@ -183,6 +184,12 @@ var englishCLI = catalog{
 	"cli.ctl.exited":      {other: "{id} has exited"},
 	"cli.ctl.branch_kept": {other: "branch {name} kept (not merged)"},
 	"cli.ctl.ls.header":   {other: "ID\tSTATE\tEXIT\tCOMMAND"},
+	"cli.run.started":     {other: "{id} started in {path}"},
+	"cli.run.finished":    {other: "{id}: {state}"},
+	"cli.run.detached":    {other: "{id} is still running; see aval run --list"},
+	"cli.run.list.header": {other: "ID\tSTATE\tTERMINAL\tPATH"},
+	"cli.run.removed":     {other: "{id} removed"},
+	"cli.run.kept":        {other: "{id} kept (running or with changes)"},
 
 	// secrets scan
 	"cli.secrets.scan.gen":      {other: "{name} {at} missing: aval secrets gen {name}"},
