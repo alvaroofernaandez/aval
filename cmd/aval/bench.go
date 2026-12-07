@@ -30,6 +30,13 @@ func runBench(args []string, flags uiFlags, c cmdIO) error {
 }
 
 func runBenchWith(args []string, flags uiFlags, c cmdIO, mk benchMeasure) error {
+	if len(args) > 0 && args[0] == "context" {
+		return runBenchContext(args[1:], flags, c)
+	}
+	return runBenchHooks(args, flags, c, mk)
+}
+
+func runBenchHooks(args []string, flags uiFlags, c cmdIO, mk benchMeasure) error {
 	ui, err := langOnlySettings(flags, c.env)
 	if err != nil {
 		return err

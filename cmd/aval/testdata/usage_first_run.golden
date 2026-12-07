@@ -24,7 +24,7 @@ Health
   aval budget             always-on context per agent and hook latency
                             [--json]
   aval bench              p50 and p95 latency of the hooks and the status line against their budgets
-                            [--runs N] [--only hooks|statusline] [--json]
+                            [context] [--runs N] [--only hooks|statusline] [--json]
   aval usage              tokens, cost or plan share per project, session, day and consumer
                             [--by project|session|day|consumer] [--window 5h|7d] [--json] [--check]
   aval deps               external tools aval relies on, and which are missing
