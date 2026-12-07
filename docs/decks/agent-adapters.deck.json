@@ -1,0 +1,36 @@
+{
+  "title": "Agent adapters and the support matrix",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · agent adapters", "title": "Switch runtime and know exactly what you lose", "lede": "aval learns to write the configuration of OpenCode, Codex and Gemini, and publishes an honest table of what each one supports."},
+    {"layout": "statement", "eyebrow": "First, one word", "title": "An adapter turns one config into one runtime's files", "lede": "You declare rules, skills, commands and hooks once. Each adapter writes what its runtime can read."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "Today only Claude Code and Pi are covered", "items": [
+      {"title": "Codex and Gemini", "text": "Only a rules mirror is written; skills, commands and MCP are not.", "tone": "warn"},
+      {"title": "OpenCode", "text": "Hand-written files, outside the single model.", "tone": "warn"},
+      {"title": "No honest table", "text": "A user assumes the same hooks and permissions everywhere.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "How it works", "title": "Render, warn, publish", "items": [
+      {"title": "Render", "text": "Each adapter writes the files its runtime reads."},
+      {"title": "Warn", "text": "Whatever it cannot express is reported, never dropped."},
+      {"title": "Tabulate", "text": "The matrix is computed from what the adapters declare."},
+      {"title": "Check", "text": "A test fails if the docs table is out of date.", "tone": "good"}
+    ]},
+    {"layout": "table", "eyebrow": "What each runtime gets", "title": "Full parity is not promised", "columns": ["Runtime", "Gets", "Lost, with a warning"], "rows": [
+      ["Codex", "rules, skills, MCP, hooks, agents, commands as skills", "permissions"],
+      ["Gemini", "rules, skills, commands, MCP, hooks, agents", "permissions"],
+      ["OpenCode (unverified)", "rules, skills, commands, agents, MCP", "hooks, permissions"]
+    ]},
+    {"layout": "checklist", "eyebrow": "Safety", "title": "What stays safe", "items": [
+      {"title": "Real homes untouched", "text": "Tests and checks use a throwaway HOME."},
+      {"title": "aval sync unchanged", "text": "It still targets Claude Code by default."},
+      {"title": "OpenCode config unchanged", "text": "A golden proves the same opencode.json."},
+      {"title": "Unverified is labelled", "text": "OpenCode is not installed here."}
+    ]},
+    {"layout": "table", "eyebrow": "Decisions taken", "title": "Why it is built this way", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["Same pattern as the Pi adapter", "One contract suite for all", "A parallel framework"],
+      ["Matrix computed from adapters", "It cannot drift", "A hand-written table"],
+      ["Gemini agents not enabled", "Enabling runs subagents in YOLO mode", "Turning the flag on silently"]
+    ]},
+    {"layout": "closing", "eyebrow": "Next step", "title": "Write the first failing adapter test", "lede": "Codex first: its MCP file is verifiable with the real CLI."}
+  ]
+}
