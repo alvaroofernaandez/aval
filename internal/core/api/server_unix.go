@@ -20,6 +20,7 @@ import (
 type Options struct {
 	StateDir string // holds the lock and the model's store
 	Socket   string // where to listen; see SocketPath
+	Spawn    Spawner
 
 	peerUID func() int // the uid allowed to connect: os.Getuid unless a test sets it
 }
@@ -35,6 +36,9 @@ type Server struct {
 	model  model.Model
 	store  *model.Store
 	conns  map[*conn]bool
+	live   map[model.ID]*live
+	next   int   // the number of the next terminal id
+	failed error // the first change that could not be recorded
 	closed bool
 }
 
@@ -52,7 +56,7 @@ func Listen(o Options) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Server{o: o, lock: lock, conns: map[*conn]bool{}}
+	s := &Server{o: o, lock: lock, conns: map[*conn]bool{}, live: map[model.ID]*live{}}
 	if err := s.open(); err != nil {
 		return nil, errors.Join(err, lock.Close())
 	}
@@ -68,7 +72,7 @@ func (s *Server) open() error {
 	if err := store.Snapshot(m); err != nil { // Restore changed the model without events
 		return err
 	}
-	s.store, s.model = store, m
+	s.store, s.model, s.next = store, m, nextID(m)
 	if err := os.MkdirAll(filepath.Dir(s.o.Socket), 0o700); err != nil {
 		return err
 	}
@@ -121,8 +125,9 @@ func (s *Server) Serve() error {
 	}
 }
 
-// Close stops listening, closes every connection, snapshots the model and
-// releases the lock.
+// Close stops listening, closes every connection, kills every terminal and
+// waits for its exit, snapshots the model and releases the lock. It returns
+// any change that could not be recorded.
 func (s *Server) Close() error {
 	s.mu.Lock()
 	if s.closed {
@@ -133,7 +138,24 @@ func (s *Server) Close() error {
 	for c := range s.conns {
 		c.c.Close()
 	}
-	err := errors.Join(s.ln.Close(), s.store.Snapshot(s.model))
+	err := s.ln.Close()
+	var kill []Terminal
+	var done []chan struct{}
+	for _, l := range s.live {
+		if l.t != nil { // run kills the others once Spawn returns
+			kill = append(kill, l.t)
+		}
+		done = append(done, l.done)
+	}
+	s.mu.Unlock()
+	for _, t := range kill {
+		err = errors.Join(err, t.Kill())
+	}
+	for _, d := range done {
+		<-d
+	}
+	s.mu.Lock()
+	err = errors.Join(err, s.failed, s.store.Snapshot(s.model))
 	s.mu.Unlock()
 	return errors.Join(err, s.lock.Close())
 }
@@ -170,7 +192,8 @@ func (c *conn) reply(id uint64, result any, e *Error) {
 type method func(s *Server, c *conn, params json.RawMessage) (any, *Error)
 
 var methods = map[string]method{
-	"ls": (*Server).ls,
+	"ls":  (*Server).ls,
+	"run": (*Server).run,
 }
 
 // handle serves one connection: a hello with this Version first, then any
