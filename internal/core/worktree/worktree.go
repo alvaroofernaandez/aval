@@ -223,3 +223,36 @@ func List(dir string) ([]Task, error) {
 	}
 	return tasks, nil
 }
+
+// Remove deletes the task's worktree, refusing a tree with changes, and its
+// branch when git accepts it as merged; kept reports a branch left in place.
+func Remove(dir, name string) (kept bool, err error) {
+	if !validName(name) {
+		return false, fmt.Errorf("%w: %q", ErrName, name)
+	}
+	r, err := root(dir)
+	if err != nil {
+		return false, err
+	}
+	path := filepath.Join(r, ".worktrees", name)
+	if _, err := os.Stat(path); err != nil {
+		return false, fmt.Errorf("%w: %s", ErrNotFound, name)
+	}
+	if st, err := git(path, "status", "--porcelain"); err != nil {
+		return false, err
+	} else if st != "" {
+		return false, fmt.Errorf("%w: %s", ErrDirty, name)
+	}
+	branch, err := git(path, "branch", "--show-current")
+	if err != nil {
+		return false, err
+	}
+	if _, err := git(r, "worktree", "remove", path); err != nil {
+		return false, err
+	}
+	if branch == "" {
+		return false, nil
+	}
+	_, err = git(r, "branch", "-d", branch)
+	return err != nil, nil
+}

@@ -156,3 +156,49 @@ func TestListRecognizesWorktreesUnderWorktrees(t *testing.T) {
 		t.Fatalf("List = %+v, %v; want [%+v]", got, err, a)
 	}
 }
+
+func TestRemoveRefusesADirtyTree(t *testing.T) {
+	r := repo(t)
+	a, _ := worktree.New(r, "a", "")
+	write(t, filepath.Join(a.Path, "new.txt"), "x")
+	if _, err := worktree.Remove(r, "a"); !errors.Is(err, worktree.ErrDirty) {
+		t.Fatalf("error = %v, want ErrDirty", err)
+	}
+	if _, err := os.Stat(a.Path); err != nil {
+		t.Fatal("a dirty worktree was removed")
+	}
+}
+
+func TestRemoveDeletesAMergedBranchAndKeepsAnUnmergedOne(t *testing.T) {
+	r := repo(t)
+	a, _ := worktree.New(r, "merged", "")
+	kept, err := worktree.Remove(r, "merged")
+	if err != nil || kept {
+		t.Fatalf("Remove = %v, %v; want the branch deleted", kept, err)
+	}
+	if _, err := os.Stat(a.Path); err == nil {
+		t.Fatal("the worktree is still there")
+	}
+	if git(t, r, "branch", "--list", "merged") != "" {
+		t.Fatal("the merged branch was kept")
+	}
+
+	u, _ := worktree.New(r, "unmerged", "")
+	write(t, filepath.Join(u.Path, "b.txt"), "b")
+	git(t, u.Path, "add", ".")
+	git(t, u.Path, "commit", "-qm", "work")
+	kept, err = worktree.Remove(r, "unmerged")
+	if err != nil || !kept {
+		t.Fatalf("Remove = %v, %v; want the branch kept", kept, err)
+	}
+	if git(t, r, "branch", "--list", "unmerged") == "" {
+		t.Fatal("an unmerged branch was deleted")
+	}
+}
+
+func TestRemoveUnknownTask(t *testing.T) {
+	r := repo(t)
+	if _, err := worktree.Remove(r, "ghost"); !errors.Is(err, worktree.ErrNotFound) {
+		t.Fatalf("error = %v, want ErrNotFound", err)
+	}
+}
