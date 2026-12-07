@@ -53,6 +53,7 @@ var englishCLI = catalog{
 	"cli.lint.usage":                 {other: "usage: aval lint [path] [--json]"},
 	"cli.lint.summary":               {other: "{errors} error(s), {warnings} warning(s)"},
 	"cli.usage.cmd.relay":            {other: "context relay: status, log, pause, enable"},
+	"cli.usage.cmd.acp":              {other: "ACP proxy that relays an editor's agent into a new session"},
 	"cli.usage.cmd.job":              {other: "durable background jobs that outlive a chat"},
 	"cli.usage.cmd.secrets":          {other: "keychain secrets: set, get, list, rm, exec"},
 	"cli.usage.cmd.run":              {other: "run an agent on a task of odd/tasks in its own worktree, and tell you when it ends"},

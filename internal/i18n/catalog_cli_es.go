@@ -53,6 +53,7 @@ var spanishCLI = catalog{
 	"cli.lint.usage":                 {other: "uso: aval lint [ruta] [--json]"},
 	"cli.lint.summary":               {other: "{errors} error(es), {warnings} aviso(s)"},
 	"cli.usage.cmd.relay":            {other: "relay de contexto: status, log, pause, enable"},
+	"cli.usage.cmd.acp":              {other: "proxy ACP que traslada el agente del editor a una sesion nueva"},
 	"cli.usage.cmd.job":              {other: "trabajos en segundo plano que sobreviven a un chat"},
 	"cli.usage.cmd.secrets":          {other: "secretos en el llavero: set, get, list, rm, exec"},
 	"cli.usage.cmd.run":              {other: "lanza un agente en una tarea de odd/tasks en su propio worktree y avisa cuando termina"},
