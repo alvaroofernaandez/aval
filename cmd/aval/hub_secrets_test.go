@@ -1,10 +1,15 @@
 package main
 
 import (
+	"io"
+	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
+
+	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/alvaroofernaandez/aval/internal/core/secrets"
 	"github.com/alvaroofernaandez/aval/internal/ui"
@@ -35,6 +40,57 @@ func writeTestFile(t *testing.T, p, text string) {
 	}
 	if err := os.WriteFile(p, []byte(text), 0o600); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// listOnly is a keychain whose values must never be read.
+type listOnly struct {
+	*secrets.Memory
+	t *testing.T
+}
+
+func (s listOnly) Get(name string) (string, error) {
+	s.t.Errorf("the hub read the value of %s", name)
+	return "", secrets.ErrNotFound
+}
+
+// Opening the secrets view from the hub leaves HOME (the global policy
+// included) and the project (its manifest and policy) byte-identical, reads
+// no value and makes no network call.
+func TestOpeningTheSecretsViewWritesNothing(t *testing.T) {
+	home, _ := hubFixture(t)
+	t.Setenv("AVAL_PRIVATE_DIR", "")
+	orig := http.DefaultTransport
+	http.DefaultTransport = failTransport{t}
+	t.Cleanup(func() { http.DefaultTransport = orig })
+	global, _ := secretsProject(t, home)
+	proj, _ := os.Getwd()
+	store := listOnly{secrets.NewMemory(), t}
+	_ = store.Set("API_TOKEN", "value")
+	beforeHome, beforeProj := hashTree(t, home), hashTree(t, proj)
+
+	var shown string
+	e := fakeEnv(true, "xterm-256color", func(m tea.Model) (tea.Model, error) {
+		m, _ = m.Update(tea.WindowSizeMsg{Width: 80, Height: 40})
+		m, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'e'}})
+		m = pump(m, cmd)
+		shown = m.View()
+		return drive(t, m)
+	})
+	e.secrets = func() secrets.Store { return store }
+	if err := runBare(io.Discard, "", uiFlags{Lang: "en"}, e); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"API_TOKEN", "in the keychain", "docker-prune", "global"} {
+		if !strings.Contains(shown, want) {
+			t.Errorf("the secrets view did not open with %q:\n%s", want, shown)
+		}
+	}
+	if got := hashTree(t, home); got != beforeHome {
+		t.Errorf("HOME changed (%s):\nbefore:\n%s\nafter:\n%s", global, beforeHome, got)
+	}
+	if got := hashTree(t, proj); got != beforeProj {
+		t.Errorf("the project changed:\nbefore:\n%s\nafter:\n%s", beforeProj, got)
 	}
 }
 

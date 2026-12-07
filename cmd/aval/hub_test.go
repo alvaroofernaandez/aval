@@ -69,7 +69,15 @@ func fakeEnv(tty bool, termName string, run func(tea.Model) (tea.Model, error)) 
 func drive(t *testing.T, m tea.Model) (tea.Model, error) {
 	t.Helper()
 	m, _ = m.Update(tea.WindowSizeMsg{Width: 80, Height: 24})
-	pending := []tea.Cmd{m.Init()}
+	m = pump(m, m.Init())
+	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'q'}})
+	return m, nil
+}
+
+// pump runs cmd and every command its messages issue, feeding each message
+// to m. A command still running after 300ms is a timer and is dropped.
+func pump(m tea.Model, cmd tea.Cmd) tea.Model {
+	pending := []tea.Cmd{cmd}
 	for steps := 0; len(pending) > 0 && steps < 200; steps++ {
 		cmd := pending[0]
 		pending = pending[1:]
@@ -94,8 +102,7 @@ func drive(t *testing.T, m tea.Model) (tea.Model, error) {
 			pending = append(pending, next)
 		}
 	}
-	m, _ = m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'q'}})
-	return m, nil
+	return m
 }
 
 func TestBareAvalOpensTheHubOnATerminal(t *testing.T) {

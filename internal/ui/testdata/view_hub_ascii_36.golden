@@ -4,6 +4,7 @@
    @ Update     ^ 3
    = Sync
    + Doctor     ! 1
+   $ Secrets
    o Backups      4
    x Uninstall
    * Settings

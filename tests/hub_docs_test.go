@@ -10,7 +10,7 @@ import (
 // The hub is the front door, so the docs that tell people how to start must
 // describe it, and must not claim that a bare `aval` always prints the usage.
 
-var hubEntries = []string{"Install", "Update", "Sync", "Doctor", "Backups", "Uninstall", "Settings", "Dev sandbox", "About"}
+var hubEntries = []string{"Install", "Update", "Sync", "Doctor", "Secrets", "Backups", "Uninstall", "Settings", "Dev sandbox", "About"}
 
 func TestDocsDescribeTheHub(t *testing.T) {
 	golden := read(t, "internal/ui/testdata/view_hub_unicode_80x24.golden")

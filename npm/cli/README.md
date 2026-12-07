@@ -54,15 +54,16 @@ On a terminal, a bare `aval` opens the **hub**: the wordmark, a status panel (ve
             ⟳ Update     ↑ 3 │ Link the repo configs into this home.
             ⇄ Sync           │
   Health    ⊞ Doctor     ! 1 │ Repo      ~/.aval
-  Undo      ◷ Backups      4 │ Last run  today 12:54
-            ⌫ Uninstall      │
-  Tools     ⎈ Settings       │ enter  pick what to link
+            ⊡ Secrets        │ Last run  today 12:54
+  Undo      ◷ Backups      4 │
+            ⌫ Uninstall      │ enter  pick what to link
+  Tools     ⎈ Settings       │
             ⧉ Dev sandbox  2 │
             ◉ About          │
 
   ────────────────────────────────────────────────────────────────────────────
   1 warning · open Doctor to see it
-  ↑↓ move · enter open · i u s d b x , v a jump · ? help · q quit
+  ↑↓ move · enter open · i u s d e b x , v a jump · ? help · q quit
 ```
 
 Every write goes through preview, confirm, run and result. A destructive confirm opens on Cancel and names its safety net. Without a terminal, with `aval help` or `--help`, or with `TERM=dumb`, aval prints the usage byte for byte instead.
@@ -73,6 +74,7 @@ Views:
 - **Update**: pulls the repo (fast-forward only), then re-applies. It fetches a preview first, stops on a dirty tree, and backs up files in the way.
 - **Sync**: merges repo-managed settings into the live config. It previews the drift, backs up, verifies with doctor and rolls back on failure.
 - **Doctor**: checks this machine against the repo. It is read-only until you press `f`; the fixes it offers are safe ones (dangling links, settings drift), backed up first.
+- **Secrets**: this project's secrets and guard levels. It lists the names `.aval/secrets.manifest` declares as in the keychain, pending or missing (names only, never a value) and each guard rule's level. A level changes only after a confirm on Cancel that names `aval guard level` as the undo; a level the project policy set stays locked.
 - **Backups**: lists backup runs and restores one. A restore previews first, confirms on Cancel, and moves foreign content aside instead of deleting it.
 - **Uninstall**: removes the links aval made and puts back what they displaced. It previews at once, confirms on Cancel, and names `aval restore latest` as the undo.
 - **Settings**: theme, glyphs, motion and update checks. Enter saves, esc discards.

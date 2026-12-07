@@ -110,7 +110,7 @@ func TestHubDetailPaneFollowsTheCursor(t *testing.T) {
 }
 
 func TestHubLetterOpensItsView(t *testing.T) {
-	want := map[string]string{"i": viewInstall, "u": viewUpdate, "s": viewSync, "d": viewDoctor, "b": viewBackups, "x": viewUninstall, ",": viewSettings, "v": viewDev, "a": viewAbout}
+	want := map[string]string{"i": viewInstall, "u": viewUpdate, "s": viewSync, "d": viewDoctor, "e": viewSecrets, "b": viewBackups, "x": viewUninstall, ",": viewSettings, "v": viewDev, "a": viewAbout}
 	for _, e := range hubMenu {
 		if want[e.key] != e.view {
 			t.Errorf("%s has key %q, want the one that maps to it", hubName(e), e.key)
@@ -290,9 +290,10 @@ func TestHubTargetStructureAt80x24(t *testing.T) {
 		"            ⟳ Update     ↑ 3 │ Link the repo configs into this home.",
 		"            ⇄ Sync           │",
 		"  Health    ⊞ Doctor     ! 1 │ Repo      ~/.aval",
-		"  Undo      ◷ Backups      4 │ Last run  today 12:54",
-		"            ⌫ Uninstall      │",
-		"  Tools     ⎈ Settings       │ enter  pick what to link",
+		"            ⊡ Secrets        │ Last run  today 12:54",
+		"  Undo      ◷ Backups      4 │",
+		"            ⌫ Uninstall      │ enter  pick what to link",
+		"  Tools     ⎈ Settings       │",
 		"            ⧉ Dev sandbox  2 │",
 		"            ◉ About          │",
 	}
@@ -315,7 +316,7 @@ func TestHubTargetStructureAt80x24(t *testing.T) {
 	}
 	for _, want := range []string{
 		"  1 warning · open Doctor to see it",
-		"  ↑↓ move · enter open · i u s d b x , v a jump · ? help · q quit",
+		"  ↑↓ move · enter open · i u s d e b x , v a jump · ? help · q quit",
 	} {
 		found := false
 		for _, l := range ls {

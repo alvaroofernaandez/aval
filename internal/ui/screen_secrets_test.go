@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	tea "github.com/charmbracelet/bubbletea"
+
 	"github.com/alvaroofernaandez/aval/internal/core/secrets"
 )
 
@@ -68,15 +70,26 @@ func (f *secretsFake) services() Services {
 	}
 }
 
-func secretsApp(t *testing.T, f *secretsFake) App {
+func secretsApp(t *testing.T, f *secretsFake) App { return secretsAppTier(t, f, true) }
+
+func secretsAppTier(t *testing.T, f *secretsFake, unicode bool) App {
 	t.Helper()
-	ch := chrome{tr: testTr, theme: goldenTheme(t, true), version: "0.3.0", platform: "macOS (arm64)", width: 80, height: 40}
+	ch := chrome{tr: testTr, theme: goldenTheme(t, unicode), version: "0.3.0", platform: "macOS (arm64)", width: 80, height: 40}
 	ctor, ok := viewFor(viewSecrets)
 	if !ok {
 		t.Fatal("no view registered under secrets")
 	}
 	a, _ := routerStep(newApp(ch, Services{}, newFake("hub")), pushMsg{ctor(f.services())})
 	return a
+}
+
+func init() {
+	goldenViews = append(goldenViews, struct {
+		name  string
+		build func(t *testing.T, unicode bool) tea.Model
+	}{"secrets", func(t *testing.T, unicode bool) tea.Model {
+		return secretsAppTier(t, newSecretsFake(), unicode)
+	}})
 }
 
 // rowOf is the rendered line that holds s, trimmed.
@@ -241,6 +254,29 @@ func TestSecretsViewProjectLevelIsLocked(t *testing.T) {
 	}
 	if !strings.Contains(out, ".aval/guard.policy") || !strings.Contains(out, "only tighten") {
 		t.Errorf("the lock is not explained:\n%s", out)
+	}
+}
+
+// The hub lists Secrets, opened by e even without a repo; starting the hub
+// reads none of the view's services, opening the view does.
+func TestHubOpensSecretsByItsLetterAndReadsNothingAtStart(t *testing.T) {
+	fs, reads := newSecretsFake().services(), 0
+	svc := hubServices()
+	svc.Repo, svc.RepoErr = "", errors.New("no checkout")
+	svc.GuardLevels = fs.GuardLevels
+	svc.SecretsManifest = func() ([]secrets.Entry, error) { reads++; return fs.SecretsManifest() }
+	svc.SecretNames = func() ([]string, error) { reads++; return fs.SecretNames() }
+	svc.GuardRules = func() []GuardRule { reads++; return fs.GuardRules() }
+	a := startedHub(t, true, svc)
+	if out := renderModelAt(a, 80, 24); !strings.Contains(out, "⊡ Secrets") {
+		t.Errorf("the hub has no Secrets entry:\n%s", out)
+	}
+	if reads != 0 {
+		t.Fatalf("starting the hub read the secrets view's services %d times", reads)
+	}
+	a, _ = routerStep(a, key("e"))
+	if out := renderModelAt(a, 80, 40); !strings.Contains(out, "Guard rules") || reads != 3 {
+		t.Errorf("e did not open the secrets view (%d reads):\n%s", reads, out)
 	}
 }
 
