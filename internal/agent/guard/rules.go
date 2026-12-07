@@ -27,7 +27,12 @@ type Context struct {
 	Tmp []string
 	// Real resolves symlinks of a path; nil means the lexical path is trusted.
 	Real func(string) string
+	// Level gives the level of a rule; nil means every rule is deny. A rule at
+	// allow is skipped, so it cannot hide another rule in the same command.
+	Level func(rule string) string
 }
+
+func (c Context) skip(rule string) bool { return c.Level != nil && c.Level(rule) == LevelAllow }
 
 // Finding is a rule that matched: its name and the simple command that did.
 type Finding struct{ Rule, Command string }
@@ -91,7 +96,7 @@ var rules = []struct {
 func checkCommand(cs []command, i int, c Context, depth int, lenient bool) (Finding, bool) {
 	text := strings.Join(cs[i].Words, " ")
 	for _, r := range cs[i].Redirs {
-		if r.Op == "<" && secretPath(r.Target, c) {
+		if r.Op == "<" && secretPath(r.Target, c) && !c.skip(ruleSecret) {
 			return Finding{ruleSecret, text}, true
 		}
 	}
@@ -100,7 +105,7 @@ func checkCommand(cs []command, i int, c Context, depth int, lenient bool) (Find
 		return Finding{}, false
 	}
 	if script, ok := inlineScript(words, lenient); ok {
-		if downloadsInto(script) {
+		if downloadsInto(script) && !c.skip(rulePipe) {
 			return Finding{rulePipe, text}, true
 		}
 		if f, ok := check(script, c, depth+1); ok {
@@ -109,7 +114,7 @@ func checkCommand(cs []command, i int, c Context, depth int, lenient bool) (Find
 	}
 	s := scene{name: base(words[0]), args: words[1:], env: env, cs: cs, i: i, c: c, words: words}
 	for _, r := range rules {
-		if r.applies(s) {
+		if r.applies(s) && !c.skip(r.name) {
 			return Finding{r.name, text}, true
 		}
 	}

@@ -64,8 +64,8 @@ func realPath(p string) string {
 	}
 }
 
-// Run reads a PreToolUse payload and writes a deny when a Bash command breaks
-// a rule. Anything unexpected, a panic included, writes nothing.
+// Run reads a PreToolUse payload and writes a deny (or an ask, when the policy
+// says so) when a Bash command breaks a rule. Anything unexpected, a panic included, writes nothing.
 func Run(in io.Reader, out io.Writer, o RunOptions) {
 	defer func() { _ = recover() }()
 	raw, err := io.ReadAll(in)
@@ -82,8 +82,17 @@ func Run(in io.Reader, out io.Writer, o RunOptions) {
 	if json.Unmarshal(raw, &p) != nil || p.ToolName != "Bash" || p.ToolInput.Command == "" {
 		return
 	}
-	d := Decide(p.ToolInput.Command, Options{Ctx: Context{Cwd: p.Cwd, Home: o.Home, Tmp: tmpRoots(o), Real: realPath}, ReadAllow: readAllow(o)})
-	if !d.Deny {
+	pl := &policyLoader{o: o}
+	ctx := Context{Cwd: p.Cwd, Home: o.Home, Tmp: tmpRoots(o), Real: realPath,
+		Level: func(rule string) string { return pl.get().level(rule) },
+	}
+	d := Decide(p.ToolInput.Command, Options{Ctx: ctx, ReadAllow: readAllow(o), Note: pl.note})
+	decision := "deny"
+	switch {
+	case d.Deny:
+	case d.Ask:
+		decision = "ask"
+	default:
 		return
 	}
 	type specific struct {
@@ -95,5 +104,5 @@ func Run(in io.Reader, out io.Writer, o RunOptions) {
 	enc.SetEscapeHTML(false)
 	_ = enc.Encode(struct {
 		HookSpecificOutput specific `json:"hookSpecificOutput"`
-	}{specific{"PreToolUse", "deny", d.Reason}})
+	}{specific{"PreToolUse", decision, d.Reason}})
 }
