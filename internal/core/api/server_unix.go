@@ -10,6 +10,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"syscall"
 
@@ -22,7 +23,8 @@ type Options struct {
 	Socket   string // where to listen; see SocketPath
 	Spawn    Spawner
 
-	peerUID func() int // the uid allowed to connect: os.Getuid unless a test sets it
+	connClosed func()     // called when a connection is done; tests set it
+	peerUID    func() int // the uid allowed to connect: os.Getuid unless a test sets it
 }
 
 // Server is aval core behind its socket. It owns the model: every change is
@@ -163,9 +165,10 @@ func (s *Server) Close() error {
 
 // conn is one client. Writes are serialised: responses and events share it.
 type conn struct {
-	c   net.Conn
-	mu  sync.Mutex
-	sub *subscriber // set by subscribe, on the handle goroutine
+	c    net.Conn
+	mu   sync.Mutex
+	sub  *subscriber   // set by subscribe, on the handle goroutine
+	gone chan struct{} // closed when the client hangs up
 }
 
 func (c *conn) send(v any) error {
@@ -206,7 +209,7 @@ var methods = map[string]method{
 // handle serves one connection: a hello with this Version first, then any
 // method. A refused peer or a failed handshake is answered, then closed.
 func (s *Server) handle(nc *net.UnixConn) {
-	c := &conn{c: nc}
+	c := &conn{c: nc, gone: make(chan struct{})}
 	s.mu.Lock()
 	if s.closed {
 		s.mu.Unlock()
@@ -221,18 +224,22 @@ func (s *Server) handle(nc *net.UnixConn) {
 		delete(s.subs, c)
 		s.mu.Unlock()
 		nc.Close()
+		if s.o.connClosed != nil {
+			s.o.connClosed()
+		}
 	}()
 	uid, err := peerUID(nc)
 	allowed := errors.Is(err, errNoPeerCred) || (err == nil && uid == s.o.peerUID())
-	r := bufio.NewScanner(nc)
-	r.Buffer(nil, MaxLine)
+	stop := make(chan struct{})
+	defer close(stop)
+	lines := s.read(c, stop)
 	hello := false
 	var writer chan struct{} // closed when the connection ends
-	for r.Scan() {
+	for line := range lines {
 		var req Request
 		var result any
 		var e *Error
-		switch err := json.Unmarshal(r.Bytes(), &req); {
+		switch err := json.Unmarshal(line, &req); {
 		case err != nil:
 			e = errorf(ErrBadRequest, "%v", err)
 		case !allowed:
@@ -282,4 +289,29 @@ func control(c *net.UnixConn, f func(fd int) error) error {
 		return err
 	}
 	return ferr
+}
+
+// pending bounds the requests read ahead of the one being answered. Reading
+// ahead is how a request that blocks (wait) notices its client hang up.
+const pending = 16
+
+// read feeds c's lines to the handle loop and closes c.gone, and the channel,
+// when the client hangs up. It ends with the connection, or when handle closes
+// stop.
+func (s *Server) read(c *conn, stop <-chan struct{}) <-chan []byte {
+	lines := make(chan []byte, pending)
+	go func() {
+		defer close(lines)
+		defer close(c.gone)
+		r := bufio.NewScanner(c.c)
+		r.Buffer(nil, MaxLine)
+		for r.Scan() {
+			select {
+			case lines <- slices.Clone(r.Bytes()):
+			case <-stop:
+				return
+			}
+		}
+	}()
+	return lines
 }

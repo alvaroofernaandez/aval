@@ -4,9 +4,11 @@ package api_test
 
 import (
 	"errors"
+	"net"
 	"reflect"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/alvaroofernaandez/aval/internal/core/api"
 	"github.com/alvaroofernaandez/aval/internal/core/client"
@@ -207,5 +209,30 @@ func TestTerminalsComeBackExitedAfterARestart(t *testing.T) {
 	}
 	if id := run(t, c, "make"); id != "t3" {
 		t.Errorf("first id after restart %q, want t3", id)
+	}
+}
+
+func TestAWaiterThatHangsUpIsReleased(t *testing.T) {
+	var fs fakes
+	closed := make(chan struct{}, 4)
+	sock := start(t, api.WithConnClosed(api.Options{Spawn: fs.spawn}, func() { closed <- struct{}{} }))
+	run(t, dial(t, sock), "sleep")
+	c, err := net.Dial("unix", sock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, l := range []string{`{"id":1,"method":"hello","params":{"version":1}}`, `{"id":2,"method":"wait","params":{"id":"t1"}}`} {
+		if _, err := c.Write([]byte(l + "\n")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	c.Close()
+	select {
+	case <-closed:
+	case <-time.After(10 * time.Second):
+		t.Error("a waiter that hung up still holds its connection while t1 runs")
+	}
+	if got := ls(t, dial(t, sock)); got[0].State != "alive" {
+		t.Errorf("t1 %s, want alive: the hang-up must not touch the terminal", got[0].State)
 	}
 }
