@@ -3,6 +3,7 @@ package secrets
 import (
 	"bytes"
 	"io"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -99,7 +100,8 @@ func (s *scrubber) Close() error {
 }
 
 // Injected returns the secrets a child receives: the NAME of every entry of
-// names (NAME or VAR=NAME) and every {{secret:NAME}} placeholder of argv, with
+// names (NAME or VAR=NAME) and every {{secret:NAME}} or {{secret-file:NAME}}
+// placeholder of argv, with
 // the value read from s.
 func Injected(s Store, names, argv []string) ([]Value, error) {
 	var ns []string
@@ -110,8 +112,10 @@ func Injected(s Store, names, argv []string) ([]Value, error) {
 		ns = append(ns, n)
 	}
 	for _, a := range argv {
-		for _, m := range placeholder.FindAllStringSubmatch(a, -1) {
-			ns = append(ns, m[1])
+		for _, re := range []*regexp.Regexp{placeholder, filePlaceholder} {
+			for _, m := range re.FindAllStringSubmatch(a, -1) {
+				ns = append(ns, m[1])
+			}
 		}
 	}
 	slices.Sort(ns)

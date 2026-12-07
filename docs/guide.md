@@ -364,6 +364,12 @@ are not scrubbed (they would blank unrelated output); aval says so on stderr, na
 values (base64, URL encoding) are not recognised. With both streams on a terminal nothing changes: aval replaces itself
 with the command.
 
+**Secret as a file.** A tool that wants a path (a certificate, a key) takes `{{secret-file:NAME}}` in its argv:
+`aval secrets exec -- curl --cert {{secret-file:CERT}} ...`. aval writes the value to a mode 0600 file in a fresh 0700
+folder under the OS temp dir (never in the repo), puts its path in the argument and removes it when the command ends,
+also on an error or a SIGINT or SIGTERM. It stays the parent for that, so the output is scrubbed as above. A SIGKILL
+of aval itself leaves the file behind. POSIX modes do not apply on Windows.
+
 **Project manifest** (`.aval/secrets.manifest`). A project lists the secrets it needs in `.aval/secrets.manifest`, at
 the folder holding `.git` (found by walking up from where you run the command): one `VAR=NAME` per line, where `VAR` is
 the environment variable and `NAME` the keychain secret, and `#` starts a comment. It holds names only, never a value.

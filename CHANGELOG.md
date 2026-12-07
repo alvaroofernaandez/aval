@@ -13,6 +13,7 @@ This file keeps a short, dated summary per release and links the notes; the sect
 
 ### Features
 
+- **secrets:** `{{secret-file:NAME}}` in the argv of `aval secrets exec` becomes the path of a 0600 temp file holding the value, removed when the command ends (also on error or SIGINT/SIGTERM); aval stays the parent and scrubs the output
 - **secrets:** `aval secrets exec` scrubs injected values from the output: when stdout or stderr is not a terminal it stays as the parent, forwards SIGINT/SIGTERM, keeps the child's exit code and replaces each injected value with `[secret:NAME]` in every non-terminal stream (values under 4 bytes are not scrubbed and are named on stderr)
 - **secrets:** `.aval/secrets.manifest` maps env VAR to keychain NAME (names only); `aval secrets exec -- cmd` with no names injects the manifest, and `aval secrets import [.env]` moves the values into the keychain, writes the manifest, saves a redacted 0600 backup under `~/.aval-backup/secrets` and removes the `.env`
 - **guard:** `aval guard list|protect|level|allow` reads and edits the private policy and allow-list (atomic write, English and Spanish output); writes need an interactive terminal, and the guard rule `guard-write` denies them from an agent's Bash
