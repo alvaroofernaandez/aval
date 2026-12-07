@@ -41,6 +41,9 @@ and the connection closes after either.
 | `send` | `{"id": "t1", "data": "<base64>"}` | `{}`, bytes typed as they are |
 | `wait` | `{"id": "t1", "timeout_ms": 5000}` | the `ls` entry plus `"tail": "<base64>"` |
 | `kill` | `{"id": "t1", "children": true}` | `{}`; an exited terminal is not an error |
+| `task.new` | `{"cwd": "/abs/repo", "name": "login-fix", "base": "main"}` | `{"name", "path", "branch", "port", "workspace"}` |
+| `task.ls` | `{"cwd": "/abs/repo"}` | `[{"name", "path", "branch", "port", "workspace"}]` |
+| `task.rm` | `{"cwd": "/abs/repo", "name": "login-fix"}` | `{"branch_kept": false}` |
 | `subscribe` | `{"terminals": ["t1"]}`, empty for every terminal | `{}`, then events |
 | `ui.show` | `{"id": "u1", "kind": "form", "payload": {...}}`, `id` empty for a new panel | `{"id": "u1", "rev": 1}` |
 | `ui.answer` | `{"id": "u1", "rev": 1, "answer": {...}}` | `{}` |
@@ -57,6 +60,17 @@ exited is `not_running`, and a workspace id the model already uses is `bad_reque
 refused with `has_children` and the message ends with their ids after a colon, for
 example `t1 has live children: t2 t3`; send it again with `"children": true` to stop
 them first, deepest first. `ls` always shows the `workspace`.
+
+A task is a git worktree of the repo holding `cwd` (the main checkout, also when `cwd`
+is inside one of its worktrees): `task.new` creates or reuses `<repo>/.worktrees/<name>`
+on branch `<name>` made from `base` (HEAD when empty), copies the repo's ignored `.env*`
+files except `.env.example`, and writes a `PORT=` line to its `.env.local` unless it
+already has one. The port is 3100 to 3599, no two tasks of a repo share one, and it
+stays the same because it is stored in `.env.local`. `workspace` is `task-<name>`: pass
+it to `run` to start an agent in the task. `task.rm` refuses a worktree with
+uncommitted changes (`dirty`), removes it otherwise, and deletes the branch only when
+it is merged (`branch_kept` is true when it was left). An unknown task is `not_found`;
+a bad name, an unknown `base` or a `cwd` that is not a repo is `bad_request`.
 
 `state` is `created`, `alive`, `restoring` or `exited`. `wait` without `timeout_ms`
 waits until the terminal exits. Byte fields (`data`, `tail`) are base64, as Go encodes
@@ -115,6 +129,7 @@ A client that never reads never slows the core or the other clients.
 | `peer` | a connection from another user |
 | `bad_request` | malformed JSON, missing params or an unknown method |
 | `not_found` | no terminal or panel with that id |
+| `dirty` | `task.rm` of a worktree with uncommitted changes |
 | `has_children` | `kill` of a terminal with live sub-agents and no `children` |
 | `not_running` | `send` to a terminal that has exited |
 | `timeout` | `wait` or `ui.wait` ran out of `timeout_ms` |

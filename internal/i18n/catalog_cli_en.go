@@ -176,6 +176,7 @@ var englishCLI = catalog{
 	"cli.ctl.timeout":     {other: "{id} is still running after {timeout}"},
 	"cli.ctl.not_found":   {other: "there is no terminal {id}"},
 	"cli.ctl.exited":      {other: "{id} has exited"},
+	"cli.ctl.branch_kept": {other: "branch {name} kept (not merged)"},
 	"cli.ctl.ls.header":   {other: "ID\tSTATE\tEXIT\tCOMMAND"},
 
 	// secrets scan
