@@ -57,44 +57,23 @@ waitfor() {
 }
 
 # wt: one worktree per task, with the repo's ignored .env files and its own
-# port, so two dev servers never fight over 3000.
+# port, so two dev servers never fight over 3000. The work is `aval ctl task`
+# (no core needs to run); only the cd has to happen in this shell.
 #   wt <name> [base]   create (or reuse) .worktrees/<name> on branch <name>, cd into it
 #   wt ls              list worktrees
 #   wt rm <name>       remove it (refuses if dirty); deletes the branch if merged
 wt() {
-  local root; root=$(git rev-parse --show-toplevel 2>/dev/null) || { print -u2 "wt: not in a git repo"; return 1; }
-  # From inside a worktree, operate on the main checkout.
-  local common; common=$(git -C "$root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
-  [[ $common == */.git ]] && root=${common:h}
   case ${1:-} in
     ''|-h|--help) print "usage: wt <name> [base] | wt ls | wt rm <name>"; return 0 ;;
-    ls) git -C "$root" worktree list; return ;;
+    ls) aval ctl task ls; return ;;
     rm)
       [[ -n ${2:-} ]] || { print -u2 "usage: wt rm <name>"; return 2; }
-      git -C "$root" worktree remove "$root/.worktrees/$2" || return
-      git -C "$root" branch -d "$2" 2>/dev/null || print "wt: branch $2 kept (not merged)"
-      return 0 ;;
+      aval ctl task rm "$2"; return ;;
   esac
-  local name=$1 base=${2:-HEAD} dir=$root/.worktrees/$1
-  if [[ ! -d $dir ]]; then
-    if git -C "$root" show-ref -q "refs/heads/$name"; then
-      git -C "$root" worktree add -q "$dir" "$name" || return
-    else
-      git -C "$root" worktree add -q -b "$name" "$dir" "$base" || return
-    fi
-    local f
-    for f in $root/.env*(N.); do
-      [[ ${f:t} == .env.example ]] && continue
-      git -C "$root" check-ignore -q "$f" && cp "$f" "$dir/"
-    done
-  fi
-  # Stable per name: 3100-3599, never the default 3000.
-  local port=$(( 3100 + $(print -n -- "$name" | cksum | cut -d' ' -f1) % 500 ))
-  if [[ ! -f $dir/.env.local || ${(M)${(f)"$(<$dir/.env.local)"}:#PORT=*} == "" ]]; then
-    print "PORT=$port" >> "$dir/.env.local"
-  fi
-  print "wt: $name → $dir (PORT=$port)"
-  cd "$dir"
+  local out; out=$(aval ctl task new "$1" ${2:+--base "$2"}) || return
+  local f=("${(@ps:\t:)out}") # name, path, port
+  print "wt: $1 → ${f[2]} (PORT=${f[3]})"
+  cd "${f[2]}"
 }
 
 # forrepos '<command>': run a command in every git repo under

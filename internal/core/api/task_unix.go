@@ -22,10 +22,6 @@ func taskError(err error) *Error {
 	return errorf(ErrBadRequest, "%v", err) // not a repo, git missing: the caller's cwd
 }
 
-func taskInfo(t worktree.Task) TaskInfo {
-	return TaskInfo{Name: t.Name, Path: t.Path, Branch: t.Branch, Port: t.Port, Workspace: "task-" + t.Name}
-}
-
 func (s *Server) taskNew(_ *conn, params json.RawMessage) (any, *Error) {
 	var p TaskNewParams
 	if e := decode(params, &p); e != nil {
@@ -35,7 +31,7 @@ func (s *Server) taskNew(_ *conn, params json.RawMessage) (any, *Error) {
 	if err != nil {
 		return nil, taskError(err)
 	}
-	return taskInfo(t), nil
+	return NewTaskInfo(t), nil
 }
 
 func (s *Server) taskLs(_ *conn, params json.RawMessage) (any, *Error) {
@@ -49,7 +45,7 @@ func (s *Server) taskLs(_ *conn, params json.RawMessage) (any, *Error) {
 	}
 	out := []TaskInfo{}
 	for _, t := range ts {
-		out = append(out, taskInfo(t))
+		out = append(out, NewTaskInfo(t))
 	}
 	return out, nil
 }
