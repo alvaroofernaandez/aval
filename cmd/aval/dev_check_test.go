@@ -80,9 +80,6 @@ func TestDevCheckListShowsEveryStepWithToolPinAndOS(t *testing.T) {
 	if l := lineWith(out, "actionlint"); !strings.Contains(l, check.ActionlintVersion) {
 		t.Errorf("actionlint row %q lacks the pinned %s", l, check.ActionlintVersion)
 	}
-	if l := lineWith(out, "agents"); !strings.Contains(l, "not windows") {
-		t.Errorf("agents row %q must say it skips windows", l)
-	}
 	if len(ex.calls) != 0 {
 		t.Errorf("--list launched %v", ex.calls)
 	}
@@ -146,7 +143,7 @@ func TestDevCheckFastSaysWhatItSkipped(t *testing.T) {
 	if l := lineWith(out, "gitleaks"); !strings.Contains(l, "skipped (--fast)") {
 		t.Errorf("gitleaks row = %q, want skipped (--fast)", l)
 	}
-	if !strings.Contains(out, "--fast") || !strings.Contains(out, "agents, gitleaks") {
+	if !strings.Contains(out, "--fast") || !strings.Contains(out, "gitleaks") {
 		t.Errorf("no note naming what --fast left to CI:\n%s", out)
 	}
 	if slices.ContainsFunc(ex.calls, func(c string) bool { return strings.HasPrefix(c, "gitleaks") }) {
@@ -216,15 +213,5 @@ func TestDevCheckRejectsStrayArguments(t *testing.T) {
 	var u *usageError
 	if !errors.As(err, &u) {
 		t.Errorf("err = %v, want a usage error", err)
-	}
-}
-
-func TestDevCheckNamesTheSimulatedOSOfAnOSSkip(t *testing.T) {
-	out, _, err := devCheckIn(t, "windows", &recExec{}, everything, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if l := lineWith(out, "agents"); !strings.Contains(l, "skipped (windows)") {
-		t.Errorf("agents row = %q, want skipped (windows)", l)
 	}
 }

@@ -106,7 +106,7 @@ func TestSkippedStepsAreNotLaunchedAndKeepTheirReason(t *testing.T) {
 		}
 	}
 	for _, c := range f.calls {
-		if c.Tool == "gitleaks" || c.Tool == "npx" {
+		if c.Tool == "gitleaks" {
 			t.Errorf("launched %s under --fast", c.Tool)
 		}
 	}

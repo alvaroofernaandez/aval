@@ -48,19 +48,20 @@ The sandbox installs from a **copy** of the repo (without `.git`), so the symlin
 | `test` | `go test ./... -race` | all; **no `-race` on Windows** (a table rule) | yes, as `go test ./... -short` |
 | `npm` | `node --test npm/cli/lib/*.test.js` | all | yes |
 | `actionlint` | `actionlint` over `.github/workflows` | all | yes |
-| `agents` | `npx -y agnix@<pin> validate .` (needs the network) | not Windows | no |
 | `gitleaks` | `gitleaks detect --source .` over the whole history | all | no |
+
+There is no separate agent-config step: `aval lint` runs inside `test` (`tests/lint_test.go`), on every OS, offline, with no Node and no skip.
 
 ```
 aval dev check [--fast] [--only NAME] [--list] [--keep-going]
 ```
 
 - `--list` prints every step with its tool, pinned version, the systems it runs on and whether it is in the fast set. Nothing runs.
-- `--fast` is the edit loop: it leaves out the race detector, the agents lint and gitleaks, names what it skipped, and says that green is then not the CI verdict.
+- `--fast` is the edit loop: it leaves out the race detector, and gitleaks, names what it skipped, and says that green is then not the CI verdict.
 - `--only NAME` runs one step; an unknown name lists the valid ones. `--keep-going` runs every step even after one fails.
 - The exit code is the failing step's own (the first one, with `--keep-going`). A failing step prints its captured output before the table; the last line is the verdict (`green` or `red`, `verde` or `rojo` in Spanish) with counts and total time.
 
-**Pinned tools.** Versions live in one place, the constants of `internal/devmode/check/table.go` (Go `1.25`, Node `22`, actionlint `v1.7.12`, gitleaks `v8.30.1`, agnix `0.61.0`); `ci.yml`'s setup and install steps must carry the same values, which a test checks. Before running anything the command looks for every tool the steps need and, if one is missing, prints the exact command and installs nothing:
+**Pinned tools.** Versions live in one place, the constants of `internal/devmode/check/table.go` (Go `1.25`, Node `22`, actionlint `v1.7.12`, gitleaks `v8.30.1`); `ci.yml`'s setup and install steps must carry the same values, which a test checks. Before running anything the command looks for every tool the steps need and, if one is missing, prints the exact command and installs nothing:
 
 ```
 error: missing tools:

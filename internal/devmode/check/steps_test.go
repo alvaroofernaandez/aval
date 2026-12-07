@@ -35,7 +35,7 @@ func plan(t *testing.T, o PlanOptions) []Entry {
 }
 
 func TestTableOrderIsTheCIOrder(t *testing.T) {
-	want := []string{"gofmt", "vet", "test", "npm", "actionlint", "agents", "gitleaks"}
+	want := []string{"gofmt", "vet", "test", "npm", "actionlint", "gitleaks"}
 	if got := names(plan(t, PlanOptions{GOOS: "linux"})); !slices.Equal(got, want) {
 		t.Errorf("steps = %v, want %v", got, want)
 	}
@@ -78,10 +78,8 @@ func TestRaceIsDroppedOnWindowsByTheTable(t *testing.T) {
 
 func TestFastSkipsTheSlowStepsAndSaysWhy(t *testing.T) {
 	es := plan(t, PlanOptions{GOOS: "linux", Fast: true})
-	for _, n := range []string{"agents", "gitleaks"} {
-		if got := find(t, es, n).Skip; got != SkippedFast {
-			t.Errorf("%s skip = %q, want %q", n, got, SkippedFast)
-		}
+	if got := find(t, es, "gitleaks").Skip; got != SkippedFast {
+		t.Errorf("gitleaks skip = %q, want %q", got, SkippedFast)
 	}
 	for _, n := range []string{"gofmt", "vet", "test", "npm", "actionlint"} {
 		if got := find(t, es, n).Skip; got != Runs {

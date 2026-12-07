@@ -20,7 +20,7 @@ func TestMissingToolsAreReportedOnceWithThePinnedInstallCommand(t *testing.T) {
 	for _, tool := range m.Tools {
 		got = append(got, tool.Name)
 	}
-	want := []string{"gofmt", "go", "node", "actionlint", "npx", "gitleaks"}
+	want := []string{"gofmt", "go", "node", "actionlint", "gitleaks"}
 	if !slices.Equal(got, want) {
 		t.Errorf("missing = %v, want %v", got, want)
 	}
@@ -42,9 +42,9 @@ func TestNothingIsMissingWhenEveryToolIsOnThePath(t *testing.T) {
 }
 
 func TestPreflightIgnoresSkippedSteps(t *testing.T) {
-	// --fast leaves gitleaks and npx out, so their absence is fine.
+	// --fast leaves gitleaks out, so its absence is fine.
 	look := func(n string) (string, error) {
-		if n == "gitleaks" || n == "npx" {
+		if n == "gitleaks" {
 			return "", exec.ErrNotFound
 		}
 		return "/bin/" + n, nil
