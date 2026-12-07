@@ -16,6 +16,7 @@ import (
 
 	"github.com/alvaroofernaandez/aval/internal/i18n"
 	"github.com/alvaroofernaandez/aval/internal/relay/adapter/statefs"
+	"github.com/alvaroofernaandez/aval/internal/relay/runtime/hookdialect"
 )
 
 // compactionBuffer is how far before its window Claude Code fires an auto
@@ -34,7 +35,8 @@ const (
 	envPluginDirs = "CLAUDE_CODE_PLUGIN_DIRS"
 )
 
-// relaySetEnabled turns the relay on or off in the live Claude Code settings:
+// relaySetEnabled turns the relay on or off: the hook entries of each installed
+// command-hook runtime, and, when Claude Code is present, its live settings:
 // AVAL_RELAY, the compaction window (hard tokens plus the buffer, so the
 // engine fires its auto compaction where aval's hard threshold is) and the
 // mod in the plugin dirs. The repo settings never carry these keys, so aval
@@ -48,7 +50,53 @@ func relaySetEnabled(on bool, flags uiFlags, c cmdIO) error {
 	if err != nil {
 		return fmt.Errorf("cannot determine home directory: %w", err)
 	}
+	// The relay is on every runtime: Claude Code's part applies only when
+	// Claude Code is present, and enable fails only when no runtime is.
+	claude := isDir(filepath.Join(home, ".claude"))
+	if on && !claude && !dialectRuntimePresent(home) {
+		return errRelayNoRuntime
+	}
 	mod := filepath.Join(home, ".claude", "aval-relay")
+	window := relayPolicy(c.env).HardTokens + compactionBuffer
+	if claude {
+		if err := relayClaudeSettings(on, home, mod, window); err != nil {
+			return err
+		}
+	}
+	if err := relayDialectConfig(on, home, runtime.GOOS); err != nil {
+		return err
+	}
+	tr := i18n.New(ui.Lang)
+	switch {
+	case on && claude:
+		_, err = fmt.Fprintln(c.stdout, tr.T("cli.relay.enabled", i18n.Args{"window": window, "mod": mod}))
+	case on:
+		_, err = fmt.Fprintln(c.stdout, tr.T("cli.relay.enabled.hooks", nil))
+	default:
+		_, err = fmt.Fprintln(c.stdout, tr.T("cli.relay.disabled", nil))
+	}
+	return err
+}
+
+func isDir(p string) bool {
+	st, err := os.Stat(p)
+	return err == nil && st.IsDir()
+}
+
+// dialectRuntimePresent reports whether any command-hook runtime has its
+// config directory under home.
+func dialectRuntimePresent(home string) bool {
+	for _, d := range hookdialect.All {
+		if d.Config.Layout != hookdialect.LayoutNone && isDir(filepath.Join(home, filepath.FromSlash(d.Config.Dir))) {
+			return true
+		}
+	}
+	return false
+}
+
+// relayClaudeSettings sets or removes the relay keys in the live Claude Code
+// settings; enabling needs the installed mod.
+func relayClaudeSettings(on bool, home, mod string, window int) error {
 	if on {
 		if _, err := os.Stat(mod); err != nil {
 			return fmt.Errorf("%w at %s: run aval install first", errRelayModMissing, mod)
@@ -63,7 +111,6 @@ func relaySetEnabled(on bool, flags uiFlags, c cmdIO) error {
 	if env == nil {
 		env = map[string]any{}
 	}
-	window := relayPolicy(c.env).HardTokens + compactionBuffer
 	if on && window < minCompactionWindow {
 		return fmt.Errorf("%w: %d tokens is under %d; set AVAL_RELAY_HARD_TOKENS to %d or more",
 			errRelayWindowTooSmall, window, minCompactionWindow, minCompactionWindow-compactionBuffer)
@@ -80,16 +127,7 @@ func relaySetEnabled(on bool, flags uiFlags, c cmdIO) error {
 			return err
 		}
 	}
-	if err := relayDialectConfig(on, home, runtime.GOOS); err != nil {
-		return err
-	}
-	tr := i18n.New(ui.Lang)
-	if on {
-		_, err = fmt.Fprintln(c.stdout, tr.T("cli.relay.enabled", i18n.Args{"window": window, "mod": mod}))
-	} else {
-		_, err = fmt.Fprintln(c.stdout, tr.T("cli.relay.disabled", nil))
-	}
-	return err
+	return nil
 }
 
 // editRelayEnv sets or removes the relay keys in env, leaving every other key

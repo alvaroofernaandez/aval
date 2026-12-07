@@ -261,6 +261,9 @@ func recordRelay(store statefs.Store, req relay.Request, action string, now time
 
 const reasonPaused = "paused" // aval relay pause in this repository
 
+// errRelayNoRuntime: enable found no supported runtime on this machine.
+var errRelayNoRuntime = errors.New("relay: no supported runtime is installed")
+
 // errRelayModMissing: enable found no installed relay mod.
 var errRelayModMissing = errors.New("relay: the relay mod is not installed")
 

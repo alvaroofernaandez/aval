@@ -1244,7 +1244,8 @@ aval relay doctor    # mod loaded, window matches, slow SessionStart hooks; exit
   aval notes the agent's own compaction and adds the capsule once after it, so it cannot steer the
   summary. `aval relay enable` writes those hook entries for each of Codex, Qwen Code, Gemini CLI,
   Cursor, Windsurf, Copilot and Kimi Code whose config directory exists, and `aval relay disable`
-  removes them; `aval sync` never turns them on and entries that are not aval's are left alone.
+  removes them. The Claude Code part (the mod and its settings) applies only when `~/.claude`
+  exists, and `enable` fails only when no supported agent is present; `aval sync` never turns them on and entries that are not aval's are left alone.
   Antigravity, Kiro and Trae have a hook dialect but no installer yet. None of these agents has
   been verified against the real program, so each stays at the floor tier, and `aval relay doctor`
   lists, as a limit and not a problem, that aval cannot compact before the agent does.
