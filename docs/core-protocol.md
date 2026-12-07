@@ -44,6 +44,12 @@ and the connection closes after either.
 | `task.new` | `{"cwd": "/abs/repo", "name": "login-fix", "base": "main"}` | `{"name", "path", "branch", "port", "workspace"}` |
 | `task.ls` | `{"cwd": "/abs/repo"}` | `[{"name", "path", "branch", "port", "workspace"}]` |
 | `task.rm` | `{"cwd": "/abs/repo", "name": "login-fix"}` | `{"branch_kept": false}` |
+| `review.diff` | `{"cwd": "/abs/repo", "path": "src/a.go"}`, `path` optional | `{"root", "branch", "files": [{"path", "old_path", "status", "binary", "untracked", "add", "del", "rows"}]}` |
+| `review.ls` | `{"cwd": "/abs/repo", "machine": ""}` | `[{"id", "key", "path", "side", "line", "code", "text"}]` |
+| `review.add` | `{"cwd", "machine", "path", "side": "new", "line": 3, "code": "...", "text": "..."}` | the comment |
+| `review.edit` | `{"cwd", "machine", "id", "text"}` | the comment |
+| `review.rm` | `{"cwd", "machine", "id"}` | `{}` |
+| `review.send` | `{"cwd", "machine", "workspace": "bg", "tab": "t1.tab", "terminal": "t1"}` | `{"terminal": "t1", "sent": 2}` |
 | `subscribe` | `{"terminals": ["t1"]}`, empty for every terminal | `{}`, then events |
 | `ui.show` | `{"id": "u1", "kind": "form", "payload": {...}}`, `id` empty for a new panel | `{"id": "u1", "rev": 1}` |
 | `ui.answer` | `{"id": "u1", "rev": 1, "answer": {...}}` | `{}` |
@@ -75,6 +81,43 @@ a bad name, an unknown `base` or a `cwd` that is not a repo is `bad_request`.
 `state` is `created`, `alive`, `restoring` or `exited`. `wait` without `timeout_ms`
 waits until the terminal exits. Byte fields (`data`, `tail`) are base64, as Go encodes
 `[]byte`. A subscribed connection should make no further requests.
+
+## Diff review
+
+The review methods (`review.*`, added within version 1) read the uncommitted diff of
+the repository holding `cwd`, keep line comments and send them to an agent. They
+need git on the core's `PATH`.
+
+`review.diff` lists the staged, unstaged and untracked files against `HEAD` (the empty
+tree before the first commit), sorted by path, without rows. With `path` it returns
+that one file with its `rows`: `kind` is `@` (hunk header), `+`, `-`, ` ` (context) or
+`\` (no newline marker), and `old` and `new` are the line numbers on each side, absent
+where a row has none. `status` is `M`, `A`, `D` or `R` (then `old_path` is the source).
+Tabs are expanded to 4-column stops. An untracked file is one all-added hunk; one that
+is larger than 1 MiB, not a plain file or holding a NUL byte is `binary` with no rows,
+and at most 500 untracked files are listed. A `path` that is not in the list, `../x`
+included, is `not_found`; a `cwd` that is not a repository is `bad_request`. Reading
+writes nothing under `.git`.
+
+Comments are stored in the state dir (`review/`, one file per machine, repository and
+branch, mode `0600`), so they survive a restart and a comment of another branch,
+repository or `machine` is never listed. `machine` is a name the client chooses for
+where the repository lives (empty for the core's own machine). `side` is `old` for a
+removed line and `new` for any other, `line` is its number on that side (1 or more),
+and `code` the text of the line. A blank `text`, a missing `path` or another `side` is
+`bad_request`; an unknown `id` is `not_found`.
+
+`review.send` types every comment of the repository into one terminal as a single
+bracketed paste followed by Enter, then deletes exactly those comments; any failure
+keeps them. The message lists the comments by file and line with the code of each.
+Control bytes other than newline and tab are dropped from it, so a comment cannot end
+the paste. The target is `terminal` when named, else the only agent of `tab` in
+`workspace`, else the only agent of `workspace`; an agent is a running terminal that
+has reported an `agent.state`. No comments is `bad_request`, no agent `not_found`,
+several agents with none named `ambiguous` (the message lists their ids), and an agent
+whose state is `working` or `blocked` `agent_busy` (the message says which). A named
+terminal that has exited is `not_running`. Sends are serialised, so no comment goes
+out twice.
 
 ## Generative UI panels
 
@@ -128,7 +171,9 @@ A client that never reads never slows the core or the other clients.
 | `handshake` | a first request that is not `hello` |
 | `peer` | a connection from another user |
 | `bad_request` | malformed JSON, missing params or an unknown method |
-| `not_found` | no terminal or panel with that id |
+| `not_found` | no terminal or panel with that id; for `review.*`, no such changed file, comment or agent |
+| `agent_busy` | `review.send` to an agent that is `working` or `blocked` |
+| `ambiguous` | `review.send` with several agents and none named |
 | `dirty` | `task.rm` of a worktree with uncommitted changes |
 | `has_children` | `kill` of a terminal with live sub-agents and no `children` |
 | `not_running` | `send` to a terminal that has exited |
