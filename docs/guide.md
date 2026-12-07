@@ -295,7 +295,7 @@ Full reference. `aval help` prints the usage, and so does a bare `aval` without 
 | `aval bench [--runs N] [--only hooks\|statusline] [--json]` | p50, p95 and max latency of the hooks and the status line against their budget (guard 10 ms, the rest 20 ms), in a temporary HOME; exits 1 when a p95 is over | no |
 | `aval usage [--by project\|session\|day\|consumer] [--window 5h\|7d] [--json] [--check] [--rate-limits <file\|->]` | Tokens, cost or plan share from the local agent transcripts; `--check` exits 1 when a budget is over | no |
 | `aval deps [--json] [--layer harness\|agent\|env]` | External tool inventory: layer, users, effect if missing, native substitute, and whether each is installed; exits 1 when a blocking tool is missing | no |
-| `aval guard list \| protect <path> \| level <rule> deny\|ask\|allow \| allow <command>` | Reads or edits the private guard policy and allow-list (atomic write, only from an interactive terminal; the guard denies these writes from an agent's Bash, `list` stays open) | no |
+| `aval guard list \| why <command> \| protect <path> \| level <rule> deny\|ask\|allow \| allow <command>\|--last` | Reads or edits the private guard policy and allow-list (atomic write, only from an interactive terminal; the guard denies these writes from an agent's Bash, `list` and `why` stay open). `why` prints the rule, level and layer that decide a command; `allow --last` allows the last denied command | no |
 | `aval notes [add next\|gotcha\|decision <text> [--evidence <path>]]` | Per-repo notes the agent sees at session start, in `.aval/notes.md` (git-ignored) | no |
 | `aval review assess [--base <ref>] [--json]` | Risk level of the diff and reviewers | no |
 | `aval hook <name>` | Agent hooks (JSON on stdin): `lessons`, `guard`, `rate-guard`, `plan-gate`, `rtk-rewrite`, `repo-profile`, `pre-push`, `fmt` | no |
@@ -541,6 +541,11 @@ resolved against the working directory; symlinks are not followed.
 A word that may be a secret (a bearer or basic token, a header or `NAME=` holding a token, key or password,
 a URL password, a long token-like string) is replaced by `***` and the record is marked redacted; a record
 over 2000 characters is cut and marked the same way.
+
+`aval guard why "cat .env"` prints the rule, the level and the layer (`built-in`, `global` or `project`) that
+decide a command from the current folder, and says when the allow-list lets it pass. In a terminal,
+`aval guard allow --last` appends the last denied command to `guard.allow`; a redacted or cut record is
+refused (add the command yourself with `aval guard allow`), and without a terminal nothing is written.
 
 OpenCode runs the same binary from `config/opencode/plugin/guard.ts` before every `bash` call: it only
 builds the PreToolUse JSON and throws the deny reason, so the rules, `guard.allow` and the temp-dir rule
