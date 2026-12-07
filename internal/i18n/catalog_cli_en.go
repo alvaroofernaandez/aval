@@ -158,6 +158,7 @@ var englishCLI = catalog{
 	// secrets
 	"cli.secrets.requested": {other: "aval: secret {name} requested and pending in .aval/secrets.manifest; store it with aval secrets set {name} (or gen, or capture)"},
 	"cli.secrets.pending":   {other: "secret {name} is pending: it was requested and has no value yet; store it with aval secrets set {name} (or gen, or capture)"},
+	"cli.secrets.otherenv":  {other: "secret {name} is not in the {env} environment of .aval/secrets.manifest; a prod secret needs aval secrets exec --env prod"},
 
 	// secrets scan
 	"cli.secrets.scan.gen":      {other: "{name} {at} missing: aval secrets gen {name}"},

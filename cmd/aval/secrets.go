@@ -22,7 +22,7 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/i18n"
 )
 
-const secretsUsage = "usage: aval secrets set NAME | get NAME [--show] | list | rm NAME | import [FILE] | exec [NAME[,NAME2]] -- cmd [args] | headers Header=NAME[,Header2=NAME2] | log [--limit N] | request NAME \"<why>\" | gen NAME [--length N] | capture NAME -- cmd [args] | scan"
+const secretsUsage = "usage: aval secrets set NAME | get NAME [--show] | list | rm NAME | import [FILE] | exec [--env dev|prod] [NAME[,NAME2]] -- cmd [args] | headers Header=NAME[,Header2=NAME2] | log [--limit N] | request NAME \"<why>\" | gen NAME [--length N] | capture NAME -- cmd [args] | scan"
 
 // secretsDeps is what the command needs from the machine: the keychain and the
 // way a child process starts.
@@ -95,11 +95,7 @@ func runSecrets(sub []string, c cmdIO, d secretsDeps) error {
 	case "import":
 		return secretsImport(sub[1:], c, d)
 	case "exec":
-		err := secretsExec(sub[1:], c, d)
-		if pe := (*secrets.PendingError)(nil); errors.As(err, &pe) {
-			return localizedError{err: err, text: d.tr(c).T("cli.secrets.pending", i18n.Args{"name": pe.Name})}
-		}
-		return err
+		return localizeExec(secretsExec(sub[1:], c, d), c, d)
 	case "headers":
 		return secretsHeaders(sub[1:], c, d)
 	case "request":
@@ -114,6 +110,18 @@ func runSecrets(sub []string, c cmdIO, d secretsDeps) error {
 		return secretsLog(sub[1:], c, d)
 	}
 	return newUsage(secretsUsage)
+}
+
+// localizeExec turns the refusals of exec, a pending name or a name of another
+// environment, into the user's language.
+func localizeExec(err error, c cmdIO, d secretsDeps) error {
+	if pe := (*secrets.PendingError)(nil); errors.As(err, &pe) {
+		return localizedError{err: err, text: d.tr(c).T("cli.secrets.pending", i18n.Args{"name": pe.Name})}
+	}
+	if ee := (*secrets.EnvError)(nil); errors.As(err, &ee) {
+		return localizedError{err: err, text: d.tr(c).T("cli.secrets.otherenv", i18n.Args{"name": ee.Name, "env": ee.Env})}
+	}
+	return err
 }
 
 // secretsList prints the keychain names, never a value.
@@ -300,11 +308,12 @@ func secretsGet(args []string, c cmdIO, d secretsDeps) error {
 // a terminal: an injected value is replaced by [secret:NAME] before the agent
 // reading the pipe sees it.
 func secretsExec(args []string, c cmdIO, d secretsDeps) error {
+	runEnv, args, ok := execEnv(args)
 	i := slices.Index(args, "--")
-	if i < 0 || i > 1 || i == len(args)-1 {
+	if !ok || i < 0 || i > 1 || i == len(args)-1 {
 		return newUsage(secretsUsage)
 	}
-	store, names, err := execNames(args[:i], d)
+	store, names, err := execNames(args[:i], runEnv, d)
 	if err != nil {
 		return err
 	}
@@ -339,19 +348,44 @@ func secretsExec(args []string, c cmdIO, d secretsDeps) error {
 	return spawnScrubbed(path, argv, env, vs, c, d)
 }
 
-// execNames returns the names exec injects, the given list or else the
-// manifest's, and the store that refuses every name the manifest marks
-// pending. The manifest is required only when it supplies the names.
-func execNames(list []string, d secretsDeps) (secrets.Store, []string, error) {
+// execEnv takes --env dev|prod (or --env=prod) out of the words before --;
+// dev when absent. Any other value is not ok.
+func execEnv(args []string) (string, []string, bool) {
+	env, rest := "dev", []string{}
+	for k := 0; k < len(args); k++ {
+		a := args[k]
+		switch {
+		case a == "--":
+			return env, append(rest, args[k:]...), true
+		case a == "--env" && k+1 < len(args):
+			env, k = args[k+1], k+1
+		case strings.HasPrefix(a, "--env="):
+			env = a[len("--env="):]
+		default:
+			rest = append(rest, a)
+			continue
+		}
+		if !slices.Contains(secrets.Envs, env) {
+			return "", nil, false
+		}
+	}
+	return env, rest, true
+}
+
+// execNames returns the names exec injects in env, the given list or else the
+// manifest's entries of env, and the store that refuses every name the
+// manifest marks pending or lists only under another environment. The
+// manifest is required only when it supplies the names.
+func execNames(list []string, env string, d secretsDeps) (secrets.Store, []string, error) {
 	es, err := secrets.LoadManifest(secrets.ProjectRoot(d.dir))
 	if err != nil && len(list) == 0 {
 		return nil, nil, err
 	}
-	names := secrets.Exprs(es)
+	names := secrets.Exprs(secrets.ForEnv(es, env))
 	if len(list) == 1 {
 		names = strings.Split(list[0], ",")
 	}
-	return secrets.RefusePending(d.store, es), names, nil
+	return secrets.RefuseEnv(secrets.RefusePending(d.store, es), es, env), names, nil
 }
 
 func hasFilePlaceholder(a string) bool { return strings.Contains(a, "{{secret-file:") }

@@ -683,7 +683,15 @@ func TestMessagesSecrets(t *testing.T) {
 		repo(t, dir, home)
 		write(t, filepath.Join(dir, ".aval", "secrets.manifest"), "GH=gh.token # pending: the release needs it\n")
 	}
+	prodOnly := func(t *testing.T, dir, home string) {
+		repo(t, dir, home)
+		write(t, filepath.Join(dir, ".aval", "secrets.manifest"), "prod: DB=db.prod\n")
+	}
 	runMessages(t, []msgCase{
+		{name: "exec of a prod secret without --env prod", setup: prodOnly, args: []string{"secrets", "exec", "db.prod", "--", "echo"}, env: []string{"AVAL_LANG=en"}, code: 1,
+			stderr: "error: secret db.prod is not in the dev environment of .aval/secrets.manifest; a prod secret needs aval secrets exec --env prod\n"},
+		{name: "exec of a prod secret without --env prod in Spanish", setup: prodOnly, args: []string{"secrets", "exec", "db.prod", "--", "echo"}, env: []string{"AVAL_LANG=es"}, code: 1,
+			stderr: "error: el secreto db.prod no está en el entorno dev de .aval/secrets.manifest; un secreto de prod necesita aval secrets exec --env prod\n"},
 		{name: "request", setup: repo, args: []string{"secrets", "request", "GH", "the release needs it"}, env: []string{"AVAL_LANG=en"},
 			stderr: "aval: secret GH requested and pending in .aval/secrets.manifest; store it with aval secrets set GH (or gen, or capture)\n"},
 		{name: "request in Spanish", setup: repo, args: []string{"secrets", "request", "GH", "the release needs it"}, env: []string{"AVAL_LANG=es"},
