@@ -42,6 +42,10 @@ the PR), then each shim follows with its vector.
 
 ## Owner runbook (what unblocks each shim)
 
+Tracked in follow-up issue #322 (milestone v0.7.1). #68 closes with the
+profile table of PR #300; the spikes, shims, install plans and doctor
+reporting continue there.
+
 Install the runtime yourself, then record the result in #68:
 
 - P1, P2: install `pi` (earendil-works). Does `session_before_compact` returning
@@ -59,7 +63,7 @@ Install the runtime yourself, then record the result in #68:
 Each pass flips `Spike` to `SpikePassed` and sets `Shim` in
 `internal/relay/runtime`, together with the shim and its install plan.
 
-## Left for those follow-ups
+## Left for those follow-ups (issue #322)
 
 Shims (TS and Python), `aval sync` install plans, `aval relay doctor` reading
 the plugin generation and the Hermes or OpenClaw occupant, and per-version

@@ -112,3 +112,27 @@ The goal of `odd/tasks/relay-autoclear.md` is that the person never types
 - **Windows owner.** The process that survives `/clear` is found with a
   toolhelp snapshot on Windows (`ps` elsewhere). Only the `windows-latest` CI
   job runs it; the mod's exec form and the hooks sync were already argv-based.
+
+## Amendment (2026-12-07): unverified manual checks of #65 move to a follow-up
+
+Owner decision, 2026-12-07: whatever cannot be verified on the agent machine is
+split into a follow-up issue, the gap is recorded here, and #65 closes. All of
+#65's code is merged. These checks need a logged-in interactive session or a
+Windows machine and have **not run**; nothing below is a claim that they pass.
+
+- **S1 `plugin`** (unverified): `$.session.compact()` from `turn.complete` in an
+  interactive session. The trigger ships on the documented API alone, as the
+  amendment above says. A refusal leaves compaction to Claude Code.
+- **S2** (unverified): the TUI after a mod answer, and whether `$.ui.log`,
+  `$.ui.toast` and `$.ui.notify` show (`notify` reporting `isSent:false` is
+  unknown). The OS-notifier fallback of #66 stays unbuilt until S2 reports.
+- **S4** (unverified): background shells, monitors and crons surviving a relay.
+  The "nothing restarts" design is the only evidence.
+- **S7** (unverified): the Windows smoke. Only the `windows-latest` CI job
+  runs `proc_windows_test.go`.
+- **Release dry-run**: not split out. It runs as part of the v0.4.0 release, which ships the v0.6.1 milestone.
+- **S1 `agentId`**: no longer needed. Subagents keep native compaction (owner,
+  2026-12-07).
+
+The exact steps for S1 `plugin`, S2, S4 and S7 are in follow-up issue #321. Each
+result lands there, and a gap becomes a further dated amendment.
