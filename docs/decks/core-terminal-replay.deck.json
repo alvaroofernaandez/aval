@@ -1,0 +1,41 @@
+{
+  "title": "Terminal replay for the desktop",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · terminal replay", "title": "Open the desktop and see your terminal as you left it", "lede": "Core keeps each terminal's recent bytes and streams new ones with a counter, so the app never loses or repeats a byte."},
+    {"layout": "statement", "eyebrow": "First, one word", "title": "A byte counter says where you are", "lede": "Every chunk of output says which byte it starts at. The next chunk must start where this one ended."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "Today a slow window silently loses output", "items": [
+      {"title": "Holes in the screen", "text": "A full queue drops output and leaves only a marker.", "tone": "warn"},
+      {"title": "Nothing to start from", "text": "A new window gets no past output, only what comes next.", "tone": "warn"},
+      {"title": "A broken picture", "text": "A terminal drawn from missing bytes shows garbage.", "tone": "warn"}
+    ]},
+    {"layout": "compare", "eyebrow": "The choice", "title": "Tell the window to start over, never freeze the agent", "items": [
+      {"tag": "rejected", "title": "Pause the terminal", "text": "One slow window would stall the agent and every other window.", "tone": "muted"},
+      {"tag": "chosen", "title": "Resend the recent bytes", "text": "The slow window gets a reset signal and the replay buffer. Nobody else waits.", "tone": "good"}
+    ]},
+    {"layout": "steps", "eyebrow": "How it works", "title": "Attach, stream, recover", "items": [
+      {"title": "Attach", "text": "The window asks for replay."},
+      {"title": "Replay", "text": "Core sends the last bytes it kept."},
+      {"title": "Live", "text": "New output follows, numbered."},
+      {"title": "Resync", "text": "If the window falls behind, it resets and gets the replay again.", "tone": "good"}
+    ]},
+    {"layout": "checklist", "eyebrow": "What is guaranteed", "title": "What a replay subscriber always gets", "items": [
+      {"title": "No hole without a signal", "text": "A lost range is always followed by a reset."},
+      {"title": "No duplicate", "text": "Bytes the replay covers are not sent twice."},
+      {"title": "Old clients unchanged", "text": "Only a window that asks for replay gets it."},
+      {"title": "The agent never waits", "text": "A client that never reads costs core nothing."}
+    ]},
+    {"layout": "section", "eyebrow": "Part two", "title": "Inside: how it is built", "lede": "The counter, the buffer and the reset, piece by piece."},
+    {"layout": "flow", "eyebrow": "The pieces", "title": "Terminal, buffer, queue, window", "items": [
+      {"title": "Terminal stream", "text": "Counts bytes and keeps the last ones."},
+      {"title": "Client queue", "text": "Turns dropped output into a reset marker.", "tone": "good"},
+      {"title": "Writer", "text": "Sends reset plus replay, skips what it covers."}
+    ]},
+    {"layout": "table", "eyebrow": "Decisions taken", "title": "Why it is built this way", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["Resync from the buffer", "A stalled window must not stall the agent", "Blocking the PTY reader"],
+      ["Opt in with replay", "Version 1 clients keep working", "Changing every subscriber"],
+      ["Default size by benchmark", "The 50 ms bound is the limit", "A guessed number"]
+    ]},
+    {"layout": "closing", "eyebrow": "Next step", "title": "Write the failing attach test first", "lede": "Replay before live output, with contiguous counters."}
+  ]
+}
