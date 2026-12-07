@@ -9,10 +9,19 @@ list GoReleaser generates from conventional commits (see [docs/releasing.md](doc
 This file keeps a short, dated summary per release and links the notes; the section
 "Before v0.1.0" is the history before versions existed.
 
-## Unreleased
+## v0.3.2 (2026-12-07)
+
+[Release notes](docs/releases/v0.3.2.md) · [Notas en español](docs/releases/v0.3.2.es.md)
+
+Secrets by name with a manifest, dev and prod environments, output scrubbing and a push to Dokploy; a guard policy with levels, presets and `aval guard why`; a hub view for secrets and guard levels; per-repo notes; and an early, incomplete look at aval core (the model, the PTY layer, `aval ctl`, protocol version 1) for v0.4.0. **Breaking:** the design pipeline (`aval design`, the `design-gate` and `design-shot-stop` hooks) is removed.
+
+### Breaking
+
+- **design:** the design pipeline is retired: `aval design ack|gate`, the `design-gate` and `design-shot-stop` hooks and the OpenCode design-gate plugin no longer exist; `aval shot` and `.agents/DESIGN.md` stay
 
 ### Features
 
+- **core:** `internal/term/pty`, a program on a PTY that outlives its clients, a bounded scrollback ring with absolute offsets and an OSC 7501 agent-state parser; the spike passed on an absolute criterion (p95 key-to-echo 0.154 to 0.228 ms, 100 of 100 disconnections and transitions; `docs/decisions/2026-12-07-core-pty-spike.md`); the OSC 7501 byte format is provisional (#11, #234)
 - **core:** `aval ctl serve` runs aval core on a private unix socket (0600, same-user peer check, one instance per state dir through a lock, JSON lines with a versioned handshake); `aval ctl run [--bg]`, `send`, `wait [--timeout]`, `ls [--json]` and `kill` drive its terminals, with exit codes 2 for usage, 3 when no core runs and 124 when `wait --timeout` runs out; subscribers get `terminal.output`, `agent.state` (once the PTY layer reports it) and `model.changed` events, each kind in order per terminal, through a bounded queue that turns dropped output into `terminal.gap` markers and never drops a state; each terminal runs on its own PTY and `kill` ends its process group (#13, #11, `docs/core-protocol.md`)
 - **secrets:** `.aval/secrets.manifest` entries take a `dev:` or `prod:` prefix (unprefixed lines stay in every environment, and a manifest without prefixes reads and saves as before); `aval secrets exec --env dev|prod` injects the entries of that environment, `dev` by default, and refuses a name listed only under another one; the guard rule `secrets-prod` asks before `aval secrets exec --env prod` by default, a repo policy can only tighten it, and the `run` auto-wrap stays `dev` (#184)
 - **lessons:** `secrets-by-name` teaches agents to refer to secrets by name only: `aval secrets exec` or a declared `run` prefix, `aval secrets request NAME` when one is missing, `aval secrets scan` for hard-coded ones; `aval hook lessons` injects it when a call touches `.env` files, `.pem`/`.key` files, or a command reads `.env` or prints a token, secret, API key or password variable
