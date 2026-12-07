@@ -57,7 +57,8 @@ func Locate(cwd string) (root, branch string, err error) {
 	if err != nil {
 		return "", "", err
 	}
-	root = strings.TrimSpace(string(out))
+	// git prints the top level with forward slashes, even on Windows.
+	root = filepath.FromSlash(strings.TrimSpace(string(out)))
 	branch = "HEAD"
 	if b, err := git(root, nil, "symbolic-ref", "--short", "-q", "HEAD"); err == nil {
 		branch = strings.TrimSpace(string(b))
