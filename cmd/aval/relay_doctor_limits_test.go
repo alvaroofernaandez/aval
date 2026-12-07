@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/alvaroofernaandez/aval/internal/relay"
 )
 
 // The honest limit: these runtimes give aval no way to compact before their
@@ -33,7 +35,40 @@ func TestDoctor_NoEarlyTrigger(t *testing.T) {
 			got[l.Runtime] = true
 		}
 	}
-	if !got["codex"] || !got["gemini"] || got["cursor"] || r.code != 0 {
-		t.Errorf("limits %+v, exit %d; want codex and gemini only, exit 0", d.Limits, r.code)
+	if got["codex"] || !got["gemini"] || got["cursor"] || r.code != 0 {
+		t.Errorf("limits %+v, exit %d; want gemini only (codex has an early trigger), exit 0", d.Limits, r.code)
+	}
+}
+
+// A compaction limit the user set is theirs: aval leaves it, and the doctor
+// reports the conflict, because the relay cannot compact early there.
+func TestDoctor_EarlyTriggerConflict(t *testing.T) {
+	home := relayDoctorHome(t, "{}", true)
+	mkdirHome(t, home, ".codex")
+	if err := os.WriteFile(filepath.Join(home, ".codex", "config.toml"), []byte("model_auto_compact_token_limit = 99000\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := relayCmd(home, nil, "enable"); err != nil {
+		t.Fatal(err)
+	}
+	r, d := runRelayDoctor(t, home)
+	found := false
+	for _, f := range d.Findings {
+		found = found || (f.Code == relay.FindEarlyTriggerConflict && f.Detail == "codex")
+	}
+	if !found || r.code != 1 {
+		t.Errorf("findings %+v, exit %d; want an early-trigger-conflict for codex, exit 1", d.Findings, r.code)
+	}
+}
+
+// With the relay off the user's key is not a conflict.
+func TestDoctor_EarlyTriggerNoConflictWhileRelayIsOff(t *testing.T) {
+	home := relayDoctorHome(t, "{}", true)
+	mkdirHome(t, home, ".codex")
+	if err := os.WriteFile(filepath.Join(home, ".codex", "config.toml"), []byte("model_auto_compact_token_limit = 99000\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, d := runRelayDoctor(t, home); len(d.Findings) != 0 {
+		t.Errorf("findings %+v with the relay off, want none", d.Findings)
 	}
 }

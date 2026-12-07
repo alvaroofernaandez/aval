@@ -120,6 +120,7 @@ var englishCLI = catalog{
 	"cli.relay.doctor.limit":         {other: "{runtime}: aval cannot compact before the runtime does; the relay only follows its own compaction"},
 	"cli.relay.doctor.limit.label":   {other: "limit"},
 	"cli.relay.doctor.slow":          {other: "a SessionStart hook runs after every relay and may be slow: {detail}"},
+	"cli.relay.doctor.conflict":      {other: "{detail}: model_auto_compact_token_limit is set in its config and is not aval's, so aval left it and the relay cannot compact early there"},
 	"cli.relay.log.row":              {other: "{at}  {trigger}  {action}  {before} to {after}"},
 	"cli.usage.cmd.review":           {other: "git-only risk tier and reviewer lenses"},
 	"cli.usage.cmd.config":           {other: "show or change aval settings (theme, glyphs, motion)"},

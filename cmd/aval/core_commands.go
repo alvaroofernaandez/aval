@@ -115,7 +115,7 @@ func runSync(repo, home string, args []string, dryRun bool, out io.Writer, tr i1
 		return checkSync(repo, home, out, tr)
 	}
 
-	res, err := txsync.Run(txsync.Options{
+	res, err := runSyncTx(txsync.Options{
 		Repo: repo, Home: home, PrivateDir: avalsync.PrivateDir(home), GOOS: runtime.GOOS, DryRun: *dry,
 		Source: repoCommit(repo),
 	})

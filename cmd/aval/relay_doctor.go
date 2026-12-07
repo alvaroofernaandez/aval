@@ -35,10 +35,11 @@ type relayLimit struct {
 // limitNoEarlyTrigger: aval cannot compact before the runtime's own threshold.
 const limitNoEarlyTrigger = "no-early-trigger"
 
-// dialectLimits lists the runtimes whose relay hooks are installed under home
-// and cannot be triggered early.
-func dialectLimits(home string) []relayLimit {
-	out := []relayLimit{}
+// dialectDoctor reads the runtimes whose relay hooks are installed under home.
+// A runtime with no early trigger is a limit; one whose early-trigger key is
+// the user's, not aval's, is a conflict (aval left it as it is).
+func dialectDoctor(home string) ([]relayLimit, []relay.Finding) {
+	limits, conflicts := []relayLimit{}, []relay.Finding{}
 	names := make([]string, 0, len(hookdialect.All))
 	for n := range hookdialect.All {
 		names = append(names, n)
@@ -46,15 +47,24 @@ func dialectLimits(home string) []relayLimit {
 	sort.Strings(names)
 	for _, n := range names {
 		d := hookdialect.All[n]
-		if d.Config.Layout == hookdialect.LayoutNone || d.EarlyTrigger {
+		if d.Config.Layout == hookdialect.LayoutNone {
 			continue
 		}
-		raw, err := os.ReadFile(filepath.Join(home, filepath.FromSlash(d.Config.Dir), filepath.FromSlash(d.Config.File)))
-		if err == nil && strings.Contains(string(raw), "hook relay "+n+" ") {
-			out = append(out, relayLimit{Code: limitNoEarlyTrigger, Runtime: n})
+		dir := filepath.Join(home, filepath.FromSlash(d.Config.Dir))
+		raw, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(d.Config.File)))
+		if err != nil || !d.Installed(raw) {
+			continue
+		}
+		if !d.EarlyTrigger {
+			limits = append(limits, relayLimit{Code: limitNoEarlyTrigger, Runtime: n})
+			continue
+		}
+		cfg, _ := os.ReadFile(filepath.Join(dir, filepath.FromSlash(d.Config.Limit)))
+		if d.LimitOf(cfg) == hookdialect.LimitUser {
+			conflicts = append(conflicts, relay.Finding{Code: relay.FindEarlyTriggerConflict, Detail: n})
 		}
 	}
-	return out
+	return limits, conflicts
 }
 
 // readRelayDoctor reads the live settings and the mod directory, nothing else:
@@ -85,10 +95,9 @@ func readRelayDoctor(c cmdIO) (relayDoctorReport, error) {
 	if w, ok := env[envWindow].(string); ok {
 		facts.Window, _ = strconv.Atoi(w)
 	}
-	rep.Limits = dialectLimits(home)
-	if found := relay.Diagnose(facts); found != nil {
-		rep.Findings = found
-	}
+	var conflicts []relay.Finding
+	rep.Limits, conflicts = dialectDoctor(home)
+	rep.Findings = append(append(rep.Findings, relay.Diagnose(facts)...), conflicts...)
 	return rep, nil
 }
 
@@ -144,9 +153,10 @@ func relayDoctorCmd(asJSON bool, flags uiFlags, c cmdIO) error {
 }
 
 var doctorKeys = map[string]string{
-	relay.FindModNotLoaded:    i18n.Key("cli.relay.doctor.mod"),
-	relay.FindWindowMismatch:  i18n.Key("cli.relay.doctor.window"),
-	relay.FindSlowSessionHook: i18n.Key("cli.relay.doctor.slow"),
+	relay.FindModNotLoaded:         i18n.Key("cli.relay.doctor.mod"),
+	relay.FindWindowMismatch:       i18n.Key("cli.relay.doctor.window"),
+	relay.FindSlowSessionHook:      i18n.Key("cli.relay.doctor.slow"),
+	relay.FindEarlyTriggerConflict: i18n.Key("cli.relay.doctor.conflict"),
 }
 
 func printRelayDoctor(rep relayDoctorReport, flags uiFlags, c cmdIO) error {
