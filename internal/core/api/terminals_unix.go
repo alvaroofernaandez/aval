@@ -22,7 +22,6 @@ const bg model.ID = "bg"
 type live struct {
 	pane model.ID
 	t    Terminal // nil until Spawn returns
-	tail []byte   // the last model.TailMax bytes of output
 	done chan struct{}
 }
 
@@ -306,7 +305,7 @@ func (s *Server) exited(id model.ID, code int) {
 		return
 	}
 	delete(s.live, id)
-	err := s.apply(model.Event{Op: model.OpState, Pane: l.pane, State: model.Exited, Code: code, Tail: l.tail})
+	err := s.apply(model.Event{Op: model.OpState, Pane: l.pane, State: model.Exited, Code: code, Tail: slices.Clone(s.streamOf(id).tail(model.TailMax))})
 	if err != nil && s.failed == nil {
 		s.failed = fmt.Errorf("api: recording the exit of %s: %w", id, err)
 	}
@@ -323,9 +322,8 @@ func (k sink) Output(p []byte) {
 	k.s.mu.Lock()
 	defer k.s.mu.Unlock()
 	if l := k.s.live[k.id]; l != nil {
-		l.tail = append(l.tail, p...)
-		l.tail = l.tail[max(0, len(l.tail)-model.TailMax):]
-		k.s.output(string(k.id), p)
+		seq := k.s.streamOf(k.id).add(p, max(k.s.replayMax, model.TailMax))
+		k.s.output(string(k.id), seq, p)
 	}
 }
 

@@ -54,7 +54,7 @@ func TestEventsArriveInOrderPerTerminal(t *testing.T) {
 	want := []api.Event{
 		{Event: api.EvOutput, Terminal: "t1", Data: []byte("a")},
 		{Event: api.EvAgentState, Terminal: "t1", State: "working"},
-		{Event: api.EvOutput, Terminal: "t1", Data: []byte("b")},
+		{Event: api.EvOutput, Terminal: "t1", Seq: 1, Data: []byte("b")},
 	}
 	if got := until(t, sub, exitedEvent); !reflect.DeepEqual(got, want) {
 		t.Errorf("events of t1:\n got %+v\nwant %+v", got, want)
