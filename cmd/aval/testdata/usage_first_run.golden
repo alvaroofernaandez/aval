@@ -55,6 +55,8 @@ Agent tooling
                             <url | file.html> [--widths=390,768,1440] [--out=dir]
   aval review             git-only risk tier and reviewer lenses
                             assess [--base] [--json]
+  aval job                durable background jobs that outlive a chat
+                            run [--] <command...> | attach|status|tail|kill <id> | list [--json]
   aval guard              what the guard does per rule: list, protect a path, set a level, allow a command
                             list | protect <path> | level <rule> deny|ask|allow | allow <command>
   aval notes              per-repo notes the agent sees at session start

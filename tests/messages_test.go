@@ -343,6 +343,8 @@ Agent tooling
                             <url | file.html> [--widths=390,768,1440] [--out=dir]
   aval review             git-only risk tier and reviewer lenses
                             assess [--base] [--json]
+  aval job                durable background jobs that outlive a chat
+                            run [--] <command...> | attach|status|tail|kill <id> | list [--json]
   aval guard              what the guard does per rule: list, protect a path, set a level, allow a command
                             list | protect <path> | level <rule> deny|ask|allow | allow <command>
   aval notes              per-repo notes the agent sees at session start
@@ -452,6 +454,8 @@ Herramientas de agentes
                             <url | file.html> [--widths=390,768,1440] [--out=dir]
   aval review             nivel de riesgo según git y lentes de revisión
                             assess [--base] [--json]
+  aval job                trabajos en segundo plano que sobreviven a un chat
+                            run [--] <command...> | attach|status|tail|kill <id> | list [--json]
   aval guard              qué hace el guard por regla: listar, proteger una ruta, fijar un nivel, permitir un comando
                             list | protect <path> | level <rule> deny|ask|allow | allow <command>
   aval notes              notas del repo que el agente ve al empezar la sesión

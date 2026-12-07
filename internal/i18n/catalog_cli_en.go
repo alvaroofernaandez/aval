@@ -50,6 +50,7 @@ var englishCLI = catalog{
 	"cli.lint.usage":                 {other: "usage: aval lint [path] [--json]"},
 	"cli.lint.summary":               {other: "{errors} error(s), {warnings} warning(s)"},
 	"cli.usage.cmd.relay":            {other: "context relay: status, log, pause, enable"},
+	"cli.usage.cmd.job":              {other: "durable background jobs that outlive a chat"},
 	"cli.usage.cmd.secrets":          {other: "keychain secrets: set, get, list, rm, exec"},
 	"cli.usage.cmd.ctl":              {other: "drive aval core's terminals: serve, run, send, wait, ls, kill"},
 	"cli.usage.cmd.notes":            {other: "per-repo notes the agent sees at session start"},

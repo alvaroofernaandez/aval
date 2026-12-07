@@ -56,6 +56,7 @@ flowchart TD
   cmd_aval --> relay_adapter_claudehook
   cmd_aval --> relay_adapter_claudemod
   cmd_aval --> relay_adapter_facts
+  cmd_aval --> relay_adapter_jobs
   cmd_aval --> relay_adapter_mcpserver
   cmd_aval --> relay_adapter_notify
   cmd_aval --> relay_adapter_statefs
