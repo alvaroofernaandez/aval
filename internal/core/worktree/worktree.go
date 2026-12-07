@@ -61,10 +61,12 @@ func root(dir string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	common = filepath.FromSlash(common) // git prints forward slashes on Windows
 	if filepath.Base(common) == ".git" {
 		return filepath.Dir(common), nil
 	}
-	return git(dir, "rev-parse", "--show-toplevel")
+	top, err := git(dir, "rev-parse", "--show-toplevel")
+	return filepath.FromSlash(top), err
 }
 
 func validName(n string) bool {
@@ -208,7 +210,7 @@ func List(dir string) ([]Task, error) {
 		for _, line := range strings.Split(block, "\n") {
 			switch k, v, _ := strings.Cut(line, " "); k {
 			case "worktree":
-				t.Path = v
+				t.Path = filepath.FromSlash(v)
 			case "branch":
 				t.Branch = strings.TrimPrefix(v, "refs/heads/")
 			}
