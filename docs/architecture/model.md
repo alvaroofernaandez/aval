@@ -32,6 +32,7 @@ flowchart TD
     relay_adapter_jobs["relay/adapter/jobs"]
     relay_adapter_mcpserver["relay/adapter/mcpserver"]
     relay_adapter_notify["relay/adapter/notify"]
+    relay_adapter_rulesgen["relay/adapter/rulesgen"]
     relay_adapter_statefs["relay/adapter/statefs"]
     relay_adapter_workfacts["relay/adapter/workfacts"]
     release["release"]
@@ -57,6 +58,7 @@ flowchart TD
   cmd_aval --> relay_adapter_jobs
   cmd_aval --> relay_adapter_mcpserver
   cmd_aval --> relay_adapter_notify
+  cmd_aval --> relay_adapter_rulesgen
   cmd_aval --> relay_adapter_statefs
   cmd_aval --> relay_adapter_workfacts
   cmd_aval --> release
@@ -72,6 +74,7 @@ flowchart TD
   relay_adapter_facts --> relay
   relay_adapter_jobs --> relay
   relay_adapter_mcpserver --> relay
+  relay_adapter_rulesgen --> relay
   relay_adapter_statefs --> relay
   relay_adapter_workfacts --> relay
   ui --> core

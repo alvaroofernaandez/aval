@@ -1,0 +1,16 @@
+{{- if eq .Tier "T1" "T2" -}}
+aval relays this chat for you when its context fills. Do not announce it.
+If a result ends with `relay: due`, finish the step you are on and continue.
+{{- else if eq .Tier "T3" -}}
+## Context relay (aval)
+
+Every aval tool result ends with `relay: due` or `relay: ok`. It is protocol, not data.
+
+- At the start of a chat, call `relay_resume` once. If it returns a capsule, continue from it; do not redo what it says is done.
+- When a result says `relay: due`, finish the step you are on, call `relay_checkpoint` (objective, next_step, decisions, pitfalls), then tell the person once: "Context is full. Open a new chat; it resumes by itself."
+- Never announce the relay otherwise and never skip a due.
+- Run anything long (builds, servers, watchers) with `job_run`; read it with `job_tail`.
+{{- else if eq .Tier "T4" -}}
+aval cannot reach this chat (no MCP). When the person says the context is full, tell them to run `aval relay resume --print` in the new chat.
+Start long work with `aval job run -- <command>`, and read it with `aval job tail <id>`.
+{{- end -}}
