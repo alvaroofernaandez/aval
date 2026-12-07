@@ -58,7 +58,7 @@ func runDev(repoFlag string, args []string) error {
 		return fmt.Errorf("unknown dev command %q (shell, run, reset, ls, rm, diff, project, check)", sub)
 	}
 
-	repo, err := resolveRepo(repoFlag)
+	repo, err := resolveDevRepoWith(repoFlag, os.Getenv)
 	if err != nil {
 		return err
 	}
@@ -133,7 +133,7 @@ func devLs(base string) error {
 // machine, using the same dry-run paths as `aval --dry-run` and
 // `aval sync --dry-run`. The symlink probe runs in a temp dir, not in HOME.
 func devDiff(repoFlag, home string, out io.Writer) error {
-	repo, err := resolveRepo(repoFlag)
+	repo, err := resolveDevRepoWith(repoFlag, os.Getenv)
 	if err != nil {
 		return err
 	}

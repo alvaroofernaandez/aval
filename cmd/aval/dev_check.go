@@ -84,7 +84,7 @@ func runDevCheck(args []string, repoFlag string, flags uiFlags, c cmdIO) error {
 	}
 	dir := env.dir
 	if dir == "" {
-		if dir, err = resolveRepoWith(repoFlag, c.env); err != nil {
+		if dir, err = resolveDevRepoWith(repoFlag, c.env); err != nil {
 			return err
 		}
 	}

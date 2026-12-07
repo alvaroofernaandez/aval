@@ -190,7 +190,7 @@ func runDevDocs(args []string, repoFlag string, c cmdIO) error {
 	}
 	target := *out
 	if target == "" {
-		repo, err := resolveRepoWith(repoFlag, c.env)
+		repo, err := resolveDevRepoWith(repoFlag, c.env)
 		if err != nil {
 			return err
 		}
