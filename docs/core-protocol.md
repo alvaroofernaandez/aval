@@ -175,3 +175,40 @@ within version 1: a subscriber without `replay` is served exactly as above.
 | `stale` | `ui.answer` or `ui.wait` on a revision the panel has left |
 | `spawn` | the command could not start (the terminal is recorded `exited` with 127) |
 | `internal` | anything else; the message says what |
+
+## Conformance
+
+A client in any language is correct when it passes the conformance suite of this
+repository, not when it shares Go code (ADR 0008, ADR 0011). The suite plays the core:
+
+```
+aval ctl conformance --protocol 1 -- <client command and arguments>
+```
+
+`--protocol` pins the version the client targets (an `aval` without a suite for it
+fails). For each case the runner listens on a temporary unix socket, starts the client
+command, plays the case's script and compares what the client printed. It prints `ok`
+or `FAIL <case>: <reason>` per case and exits 1 when any fails.
+
+The cases are JSON files in `internal/core/api/conformance/v1/`: `client` (what the
+client does once connected), `script` (`recv` a request the client must send, `send`
+a line the core sends, `close`) and `expect` (the lines the client must print). In a
+`recv`, a string `"@name"` binds the value the client sent (its request id) and a
+`send` repeats it; two names must bind different values, and a request id must be a
+positive integer. A `recv` lists the fields the request must have; extra fields pass.
+
+The client under test is a small adapter around the client library, run once per case
+with `AVAL_CONFORMANCE_SOCKET` (the socket), `AVAL_CONFORMANCE_CASE_FILE` (the case
+file) and `AVAL_CONFORMANCE_PROTOCOL`. It connects the way the library does, with the
+handshake, and prints one JSON line to stdout for each step, then exits 0:
+
+| Step | Line |
+| --- | --- |
+| connect | `{"connect": "ok"}`, or `{"connect": "error", "code": "<error code>"}` (`""` when the failure is not an error response) |
+| each `{"call": method, "params": ...}` of `client` | `{"result": <result>}` or `{"error": {"code", "message"}}` |
+| each `{"events": n}` of `client` | `n` lines `{"event": <the event as received>}`, in arrival order |
+
+Protocol 1 covers the handshake (hello first, a refused version, a refused peer),
+request ids, error shapes and the order of events. It does not yet check the params
+and results of each method beyond `hello`, `ls`, `subscribe` and the errors above;
+a case for a method is added with the method.
