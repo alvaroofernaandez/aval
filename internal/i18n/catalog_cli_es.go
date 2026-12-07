@@ -115,6 +115,8 @@ var spanishCLI = catalog{
 	"cli.relay.doctor.ok":            {other: "sin problemas"},
 	"cli.relay.doctor.mod":           {other: "el mod del relay no está cargado: ejecuta aval install, luego aval relay enable y reinicia Claude Code ({mod})"},
 	"cli.relay.doctor.window":        {other: "la ventana de compactación no coincide con el umbral del relay: ejecuta aval relay enable"},
+	"cli.relay.doctor.limit":         {other: "{runtime}: aval no puede compactar antes que el runtime; el relay solo sigue su propia compactacion"},
+	"cli.relay.doctor.limit.label":   {other: "limite"},
 	"cli.relay.doctor.slow":          {other: "un hook de SessionStart se ejecuta tras cada relay y puede ser lento: {detail}"},
 	"cli.relay.log.row":              {other: "{at}  {trigger}  {action}  {before} a {after}"},
 	"cli.usage.cmd.review":           {other: "nivel de riesgo según git y lentes de revisión"},

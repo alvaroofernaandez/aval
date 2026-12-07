@@ -4,12 +4,14 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 
 	"github.com/alvaroofernaandez/aval/internal/i18n"
 	"github.com/alvaroofernaandez/aval/internal/relay"
 	"github.com/alvaroofernaandez/aval/internal/relay/adapter/claudemod"
+	"github.com/alvaroofernaandez/aval/internal/relay/runtime/hookdialect"
 )
 
 // relayDoctorReport is what `aval relay doctor` reports; the JSON keys are the
@@ -17,15 +19,49 @@ import (
 type relayDoctorReport struct {
 	Tier     string          `json:"tier"`
 	Findings []relay.Finding `json:"findings"`
-	tier     relay.Tier
-	mod      string
+	// Limits are what the relay cannot do on a runtime; information, not a
+	// problem, so they never change the exit code.
+	Limits []relayLimit `json:"limits"`
+	tier   relay.Tier
+	mod    string
+}
+
+// relayLimit is one honest limit of a runtime.
+type relayLimit struct {
+	Code    string `json:"code"`
+	Runtime string `json:"runtime"`
+}
+
+// limitNoEarlyTrigger: aval cannot compact before the runtime's own threshold.
+const limitNoEarlyTrigger = "no-early-trigger"
+
+// dialectLimits lists the runtimes whose relay hooks are installed under home
+// and cannot be triggered early.
+func dialectLimits(home string) []relayLimit {
+	out := []relayLimit{}
+	names := make([]string, 0, len(hookdialect.All))
+	for n := range hookdialect.All {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	for _, n := range names {
+		d := hookdialect.All[n]
+		if d.Config.Layout == hookdialect.LayoutNone || d.EarlyTrigger {
+			continue
+		}
+		raw, err := os.ReadFile(filepath.Join(home, filepath.FromSlash(d.Config.Dir), filepath.FromSlash(d.Config.File)))
+		if err == nil && strings.Contains(string(raw), "hook relay "+n+" ") {
+			out = append(out, relayLimit{Code: limitNoEarlyTrigger, Runtime: n})
+		}
+	}
+	return out
 }
 
 // readRelayDoctor reads the live settings and the mod directory, nothing else:
 // no process, no network.
 func readRelayDoctor(c cmdIO) (relayDoctorReport, error) {
 	tier := relay.TierOf(claudemod.Capabilities, relay.ModeNativeUI)
-	rep := relayDoctorReport{Tier: tier.String(), tier: tier, Findings: []relay.Finding{}}
+	rep := relayDoctorReport{Tier: tier.String(), tier: tier, Findings: []relay.Finding{}, Limits: []relayLimit{}}
 	home, err := userHomeDir(c.env)
 	if err != nil || home == "" {
 		return rep, nil
@@ -49,6 +85,7 @@ func readRelayDoctor(c cmdIO) (relayDoctorReport, error) {
 	if w, ok := env[envWindow].(string); ok {
 		facts.Window, _ = strconv.Atoi(w)
 	}
+	rep.Limits = dialectLimits(home)
 	if found := relay.Diagnose(facts); found != nil {
 		rep.Findings = found
 	}
@@ -124,6 +161,9 @@ func printRelayDoctor(rep relayDoctorReport, flags uiFlags, c cmdIO) error {
 	}
 	for _, f := range rep.Findings {
 		rows = append(rows, [2]string{tr.T("cli.relay.doctor.label", nil), tr.T(doctorKeys[f.Code], i18n.Args{"detail": f.Detail, "mod": rep.mod})})
+	}
+	for _, l := range rep.Limits {
+		rows = append(rows, [2]string{tr.T("cli.relay.doctor.limit.label", nil), tr.T("cli.relay.doctor.limit", i18n.Args{"runtime": l.Runtime})})
 	}
 	if err := writeRows(c.stdout, rows); err != nil {
 		return fmt.Errorf("relay doctor: %w", err)

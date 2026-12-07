@@ -1240,6 +1240,14 @@ aval relay doctor    # mod loaded, window matches, slow SessionStart hooks; exit
   queued. Such a prompt runs in the old session first; the capsule carries it only when it
   compacts again before the clear, so send nothing while a level 3 relay is pending.
   The level 2 hooks are in the settings `aval sync` installs and do nothing unless `AVAL_RELAY=1`.
+- Other agents get a weaker relay through their own command hooks, `aval hook relay <agent> <event>`:
+  aval notes the agent's own compaction and adds the capsule once after it, so it cannot steer the
+  summary. `aval relay enable` writes those hook entries for each of Codex, Qwen Code, Gemini CLI,
+  Cursor, Windsurf, Copilot and Kimi Code whose config directory exists, and `aval relay disable`
+  removes them; `aval sync` never turns them on and entries that are not aval's are left alone.
+  Antigravity, Kiro and Trae have a hook dialect but no installer yet. None of these agents has
+  been verified against the real program, so each stays at the floor tier, and `aval relay doctor`
+  lists, as a limit and not a problem, that aval cannot compact before the agent does.
 - Each applied relay is one line of `~/.local/state/aval/relay/metrics.jsonl` (mode 0600),
   written when the mod first measures the new context; `status` and `log` read it.
 - After that first measure the mod starts `aval relay notify`, without waiting for it: a

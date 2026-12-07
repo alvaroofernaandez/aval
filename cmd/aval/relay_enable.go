@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strconv"
 	"strings"
 
@@ -78,6 +79,9 @@ func relaySetEnabled(on bool, flags uiFlags, c cmdIO) error {
 		if err := writeSettings(path, raw, settings); err != nil {
 			return err
 		}
+	}
+	if err := relayDialectConfig(on, home, runtime.GOOS); err != nil {
+		return err
 	}
 	tr := i18n.New(ui.Lang)
 	if on {
