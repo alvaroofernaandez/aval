@@ -27,7 +27,7 @@ func story() []Event {
 	}
 }
 
-func replay(t *testing.T, events []Event) Model {
+func replay(t testing.TB, events []Event) Model {
 	t.Helper()
 	var m Model
 	for _, e := range events {
