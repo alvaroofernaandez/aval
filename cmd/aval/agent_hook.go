@@ -99,7 +99,16 @@ func gateHook(in io.Reader, out io.Writer, getenv func(string) string, home func
 // The allow-list is read only after a rule matched (ADR 0009).
 func runGuard(in io.Reader, out io.Writer, getenv func(string) string) {
 	home, _ := userHomeDir(getenv)
-	guard.Run(in, out, guard.RunOptions{Home: home, Getenv: getenv, ReadFile: os.ReadFile, Exists: exists})
+	guard.Run(in, out, guard.RunOptions{Home: home, Getenv: getenv, ReadFile: os.ReadFile, Exists: exists, WriteFile: writePrivate})
+}
+
+// writePrivate replaces a private file, creating its folder: the guard's
+// last-deny record, written only when a command was denied.
+func writePrivate(path string, data []byte) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return err
+	}
+	return os.WriteFile(path, data, 0o600)
 }
 
 func lessonsOptions(getenv func(string) string) lessons.Options {

@@ -17,6 +17,8 @@ type RunOptions struct {
 	// Exists reports whether a path exists (a stat, never an exec). Nil means
 	// no project policy is looked for.
 	Exists func(string) bool
+	// WriteFile stores the last denied command (see recordDeny). Nil records nothing.
+	WriteFile func(path string, data []byte) error
 }
 
 // AllowPath is where the allow-list lives: $AVAL_PRIVATE_DIR/guard.allow, else
@@ -98,6 +100,9 @@ func Run(in io.Reader, out io.Writer, o RunOptions) {
 		decision = "ask"
 	default:
 		return
+	}
+	if d.Deny {
+		recordDeny(o, d.Rule, p.ToolInput.Command)
 	}
 	type specific struct {
 		HookEventName            string `json:"hookEventName"`
