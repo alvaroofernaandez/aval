@@ -99,7 +99,7 @@ func gateHook(in io.Reader, out io.Writer, getenv func(string) string, home func
 // The allow-list is read only after a rule matched (ADR 0009).
 func runGuard(in io.Reader, out io.Writer, getenv func(string) string) {
 	home, _ := userHomeDir(getenv)
-	guard.Run(in, out, guard.RunOptions{Home: home, Getenv: getenv, ReadFile: os.ReadFile})
+	guard.Run(in, out, guard.RunOptions{Home: home, Getenv: getenv, ReadFile: os.ReadFile, Exists: exists})
 }
 
 func lessonsOptions(getenv func(string) string) lessons.Options {

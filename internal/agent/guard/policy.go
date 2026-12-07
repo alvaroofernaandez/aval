@@ -18,7 +18,11 @@ const (
 // ErrPolicy marks a policy file that cannot be used.
 var ErrPolicy = errors.New("invalid guard policy")
 
-const policyFile = "guard.policy"
+const (
+	policyFile   = "guard.policy"
+	projectDir   = ".aval"
+	maxRepoDepth = 64
+)
 
 var levelRank = map[string]int{LevelAllow: 0, LevelAsk: 1, LevelDeny: 2}
 
@@ -76,6 +80,7 @@ func (e effective) level(rule string) string {
 // policyLoader reads the layers once, the first time a decision needs them.
 type policyLoader struct {
 	o    RunOptions
+	cwd  string
 	done bool
 	eff  effective
 }
@@ -88,13 +93,22 @@ func (l *policyLoader) get() effective {
 	return l.eff
 }
 
-// load merges base < global. A layer that cannot be read or parsed
+// load merges base < global < project. A layer that cannot be read or parsed
 // is skipped, never trusted: the layers below it stand and the reason says so.
 func (l *policyLoader) load() effective {
 	e := effective{levels: map[string]string{}}
 	if p, ok := l.layer(&e, PolicyPath(l.o.Getenv, l.o.Home)); ok {
 		for r, lv := range p.Levels {
 			e.levels[r] = lv
+		}
+	}
+	if root := l.repoRoot(); root != "" {
+		if p, ok := l.layer(&e, filepath.Join(root, projectDir, policyFile)); ok {
+			for r, lv := range p.Levels {
+				if levelRank[lv] > levelRank[e.level(r)] { // a project policy only tightens
+					e.levels[r] = lv
+				}
+			}
 		}
 	}
 	return e
@@ -115,6 +129,26 @@ func (l *policyLoader) layer(e *effective, file string) (Policy, bool) {
 		return Policy{}, false
 	}
 	return p, true
+}
+
+// repoRoot walks up from the payload's cwd to the folder holding .git, with
+// stats only. "" when there is none.
+func (l *policyLoader) repoRoot() string {
+	if l.o.Exists == nil || l.cwd == "" {
+		return ""
+	}
+	d := filepath.FromSlash(l.cwd)
+	for i := 0; i < maxRepoDepth; i++ {
+		if l.o.Exists(filepath.Join(d, ".git")) {
+			return d
+		}
+		parent := filepath.Dir(d)
+		if parent == d {
+			break
+		}
+		d = parent
+	}
+	return ""
 }
 
 // note is appended to a reason when a policy layer was ignored.
