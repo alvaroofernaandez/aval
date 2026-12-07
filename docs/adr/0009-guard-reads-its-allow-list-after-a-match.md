@@ -43,3 +43,12 @@ starts nothing and uses no network.
   nothing.
 - `aval budget` holds the guard hook to 10 ms, tighter than the generic 20 ms.
 - `AGENTS.md` carries a dated amendment that points here.
+
+## Amendments
+
+### 2026-12-07
+
+The guard also reads a layered policy (`guard.policy`, global and project),
+loaded when a rule matched or a file reader needs the extra protected paths,
+never for a command that is neither. `guard.allow` keeps this ADR's behaviour
+unchanged. See [ADR 0012](0012-guard-policy-levels.md).
