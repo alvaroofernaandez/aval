@@ -292,6 +292,7 @@ Full reference. `aval help` prints the usage, and so does a bare `aval` without 
 | `aval generations build\|list\|diff <a> <b>\|activate <id>\|rollback [<id>]\|pin <id>\|unpin <id>\|prune\|consumer <name> [<id>] [--json]` | Immutable, content-addressed snapshots of what aval renders for every agent (Claude Code, Pi); activate and roll back through the sync transaction | build, activate, rollback, pin, prune, consumer |
 | `aval uninstall [--dry-run] [--yes]` | Removes this repo's links and returns what was displaced | yes |
 | `aval budget [--json] [--skip-hooks] [--runs N]` | Always-on context and hook latency | no |
+| `aval bench [--runs N] [--only hooks\|statusline] [--json]` | p50, p95 and max latency of the hooks and the status line against their budget (guard 10 ms, the rest 20 ms), in a temporary HOME; exits 1 when a p95 is over | no |
 | `aval usage [--by project\|session\|day\|consumer] [--window 5h\|7d] [--json] [--check] [--rate-limits <file\|->]` | Tokens, cost or plan share from the local agent transcripts; `--check` exits 1 when a budget is over | no |
 | `aval deps [--json] [--layer harness\|agent\|env]` | External tool inventory: layer, users, effect if missing, native substitute, and whether each is installed; exits 1 when a blocking tool is missing | no |
 | `aval notes [add next\|gotcha\|decision <text> [--evidence <path>]]` | Per-repo notes the agent sees at session start, in `.aval/notes.md` (git-ignored) | no |
