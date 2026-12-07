@@ -51,6 +51,8 @@ func Load(repo string) (Config, error) {
 	}
 	s, err := LoadSettings(filepath.Join(repo, "config", "claude", "settings.json"))
 	c.Hooks, c.Permissions, c.MCP.Denied, c.Native = s.Hooks, s.Permissions, s.MCP.Denied, s.Native
+	// The generative UI tool (docs/core-protocol.md) is served to every runtime.
+	c.MCP.Servers = append(c.MCP.Servers, MCPServer{Name: "aval-ui", Command: "aval", Args: []string{"ctl", "ui-mcp"}})
 	return c, err
 }
 
