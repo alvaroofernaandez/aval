@@ -1,0 +1,63 @@
+{
+  "title": "Per-task worktrees and sub-agents",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · core-worktree", "title": "One task, one workspace, one tree of agents", "lede": "aval creates the worktree, gives it its own port and knows which agent started which."},
+    {"layout": "statement", "eyebrow": "First, one word", "title": "A task is a worktree you can throw away", "lede": "A folder on its own branch, with your ignored .env files and a port no other task uses."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "Parallel work is manual today", "items": [
+      {"title": "wt only lives in zsh", "text": "The core cannot create or clean a worktree.", "tone": "warn"},
+      {"title": "Agents are flat", "text": "Every terminal sits in one background workspace.", "tone": "warn"},
+      {"title": "No parent", "text": "Nobody knows which agent started which.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "How it works", "title": "Four steps from idea to cleanup", "items": [
+      {"title": "task new login-fix", "text": "Worktree, branch, .env files and port."},
+      {"title": "run --workspace", "text": "The agent starts inside that task."},
+      {"title": "run --parent t1", "text": "It starts sub-agents under itself."},
+      {"title": "task rm login-fix", "text": "Only if the tree is clean.", "tone": "good"}
+    ]},
+    {"layout": "timeline", "eyebrow": "An example", "title": "Two tasks at once", "items": [
+      {"tag": "09:00", "title": "task new login-fix", "text": "Port 3142, branch login-fix."},
+      {"tag": "09:01", "title": "task new api-v2", "text": "Port 3377, a different one.", "tone": "good"},
+      {"tag": "09:40", "title": "Cancel the parent agent", "text": "aval lists its 2 sub-agents first.", "tone": "warn"},
+      {"tag": "10:10", "title": "task rm login-fix", "text": "Clean and merged: tree and branch go."}
+    ]},
+    {"layout": "checklist", "eyebrow": "What is kept", "title": "Safe by default", "items": [
+      {"title": "Dirty trees survive", "text": "task rm refuses and removes nothing."},
+      {"title": "Unmerged branches survive", "text": "Only the worktree goes; aval says so."},
+      {"title": "Ports are stable", "text": "Stored in .env.local, same after a restart."},
+      {"title": "wt works as before", "text": "Same commands, now backed by aval."}
+    ]},
+    {"layout": "section", "eyebrow": "Part two", "title": "Inside: how it is built", "lede": "The pieces and why they are shaped this way."},
+    {"layout": "flow", "eyebrow": "The pieces", "title": "Git helper, model, socket, client", "items": [
+      {"title": "Worktree helper", "text": "Runs git; picks the port; copies .env files."},
+      {"title": "Model", "text": "Terminal gains a parent; a task is a workspace.", "tone": "good"},
+      {"title": "Socket methods", "text": "task.new, task.ls, task.rm; run and kill grow."},
+      {"title": "aval ctl and wt", "text": "Thin callers of the socket."}
+    ]},
+    {"layout": "tree", "eyebrow": "How it decides", "title": "Cancelling an agent", "items": [
+      {"title": "No live children?", "tag": "Stop it", "tone": "good"},
+      {"title": "Live children and no flag?", "tag": "Refuse and list them", "tone": "warn"},
+      {"title": "Live children and --children?", "tag": "Stop them first, then it"}
+    ]},
+    {"layout": "table", "eyebrow": "Decisions taken", "title": "Why it is built this way", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["Tasks live on disk", "The worktree is the truth; no copy to drift", "A Task entity in the model"],
+      ["Probe for a free port", "Distinct ports are a requirement", "Hash alone, which can collide"],
+      ["Refuse, then confirm with a flag", "The core has no terminal to ask on", "An interactive prompt"],
+      ["Additive protocol, still version 1", "Existing clients keep working", "Bumping to version 2"]
+    ]},
+    {"layout": "table", "eyebrow": "Map", "title": "Where each part lives", "columns": ["Part", "Place"], "rows": [
+      ["Worktree helper", "internal/core/worktree"],
+      ["Parent and workspace", "internal/core/model, internal/core/api"],
+      ["Commands", "aval ctl task, ctl run, ctl kill"],
+      ["Protocol", "docs/core-protocol.md"]
+    ]},
+    {"layout": "steps", "eyebrow": "The road", "title": "Five small pull requests", "items": [
+      {"title": "Plan and deck", "text": "This page."},
+      {"title": "Worktree helper", "text": "Tested on temporary git repos.", "tone": "good"},
+      {"title": "Parent in model and API", "text": "run, ls, kill."},
+      {"title": "Task methods and ctl", "text": "The commands people type."},
+      {"title": "wt delegates", "text": "Docs and changelog."}
+    ]},
+    {"layout": "closing", "eyebrow": "Next step", "title": "Build the worktree helper first", "lede": "Not planned here: resize, and refusing task rm while agents run."}
+  ]
+}
