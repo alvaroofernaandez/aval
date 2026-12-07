@@ -138,7 +138,11 @@ The numbers are the same 5 runs as above; nothing was measured again.
 **GO.** `internal/term/pty` (ring, OSC 7501 parser, session), the
 `creack/pty` dependency and the `ptybench` bench land in the main tree in
 the PRs chained after this one. The reproduce commands above then work
-from `main`, with no `git switch`.
+from `main`, with no `git switch`. Two changes landed with the bench: tmux
+runs on a socket inside the test's temporary directory (`-S`, not
+`-L ptybench-<pid>`), so no socket file is left behind, and every helper the
+bench re-executes runs with `-test.run=^$`, so a helper that loses its role
+cannot start the bench again.
 
 The OSC 7501 format above is **provisional, to be verified against real
 agent output.** #234 tracks verifying or adapting it.
