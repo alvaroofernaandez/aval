@@ -198,7 +198,7 @@ There are two tiers, picked from the terminal's capabilities:
 Rules for both tiers:
 - A state glyph is always followed by its word (`√ linked`).
 - No emoji, no Nerd Font icons, no powerline glyphs. States colour the glyph only; the word uses `text`. The Dingbat check marks fail `aval design gate emoji`, so the tiers use `√` and `×`.
-- The one exception to "no icons" is the hub's nine entry icons (see Hub icons below): one cell wide each, from that table only, never as decoration anywhere else.
+- The one exception to "no icons" is the hub's ten entry icons (see Hub icons below): one cell wide each, from that table only, never as decoration anywhere else.
 - Box drawing and block element characters (`▗▟█▛▜▙▀▄▌▐`) are allowed for the
   hub wordmark only. Nothing else uses them as decoration.
 - No em dashes in UI copy.
@@ -297,13 +297,13 @@ Rows: Version, Repo, Doctor, Backup, Theme.
 
 ### Menu
 
-Nine entries in four groups of at most three (Hick). Group names sit in a left
+Ten entries in four groups of at most three (Hick). Group names sit in a left
 gutter, so they cost no rows; the gutter appears from 60 columns up.
 
 | Group | Entries |
 | --- | --- |
 | Set up | Install, Update, Sync |
-| Health | Doctor |
+| Health | Doctor, Secrets |
 | Undo | Backups, Uninstall |
 | Tools | Settings, Dev sandbox, About |
 
@@ -313,7 +313,8 @@ gutter, so they cost no rows; the gutter appears from 60 columns up.
   (so monochrome terminals still see it), and the detail pane shows its reason**
   in place of the description. It never disappears, so the menu does not
   reflow. With no
-  repository only Install, Backups, Settings and About are live. Without a
+  repository only Install, Backups, Settings, About and Secrets (it reads
+  the current project, not the aval checkout) are live. Without a
   checkout or Go, Dev sandbox reads "needs a checkout and Go".
 
 ### Hub icons
@@ -330,6 +331,7 @@ Doctor uses `⊞`, which keeps the plus of the ASCII `+`.
 | Update | `⟳` | `@` | `u` |
 | Sync | `⇄` | `=` | `s` |
 | Doctor | `⊞` | `+` | `d` |
+| Secrets | `⊡` | `$` | `e` |
 | Backups | `◷` | `o` | `b` |
 | Uninstall | `⌫` | `x` | `x` |
 | Settings | `⎈` | `*` | `,` |
@@ -363,7 +365,7 @@ Icons are `muted`. The selected entry's icon and name are bold ink (`strong`).
   urgent state, else the description. **Compact** does not show it.
 - **Shortcuts:** a letter opens its entry directly, as enter would. The letters
   come from the key map, so the `?` help and the hint line
-  (`i u s d b x , v a jump`) never drift.
+  (`i u s d e b x , v a jump`) never drift.
 
 ### Navigation
 
@@ -412,6 +414,17 @@ Without a TTY, output is plain and byte-stable for scripts. Hooks, `statusline`
 and `tmux` helpers never read the visual settings.
 
 ## 8. Decision Log
+
+### 2026-12-07: Hub Secrets entry (pending owner approval of its icon)
+Issue #185 adds a tenth entry, Secrets, to the Health group (two entries, so
+Hick holds): the project's declared secrets with their state and the guard
+rules with their effective level. Its icon `⊡` sits beside Doctor's `⊞`, is
+one cell, non-ambiguous and passes the emoji gate; `⚿` and `⚷` were rejected
+for an ambiguous or wide East Asian width. The ASCII icon is `$` (a shell
+variable) and the letter `e` (`s` is Sync). The icon table is owner-approved,
+so this icon awaits that approval. A level change is a destructive confirm on
+Cancel whose safety line is the `aval guard level` command that undoes it; a
+level the project policy set is locked and the view says why (ADR 0012).
 
 ### 2026-11-23: The TUI speaks English and Spanish
 The owner approved i18n for the TUI and the human CLI (`odd/tasks/i18n.md`, ADR 0006). Every string a person reads in the TUI comes from the message catalog; machine output (`--json`, hooks, `statusline`, logs, generated files) stays English. Decided questions:

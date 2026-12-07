@@ -39,7 +39,7 @@ file-lines|internal/ui/operation.go|539
 file-lines|internal/ui/screen_backups.go|646
 file-lines|internal/ui/screen_dev.go|564
 file-lines|internal/ui/screen_doctor.go|525
-file-lines|internal/ui/screen_hub.go|952
+file-lines|internal/ui/screen_hub.go|909
 file-lines|internal/ui/screen_settings.go|530
 func-lines|cmd/aval/deck.go|deckBuild|85
 func-lines|cmd/aval/dev.go|runDev|91

@@ -133,8 +133,13 @@ func (s secretsView) body(l layout, h int) []string {
 		}
 	}
 	for _, e := range s.entries {
+		// A `dev:` or `prod:` line is tagged with its environment, muted.
 		k, word := s.state(e)
-		out = append(out, cell(e.Name)+t.State(k, c.fit(word, max(l.width-hubCursorW-nw-4, 1))))
+		tag := ""
+		if e.Env != "" {
+			tag = "  " + t.Muted.Render(e.Env)
+		}
+		out = append(out, cell(e.Name)+t.State(k, c.fit(word, max(l.width-hubCursorW-nw-4-lipgloss.Width(tag), 1)))+tag)
 	}
 	if s.listErr != nil {
 		out = append(out, "")

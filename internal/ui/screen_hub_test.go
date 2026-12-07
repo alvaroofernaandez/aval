@@ -121,7 +121,7 @@ func TestHubWithoutRepoDisablesEntriesWithReason(t *testing.T) {
 	svc.Repo, svc.RepoErr = "", errNoRepo
 	a := startedHub(t, false, svc)
 	h := a.stack[0].(hub)
-	live := map[string]bool{viewInstall: true, viewBackups: true, viewSettings: true, viewAbout: true}
+	live := map[string]bool{viewInstall: true, viewBackups: true, viewSettings: true, viewAbout: true, viewSecrets: true}
 	for _, e := range hubMenu {
 		reason := h.unavailable(e)
 		if live[e.view] && reason != "" {
@@ -285,8 +285,8 @@ func TestHubReturnReloadsBackupsAndDoctor(t *testing.T) {
 	}
 	a, _ = routerStep(a, key("enter"))
 	a, _ = routerStep(a, escKey())
-	// 80x20 has no room for the wordmark, so the panel spans the full width.
-	out := renderModelAt(a, 80, 20)
+	// 80x21 has no room for the wordmark, so the panel spans the full width.
+	out := renderModelAt(a, 80, 21)
 	if !strings.Contains(out, "Backup   today 09:00  install") {
 		t.Errorf("returning did not reload the backup row:\n%s", out)
 	}

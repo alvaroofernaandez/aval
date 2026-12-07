@@ -12,12 +12,13 @@
               @ Actualizar   | Enlazar las configuraciones del repositorio...
               = Sincronizar  |
   Salud       + Doctor    ! 1| Repo      ~/.aval
-  Deshacer    o Copias      4| Ejecución hoy 12:54
-              x Desinstalar  |
-  Útiles      * Ajustes      | enter  elegir qué enlazar
+              $ Secretos     | Ejecución hoy 12:54
+  Deshacer    o Copias      4|
+              x Desinstalar  | enter  elegir qué enlazar
+  Útiles      * Ajustes      |
               # Sandbox dev 2|
               i Acerca de    |
 
   ----------------------------------------------------------------------------
   1 aviso  abra Doctor para verlo
-  up/down mover  enter abrir  i u s d b x , v a saltar  ? ayuda  q salir
+  up/down mover  enter abrir  i u s d e b x , v a saltar  ? ayuda  q salir
