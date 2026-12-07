@@ -78,6 +78,73 @@ func TestRunHookRtkRewriteWithoutRtkIsASilentNoOp(t *testing.T) {
 	}
 }
 
+// secretsRepo is a repository whose manifest declares `npm run deploy`, and a
+// folder inside it.
+func secretsRepo(t *testing.T, manifest string) string {
+	t.Helper()
+	root := t.TempDir()
+	sub := filepath.Join(root, "web")
+	for _, d := range []string{filepath.Join(root, ".git"), filepath.Join(root, ".aval"), sub} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(root, ".aval", "secrets.manifest"), []byte(manifest), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	return sub
+}
+
+func rewriteHook(t *testing.T, cwd, cmd string) string {
+	t.Helper()
+	in, _ := json.Marshal(map[string]any{"cwd": cwd, "tool_input": map[string]string{"command": cmd}})
+	var out bytes.Buffer
+	if err := runHook([]string{"rtk-rewrite"}, procIO(bytes.NewReader(in), &out)); err != nil {
+		t.Fatal(err)
+	}
+	return out.String()
+}
+
+func TestRunHookRewriteWrapsADeclaredCommand(t *testing.T) {
+	t.Setenv("PATH", t.TempDir()) // no rtk: the wrap does not need it
+	cwd := secretsRepo(t, "API=api.key\nrun npm run deploy\n")
+	cases := []struct{ cmd, want string }{
+		{"npm run deploy --prod", `"command": "aval secrets exec -- npm run deploy --prod"`},
+		{"npm run deploy && echo ok", ""},
+		{"npm test", ""},
+		{"aval secrets exec -- npm run deploy", ""},
+	}
+	for _, c := range cases {
+		got := rewriteHook(t, cwd, c.cmd)
+		if c.want == "" && got != "" || !strings.Contains(got, c.want) {
+			t.Errorf("%q: output %q, want it to contain %q", c.cmd, got, c.want)
+		}
+	}
+}
+
+func TestRunHookRewriteFailsSafe(t *testing.T) {
+	t.Setenv("PATH", t.TempDir())
+	for name, cwd := range map[string]string{
+		"no manifest":      t.TempDir(),
+		"invalid manifest": secretsRepo(t, "run npm run deploy\nNOT A LINE\n"),
+	} {
+		if got := rewriteHook(t, cwd, "npm run deploy"); got != "" {
+			t.Errorf("%s: output %q, want no rewrite", name, got)
+		}
+	}
+}
+
+// The guard judges the original command, and the wrapped form must not be
+// denied either when the agent runs it directly.
+func TestGuardDoesNotDenyTheWrappedForm(t *testing.T) {
+	testenv.SetHome(t, t.TempDir())
+	in, _ := json.Marshal(map[string]any{"cwd": t.TempDir(), "tool_name": "Bash", "tool_input": map[string]string{"command": "aval secrets exec -- npm run deploy --prod"}})
+	var out bytes.Buffer
+	if err := runHook([]string{"guard"}, procIO(bytes.NewReader(in), &out)); err != nil || out.Len() != 0 {
+		t.Errorf("guard on the wrapped form: output %q err=%v, want silent allow", out.String(), err)
+	}
+}
+
 func rateGuardEnv(t *testing.T) string {
 	t.Helper()
 	cfg := t.TempDir()

@@ -387,6 +387,16 @@ While the mark is there, `aval secrets exec` refuses the name, from the manifest
 an error naming it, and the command does not start. Storing the value with `set`, `gen` or `capture` drops the mark. A
 manifest without marks reads as before.
 
+**Declared commands** ([ADR 0013](adr/0013-rewrite-reads-the-secrets-manifest.md)). A `run <command prefix>` line in
+the manifest declares a command that needs the secrets, for example `run npm run deploy`. In Claude Code the Bash
+rewrite hook (`aval hook rtk-rewrite`) runs a declared command as `aval secrets exec -- <command>`, so the agent does
+not have to remember the wrapper. A command matches when its leading words equal the prefix word for word: `run npm run
+deploy` matches `npm run deploy --prod`, not `npm run deployment`. A command holding `;`, `&`, `|`, `$`, a backtick,
+`>`, `<` or a line break is never rewritten (`aval secrets exec` runs argv, not a shell), nor is one that already starts
+with `aval secrets exec`; a prefix holding one of them makes the manifest invalid. A missing, unreadable or invalid
+manifest rewrites nothing and the command runs as written. The guard still judges the command as the agent wrote it. A
+declared command is not passed to rtk. Other runtimes do not rewrite: there, run `aval secrets exec --` yourself.
+
 **Generating and capturing.** Neither prints the value, and both add `NAME=NAME` to the manifest (or clear the pending
 mark of the entry that already names `NAME`). `aval secrets gen NAME [--length N]` stores a random value drawn with
 `crypto/rand` from `[A-Za-z0-9]` (safe unquoted in an env var, a shell argument and a URL), 32 characters by default;

@@ -22,6 +22,7 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/agent/repoprofile"
 	"github.com/alvaroofernaandez/aval/internal/agent/rtkhook"
 	"github.com/alvaroofernaandez/aval/internal/core/doctor"
+	"github.com/alvaroofernaandez/aval/internal/core/secrets"
 	"github.com/alvaroofernaandez/aval/internal/deck"
 )
 
@@ -49,7 +50,8 @@ func runHook(args []string, c cmdIO) error {
 	case "guard":
 		runGuard(in, out, getenv)
 	case "rtk-rewrite":
-		rtkhook.Run(in, out, c.stderr, rtkhook.Lookup())
+		// One hook owns updatedInput for Bash: the secrets wrap first, else rtk.
+		rtkhook.Run(in, out, c.stderr, rtkhook.Lookup(), wrapDeclared)
 	case "pre-push":
 		return runPrePush(args[1:], in, out, c.stderr, getenv)
 	case "fmt":
@@ -211,4 +213,18 @@ func splitFlags(args []string, valued ...string) (pos []string, flags map[string
 		}
 	}
 	return pos, flags
+}
+
+// wrapDeclared runs a command the project's secrets manifest declares under
+// `aval secrets exec --` (ADR 0013). The repository is found with stats only;
+// a missing, unreadable or invalid manifest wraps nothing.
+func wrapDeclared(cwd, cmd string) (string, bool) {
+	if cwd == "" {
+		return "", false
+	}
+	runs, err := secrets.LoadRuns(secrets.ProjectRoot(cwd))
+	if err != nil {
+		return "", false
+	}
+	return secrets.Wrap(cmd, runs)
 }
