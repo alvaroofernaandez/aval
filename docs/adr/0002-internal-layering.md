@@ -117,3 +117,13 @@ list the removed packages.
 files against are passed in by `cmd/aval` as `lint.Options`, so the package
 never reaches into the command table. It is a rule of its own because
 `archRules` matches `internal/lint` exactly.
+
+### 2026-12-07 (relay transport)
+
+`internal/relay/adapter/jsonrpc` is the one transport the ACP client and the
+Codex app-server client share (issue #70, plan `odd/tasks/relay-acp.md`).
+`internal/relay/adapter/acp` may import it, and nothing else besides
+`internal/relay`: two adapters must not each carry a copy of the framing and
+the id correlation. `archRules` gets a rule of its own for `acp` ahead of the
+`internal/relay/*` wildcard; the transport itself stays under that wildcard
+and imports nothing internal.
