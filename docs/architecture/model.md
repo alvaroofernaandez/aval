@@ -59,6 +59,7 @@ flowchart TD
   cmd_aval --> i18n
   cmd_aval --> lint
   cmd_aval --> relay
+  cmd_aval --> relay_adapter_acp
   cmd_aval --> relay_adapter_claudehook
   cmd_aval --> relay_adapter_claudemod
   cmd_aval --> relay_adapter_facts
@@ -76,6 +77,7 @@ flowchart TD
   cmd_aval --> ui
   cmd_aval --> ui_caps
   cmd_aval --> ui_cli
+  cmd_aval -.->|test| relay_adapter_jsonrpc
   cmd_aval -.->|test| testenv
   core --> release
   core -.->|test| testenv

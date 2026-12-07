@@ -26,6 +26,8 @@ type cmdIO struct {
 	shot *shotDeps
 	// memory is the store `aval memory` runs on; nil opens the one --store names.
 	memory memory.Store
+	// agent starts the ACP agent of `aval relay run`; nil spawns the process.
+	agent func(argv []string, dir string, stderr io.Writer) (agentProc, error)
 }
 
 // exitCode is an error that ends run with exactly this code and prints
