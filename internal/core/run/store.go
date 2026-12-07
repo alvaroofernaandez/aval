@@ -57,6 +57,7 @@ func (s Store) Claim(r Run) error {
 	if err := os.MkdirAll(s.Dir, 0o755); err != nil {
 		return err
 	}
+	r.Started = r.Started.UTC() // one zone on disk, so a reload is deterministic
 	b, err := json.Marshal(r)
 	if err != nil {
 		return err
@@ -84,6 +85,7 @@ func (s Store) Claim(r Run) error {
 
 // Save replaces the record of r, all or nothing.
 func (s Store) Save(r Run) error {
+	r.Started = r.Started.UTC() // one zone on disk, so a reload is deterministic
 	b, err := json.Marshal(r)
 	if err != nil {
 		return err
