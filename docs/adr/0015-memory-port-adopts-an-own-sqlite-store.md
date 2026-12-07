@@ -41,9 +41,9 @@ a 20 ms budget, so the owner decided to build the own store.
 - **Pure Go driver, `modernc.org/sqlite`.** GoReleaser builds darwin, linux
   and windows with `CGO_ENABLED=0`, which rules out cgo drivers. FTS5 is
   compiled into the driver (`SQLITE_ENABLE_FTS5`) and a test proves it
-  (`TestSQLiteDriverHasFTS5`). The pinned version is v1.46.0, the newest that
-  needs only Go 1.24; later ones need Go 1.26 and would raise the toolchain
-  pin of the whole repo for no feature this store uses.
+  (`TestSQLiteDriverHasFTS5`). The pinned version is v1.64.0 with
+  `modernc.org/libc` v1.80.1, which need Go 1.26; the repo moved to 1.26 for
+  this reason (see Measured).
 - **Engram stays selectable**: `--store engram` or `AVAL_MEMORY_STORE=engram`
   (the flag wins). Nothing else changes for a caller; `aval memory` has one
   syntax for both stores.
@@ -60,45 +60,50 @@ a 20 ms budget, so the owner decided to build the own store.
 ## Measured
 
 Whole process, from exec to exit, over 10,000 observations in a throwaway
-state dir (`BenchmarkMemoryProcess10k`, 100 and 200 runs per case, Apple M4).
-The machine was shared with other builds, so two conditions are reported:
+state dir (`BenchmarkMemoryProcess10k`, release flags, Apple M4). The machine
+was shared with other builds, so the load average is given:
 
-| Case | p50 | p95 |
+| Case | p50 | p95 | Load average |
+| --- | --- | --- | --- |
+| `aval memory search` (2 x 200 runs) | 9.6 and 10.8 ms | 14.3 and 15.9 ms | about 7 to 8 |
+| `aval memory context` (2 x 200 runs) | 12.0 and 12.8 ms | 16.9 and 23.8 ms | about 7 to 8 |
+
+Both meet the 20 ms budget at the median and search meets it at p95; one
+context run crossed it at p95 (23.8 ms) while the machine was loaded.
+
+**Start-up cost of the driver, found and fixed.** With `modernc.org/libc`
+v1.67.6 to v1.76.0 (the releases that build on Go 1.25), the darwin build
+parsed `/etc/services` and `/etc/protocols` in an `init()` of
+`honnef.co/go/netdb`: 2.9 to 3.1 ms, 3.6 MB and 44,055 allocations in every
+`aval` process, hooks included (`GODEBUG=inittrace=1`; 110M instructions
+retired for `aval version`, against 53M without the driver). `aval version`
+took 4.6 ms on `main` and 8.3 ms with the driver, and `TestGuardHookLatency`
+and `TestLessonsHookLatency` (limit 10 ms) failed. libc v1.80.1 loads the
+files lazily on first use (`sync.Once`) and needs Go 1.26, so the repo
+moved to Go 1.26 (Go 1.25 is out of support as well). Measured on 2026-12-07
+with that version (300 runs, load average 8.6 to 9.3):
+
+| Command | `main` | With the driver, libc v1.80.1 |
 | --- | --- | --- |
-| `aval memory search`, quiet (100 runs) | 14.4 ms | 16.9 ms |
-| `aval memory context`, quiet (100 runs) | 11.1 ms | 15.0 ms |
-| `aval memory search`, load average about 16 (2 x 200 runs) | 17.9 and 18.7 ms | 34.7 and 29.4 ms |
-| `aval memory context`, load average about 16 (2 x 200 runs) | 14.5 and 14.7 ms | 21.4 and 19.7 ms |
+| `aval version` | 7.0 ms | 6.9 ms |
+| `aval hook guard` | 5.4 ms | 5.8 ms |
 
-Breakdown, `hyperfine` with the load at about 16: a no-op process
-(`/usr/bin/true`) takes 1.2 ms and `aval version` takes 7.1 ms on `main`
-without the SQLite driver but 9.6 ms with it (300 runs each, same
-conditions): linking the driver adds about 2.5 ms to every `aval` process,
-hooks included, although the package inits themselves measure under 0.1 ms
-(`GODEBUG=inittrace=1`); the cost is in loading the larger binary, a reading
-not profiled. So the floor of a call is aval's own process start, 7 to 10 ms,
-and the open, query and print add 5 to 8 ms on a store of 10,000
-observations. The budget holds at the median in every run and at the 95th
-percentile on a quiet machine; under load the process start, not the query,
-is what crosses 20 ms. Nothing was tuned.
+The `netdb` init is gone from the `inittrace` and the instructions retired
+are 53.9M. The hook latency tests pass with their limits unchanged (guard
+hook: min 5.4 ms, median 6.2 ms).
 
-The extra start-up has a consequence: `TestGuardHookLatency` and
-`TestLessonsHookLatency` (limit 10 ms) fail with the driver
-linked in on a loaded machine and pass on `main` under the same load. That
-trade-off is open for the owner: relax those limits, or keep the driver out
-of the hook path (a separate helper binary for `aval memory`).
-
-Cost: the binary grows by 3.8 MB (15.3 MB to 19.1 MB, stripped, darwin
-arm64); `go.mod` gains the driver and eight indirect modules. No test in
-`tests/` budgets the binary size.
+Cost: the binary grows by about 3.8 MB (15.4 MB to 19.4 MB, stripped,
+darwin arm64); `go.mod` gains the driver and eight indirect modules. No
+test in `tests/` budgets the binary size.
 
 ## Rejected alternatives
 
 - **Keeping Engram as the only store.** 231 ms a call cannot meet the 20 ms
   budget, and no flag on the CLI skips its startup cost.
 - **A cgo SQLite driver.** Breaks `CGO_ENABLED=0` cross compilation.
-- **The latest `modernc.org/sqlite`.** Needs Go 1.26 and `golang.org/x/sys`
-  v0.49; the repo pins Go 1.25.
+- **Staying on Go 1.25 with an older driver.** The libc releases that build
+  on Go 1.25 run the `/etc/services` parsing in every process; a separate
+  helper binary or a forked libc would have cost more than the toolchain move.
 - **Speaking Engram's MCP or HTTP API instead of the CLI.** More surface to
   fake in CI, and it does not make the own store unnecessary.
 - **A new top level `internal/memory` package.** It would need an ADR 0002
@@ -117,4 +122,4 @@ arm64); `go.mod` gains the driver and eight indirect modules. No test in
 - Every test passes a temporary data or state dir; `TestEngramNeverRunsWithoutItsDataDir`
   fails when a call could reach Engram's default store, and the CLI tests set
   `XDG_STATE_HOME` so none reaches the real aval state.
-- Revisit the Go pin of the driver when the repo moves to Go 1.26.
+- `go.mod` declares `go 1.26.0` because the driver requires it; the pin test compares the minor version.
