@@ -502,6 +502,9 @@ nothing to find out. To allow one command, add it as a full line (whitespace is 
 `~/.config/aval/private/guard.allow` (`$AVAL_PRIVATE_DIR/guard.allow`); it matches that command and no other.
 The file is read only after a rule matched (ADR 0009), so every other command does no read, no exec and no
 network, and `aval budget` holds the hook to 10 ms.
+OpenCode runs the same binary from `config/opencode/plugin/guard.ts` before every `bash` call: it only
+builds the PreToolUse JSON and throws the deny reason, so the rules, `guard.allow` and the temp-dir rule
+stay in Go. A missing binary, a timeout (5 s) or output that is not JSON lets the command through.
 
 **Rate guard** (`aval hook rate-guard`). Some hosts ban the client IP after a burst of requests: Helice
 (`innohelp.es`, `helice.app`) did, after ~45 back-to-back `curl` calls. The PreToolUse hook (`Bash`) denies a

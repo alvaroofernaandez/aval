@@ -13,6 +13,7 @@ This file keeps a short, dated summary per release and links the notes; the sect
 
 ### Features
 
+- **guard:** `config/opencode/plugin/guard.ts` runs `aval hook guard` before every OpenCode `bash` call and throws the deny reason; no rule logic in TypeScript, fail-open without the binary
 - **notes:** `aval notes` keeps short per-repo notes (`next`, `gotcha`, `decision`) in `.aval/notes.md`, git-ignored; the session start shows the live ones, and a note whose evidence file is gone, older than 60 days or past 25 entries or 2 KB is dropped; text that looks like a secret is refused
 - **secrets:** `aval doctor --security --fix` rewrites literal http/sse headers to `headersHelper` plus `aval secrets headers <server>`, and secret flag arguments to the `{{secret:NAME}}` placeholder that `aval secrets exec` expands
 - **secrets:** the `integration` build tag runs against the real Secret Service on Ubuntu and the Credential Manager on Windows in CI; `AVAL_REQUIRE_STORE` turns a missing store into a failure instead of a skip
