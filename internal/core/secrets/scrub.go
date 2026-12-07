@@ -99,11 +99,25 @@ func (s *scrubber) Close() error {
 	return s.scan(s.tail, true)
 }
 
-// Injected returns the secrets a child receives: the NAME of every entry of
-// names (NAME or VAR=NAME) and every {{secret:NAME}} or {{secret-file:NAME}}
-// placeholder of argv, with
-// the value read from s.
+// Injected returns the secrets a child receives, the InjectedNames, with the
+// value read from s.
 func Injected(s Store, names, argv []string) ([]Value, error) {
+	ns := InjectedNames(names, argv)
+	vs := make([]Value, 0, len(ns))
+	for _, n := range ns {
+		v, err := s.Get(n)
+		if err != nil {
+			return nil, err
+		}
+		vs = append(vs, Value{n, v})
+	}
+	return vs, nil
+}
+
+// InjectedNames is the sorted, unique NAME of every entry of names (NAME or
+// VAR=NAME) and of every {{secret:NAME}} or {{secret-file:NAME}} placeholder
+// of argv.
+func InjectedNames(names, argv []string) []string {
 	var ns []string
 	for _, n := range names {
 		if _, secret, ok := strings.Cut(n, "="); ok {
@@ -119,14 +133,5 @@ func Injected(s Store, names, argv []string) ([]Value, error) {
 		}
 	}
 	slices.Sort(ns)
-	ns = slices.Compact(ns)
-	vs := make([]Value, 0, len(ns))
-	for _, n := range ns {
-		v, err := s.Get(n)
-		if err != nil {
-			return nil, err
-		}
-		vs = append(vs, Value{n, v})
-	}
-	return vs, nil
+	return slices.Compact(ns)
 }

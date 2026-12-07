@@ -406,6 +406,13 @@ environment. The walk starts at the project root, skips `.git`, `node_modules`, 
 binary files and files over 1 MiB, and drops variables every machine sets (`HOME`, `PATH`, `PWD`, `USER`, `SHELL`,
 `TMPDIR`, `LANG`, `TERM`, `NODE_ENV`, `CI`). It writes nothing.
 
+**Usage log** (`aval secrets log [--limit N]`). Before its command starts, each `aval secrets exec` appends one JSON
+line to `secrets.log` in the private folder (`$AVAL_PRIVATE_DIR`, else `~/.config/aval/private/`; file 0600, folder
+0700): the time in UTC (RFC 3339), the session (`CLAUDE_CODE_SESSION_ID`, empty outside a session), the base name of the
+command and the secret names it injects. It never holds a value or the rest of the command line. `aval secrets log`
+prints the last 50 runs (`--limit N` for another count), newest last. A log that cannot be written is reported once on
+stderr and the command still runs. The log is never rotated.
+
 The real stores are tested in CI on Ubuntu (Secret Service through `gnome-keyring` and `secret-tool`, in a private
 `dbus-run-session`) and on Windows (Credential Manager) with `go test -tags integration ./internal/core/secrets/...`;
 macOS keeps the login keychain, which a runner cannot unlock, so run that command locally there. Latency: with the
