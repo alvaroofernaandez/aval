@@ -22,6 +22,7 @@ flowchart TD
     devmode["devmode"]
     devmode_check["devmode/check"]
     devops["devops/*"]
+    diffreview["diffreview"]
     docs["docs/*"]
     herdr["herdr/*"]
     i18n["i18n"]
@@ -124,6 +125,7 @@ flowchart TD
 | `internal/docs/*` | nothing internal | - | leaf: document renderers |
 | `internal/herdr/*` | nothing internal | - | leaf: herdr mods |
 | `internal/deck` | nothing internal | - | leaf |
+| `internal/diffreview` | nothing internal | - | leaf: diff parser, review comments and message behind the core review methods (ADR 0002, 2026-12-07) |
 | `internal/lint` | nothing internal | - | leaf: offline rules over agent configuration, behind aval lint (ADR 0002, 2026-12-07) |
 | `internal/release` | nothing internal | - | leaf |
 | `internal/devmode` | nothing internal | - | leaf |

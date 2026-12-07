@@ -1,0 +1,33 @@
+{
+  "title": "Diff review in aval core",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · core-diffreview", "title": "Review the changes, then tell the agent in one message", "lede": "Core reads what changed, keeps your line comments and sends them all to the agent at once.", "note": "What changes for the person: comments survive closing the view and go out as one message."},
+    {"layout": "statement", "eyebrow": "First, one word", "title": "A review comment is a note pinned to one line", "lede": "It remembers the file, the line, the code on it and what you wrote."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "Today the review lives in a mod that is going away", "items": [
+      {"title": "Tied to Herdr", "text": "The diff reader is JavaScript inside a Herdr mod.", "tone": "warn"},
+      {"title": "Desktop needs it", "text": "The new view must not parse diffs on its own.", "tone": "warn"},
+      {"title": "Comments are fragile", "text": "They sit in shared mod state, not in core.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "How it works", "title": "Read, comment, send", "items": [
+      {"title": "Read the diff", "text": "Staged, unstaged and new files, against the last commit."},
+      {"title": "Add comments", "text": "Add, edit and delete; they are saved at once."},
+      {"title": "Send", "text": "One message goes to the agent of the tab or space."},
+      {"title": "Comments clear", "text": "Only after the send worked.", "tone": "good"}
+    ]},
+    {"layout": "checklist", "eyebrow": "What is kept", "title": "Guarantees", "items": [
+      {"title": "Comments survive a restart", "text": "One file per machine, repository and branch."},
+      {"title": "A busy agent is never interrupted", "text": "Working or blocked agents are refused with their own error."},
+      {"title": "Several agents: you choose", "text": "Core never guesses the target."},
+      {"title": "Fast", "text": "2,000 lines parse in under 100 ms (a target, checked by a benchmark)."}
+    ]},
+    {"layout": "section", "eyebrow": "Part two", "title": "Inside: how it is built", "lede": "A leaf package, six protocol methods, one store."},
+    {"layout": "table", "eyebrow": "Decisions taken", "title": "Why it is built this way", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["Leaf package internal/diffreview", "The issue asks for it; it needs no internal code", "Putting it under core/*"],
+      ["core/api may import the leaf", "The protocol methods live in core/api", "A wiring interface nobody else uses"],
+      ["Keep the last agent state in core", "Core only published it; send must read it", "Asking the client for the state"],
+      ["Port logic, not view helpers", "The view owns layout and cursor", "Porting buildDisplay and moveCursor"]
+    ]},
+    {"layout": "closing", "eyebrow": "Next step", "title": "Port the tests first", "lede": "The table from logic.test.js fails before the code exists."}
+  ]
+}

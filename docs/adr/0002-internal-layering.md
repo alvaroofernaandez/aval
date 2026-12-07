@@ -127,3 +127,14 @@ import it, and nothing else besides `internal/relay`: two adapters must not each
 the id correlation. `archRules` gets a rule of its own for `acp` ahead of the
 `internal/relay/*` wildcard; the transport itself stays under that wildcard
 and imports nothing internal.
+
+### 2026-12-07 (diff review)
+
+`internal/diffreview` is a new leaf: the diff parser, the review comment store
+and the message composer behind the review methods of aval core (issue #216,
+plan `odd/tasks/core-diffreview.md`). It imports nothing internal. The methods
+live in `internal/core/api`, so `internal/core/api` may import it, and only it
+among the leaves: the parsing is a port of the herdr-app `diff-review` mod and
+not core domain, and no other `core/*` package needs it. `archRules` gets a
+rule of its own for `internal/core/api` ahead of the `internal/core/*`
+wildcard, which keeps its rule for every other core package.
