@@ -1,0 +1,55 @@
+{
+  "title": "Spike: persistent PTYs in aval core",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · core-pty-spike · #11", "title": "Measure before aval core owns its terminals", "lede": "A small Go prototype keeps a terminal alive with nobody watching, then we time it against tmux and Herdr and decide GO or NO-GO.", "note": "Two weeks at most; the answer gates the rest of v0.4.0 and the desktop."},
+    {"layout": "statement", "eyebrow": "First, one word", "title": "A PTY is the wire between a program and a screen", "lede": "The program writes to it as if a person were watching. If the screen goes away, someone must keep reading, or the program stalls and its output is lost."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "The biggest bet on the roadmap has no numbers yet", "items": [
+      {"title": "Months of work on top", "text": "Workspaces, the socket API and the desktop all sit on this layer.", "tone": "warn"},
+      {"title": "Latency is felt at once", "text": "A slow echo on every key is worse than any missing feature.", "tone": "warn"},
+      {"title": "Agent state must not be missed", "text": "Working, blocked, done and idle drive the desktop's agent list.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "How it works", "title": "Four things the prototype does", "items": [
+      {"title": "Start a program on a PTY", "text": "A shell, cat or an agent."},
+      {"title": "Keep reading with no client", "text": "Output goes into a bounded ring, newest bytes kept.", "tone": "good"},
+      {"title": "Take a client back", "text": "It reads from where it left, including what it missed."},
+      {"title": "Spot agent state", "text": "OSC 7501 marks become working, blocked, done or idle.", "tone": "good"}
+    ]},
+    {"layout": "timeline", "eyebrow": "An example", "title": "A coffee break with an agent running", "items": [
+      {"tag": "10:00", "title": "You close the window", "text": "The agent keeps working; its output fills the ring."},
+      {"tag": "10:07", "title": "The agent asks a question", "text": "OSC 7501 says blocked; the state is recorded.", "tone": "warn"},
+      {"tag": "10:15", "title": "You reattach", "text": "You read the seven minutes you missed and answer.", "tone": "good"}
+    ]},
+    {"layout": "checklist", "eyebrow": "The criterion, fixed in advance", "title": "GO only if all three hold", "items": [
+      {"title": "Fast echo", "text": "p95 key-to-echo at most 1.5 x tmux and at most 16 ms."},
+      {"title": "Survives disconnections", "text": "100 of 100 detach and reattach cycles."},
+      {"title": "Reliable state", "text": "100 of 100 OSC 7501 transitions detected."},
+      {"title": "Otherwise NO-GO", "text": "Herdr stays; the prototype leaves the tree."}
+    ]},
+    {"layout": "section", "eyebrow": "Part two", "title": "Inside: how it is built", "lede": "One leaf package, its tests and a build-tagged bench."},
+    {"layout": "flow", "eyebrow": "The pieces", "title": "Three parts in internal/term/pty", "items": [
+      {"title": "Session", "text": "Starts the program and pumps its PTY with creack/pty."},
+      {"title": "Ring", "text": "Bounded scrollback with absolute offsets.", "tone": "good"},
+      {"title": "State reader", "text": "Streaming OSC 7501 parser, split reads included."}
+    ]},
+    {"layout": "steps", "eyebrow": "The bench", "title": "One command, the same protocol for each target", "items": [
+      {"title": "Put a client in a PTY", "text": "tmux attach, hc attach, or the aval prototype client."},
+      {"title": "Type and time the echo", "text": "1000 keys: p50 and p95."},
+      {"title": "Paint a 10 MB burst", "text": "Time until the end marker shows."},
+      {"title": "Read the server", "text": "RSS and idle CPU, plus the load average.", "tone": "warn"}
+    ]},
+    {"layout": "table", "eyebrow": "Decisions", "title": "Why it is built this way", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["creack/pty", "The de-facto Go PTY library, darwin and linux", "Raw openpty ioctls"],
+      ["Bench as a tagged test", "tools/* may import nothing internal", "go run ./tools/ptybench"],
+      ["Our own OSC 7501 format", "The repo never specifies it", "Guessing Herdr's bytes"],
+      ["Socket only inside the bench", "#13 owns the real socket API", "A protocol #13 must undo"]
+    ]},
+    {"layout": "checklist", "eyebrow": "Brakes", "title": "What keeps the spike honest", "items": [
+      {"title": "No fake numbers", "text": "A tool missing from PATH is reported as skipped."},
+      {"title": "Load recorded", "text": "Other agents build on this machine; every run logs its load."},
+      {"title": "Herdr untouched", "text": "One throwaway hc terminal, removed after the run."},
+      {"title": "Windows still vets", "text": "PTY code is build-tagged; ConPTY is out of scope."}
+    ]},
+    {"layout": "closing", "eyebrow": "Next step", "title": "Ring first, then the session", "lede": "Then the parser, the bench and the dated report with GO or NO-GO."}
+  ]
+}
