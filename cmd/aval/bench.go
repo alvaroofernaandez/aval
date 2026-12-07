@@ -53,6 +53,9 @@ func runBenchWith(args []string, flags uiFlags, c cmdIO, mk benchMeasure) error 
 		return err
 	}
 	defer os.RemoveAll(home)
+	if err := budget.SeedBenchRepo(home); err != nil {
+		return err
+	}
 
 	rep, err := budget.Bench(budget.BenchOptions{
 		Runs: *runs, Only: *only,

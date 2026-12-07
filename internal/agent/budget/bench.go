@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"sort"
 	"strings"
 	"time"
@@ -107,6 +108,7 @@ func Bench(opt BenchOptions) (*BenchReport, error) {
 var benchHooks = []hookSpec{
 	{event: "PreToolUse", matcher: "Bash", command: "hook guard"},
 	{event: "PreToolUse", matcher: "Bash", command: "hook rate-guard"},
+	{event: "PreToolUse", matcher: "Bash", command: "hook rtk-rewrite"},
 	{event: "PreToolUse", matcher: "Edit", command: "hook plan-gate"},
 	{event: "PreToolUse", matcher: "Edit", command: "hook lessons"},
 	{event: "PostToolUse", matcher: "Edit", command: "hook fmt"},
@@ -128,10 +130,35 @@ func BenchTargets(home string, hookBudget time.Duration) []Target {
 			Budget: budgetFor(h.command, nil, hookBudget),
 		})
 	}
+	declared, _ := json.Marshal(map[string]any{
+		"session_id": "aval-budget", "hook_event_name": "PreToolUse", "tool_name": "Bash",
+		"cwd": benchRepo(home), "tool_input": map[string]string{"command": benchDeclared},
+	})
 	return append(out, Target{
+		Group: "hooks", Name: "hook rtk-rewrite (declared)",
+		Args: []string{"hook", "rtk-rewrite"}, Stdin: declared,
+		Budget: min(guardBudget, hookBudget), // ADR 0013: the guard's budget
+	}, Target{
 		Group: "statusline", Name: "statusline", Args: []string{"statusline"},
 		Stdin: []byte(statuslinePayload), Budget: hookBudget,
 	})
+}
+
+// benchDeclared is the command the bench repository's manifest declares.
+const benchDeclared = "npm run deploy"
+
+func benchRepo(home string) string { return filepath.Join(home, "bench-repo", "web") }
+
+// SeedBenchRepo writes the repository the declared-rewrite target runs in: a
+// .git folder and a manifest that declares benchDeclared, one level up.
+func SeedBenchRepo(home string) error {
+	root := filepath.Dir(benchRepo(home))
+	for _, d := range []string{filepath.Join(root, ".git"), filepath.Join(root, ".aval"), benchRepo(home)} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			return err
+		}
+	}
+	return os.WriteFile(filepath.Join(root, ".aval", "secrets.manifest"), []byte("run "+benchDeclared+"\n"), 0o644)
 }
 
 // RenderBenchJSON prints the report as indented JSON: aggregates, no samples.
