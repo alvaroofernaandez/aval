@@ -62,6 +62,7 @@ Layers, from the top: `cmd/aval` may import anything; `ui/cli` sits on `ui`, `ui
 | `internal/devmode` | leaf | The `aval dev` sandbox: a throwaway HOME for trying aval. |
 | `internal/devmode/check` | leaf | The step table and runner behind `aval dev check`: what CI runs, locally. |
 | `internal/deck` | leaf | Renders a JSON slide spec into a PDF deck. |
+| `internal/diffreview` | leaf | Reads the uncommitted diff, keeps line review comments and composes the message sent to an agent; used by the core review methods. |
 | `internal/lint` | leaf | The rules and runner behind `aval lint`: skills, links, hooks, MCP files and agent rules, offline. |
 | `internal/agent/budget` | leaf | Measures always-on context and hook latency per agent. |
 | `internal/agent/skills` | leaf | Discovers skills by scope with their cost and recent use; creates, moves and switches them. |
