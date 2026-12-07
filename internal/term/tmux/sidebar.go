@@ -115,7 +115,7 @@ func sidebarToggle(env Env) int {
 		// Safety net for shells that predate the chpwd hook, or are not zsh. It
 		// exits on its own as soon as this sidebar is gone.
 		if self, err := env.Executable(); err == nil {
-			_ = env.Spawn(self, []string{"tmux", "sidebar-watch", pane, clientID}, []string{
+			_ = env.Spawn(self, []string{"tmux", "sidebar-watch", pane, clientID, cwd}, []string{
 				"TMUX_SOCKET=" + env.Getenv("TMUX_SOCKET"),
 				"TMUX_BIN=" + bin,
 				"YA_BIN=" + env.Getenv("YA_BIN"),
@@ -182,16 +182,16 @@ func sidebarWatch(args []string, env Env) int {
 		return 1
 	}
 	pane, clientID := args[0], args[1]
-	interval := 2 * time.Second
-	if v := env.Getenv("WATCH_INTERVAL"); v != "" {
-		if f, err := strconv.ParseFloat(v, 64); err == nil && f >= 0 {
-			interval = time.Duration(math.Round(f * float64(time.Second)))
-		}
-	}
+	interval := watchInterval(env)
 
 	tm := newRunner(env, tmuxBin(env))
 	ya := yaBin(env)
+	// The directory the sidebar opened in: a cd made before the first pass is
+	// then a change to follow, not the baseline.
 	last := ""
+	if len(args) > 2 {
+		last = args[2]
+	}
 
 	for {
 		// ONE tmux call per cycle. Each invocation starts a client and costs
@@ -232,6 +232,15 @@ func sidebarWatch(args []string, env Env) int {
 
 		env.Sleep(interval)
 	}
+}
+
+// watchInterval is WATCH_INTERVAL in seconds, or two seconds when it is unset
+// or not a non-negative number.
+func watchInterval(env Env) time.Duration {
+	if f, err := strconv.ParseFloat(env.Getenv("WATCH_INTERVAL"), 64); err == nil && f >= 0 {
+		return time.Duration(math.Round(f * float64(time.Second)))
+	}
+	return 2 * time.Second
 }
 
 func yaBin(env Env) string {

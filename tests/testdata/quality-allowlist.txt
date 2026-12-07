@@ -23,7 +23,7 @@ complexity|internal/release/git.go|Cut|19
 complexity|internal/release/git.go|Gate.Run|19
 complexity|internal/release/next.go|Next|17
 complexity|internal/term/tmux/paste.go|pasteRouter|17
-complexity|internal/term/tmux/sidebar.go|sidebarWatch|18
+complexity|internal/term/tmux/sidebar.go|sidebarWatch|16
 complexity|internal/term/tmux/statusbar.go|readDarwin|18
 complexity|internal/ui/frame.go|chrome.hintLines|20
 complexity|internal/ui/screen_done.go|Model.doneContent|43
