@@ -19,8 +19,6 @@ var (
 	// ErrUnexpectedResponse: application.one did not return the app asked for
 	// with its env fields, so nothing is written.
 	ErrUnexpectedResponse = errors.New("unexpected dokploy response: nothing written")
-	// ErrLineBreak: a value holds a line break, which would break the env text.
-	ErrLineBreak = errors.New("secret value holds a line break")
 )
 
 // HTTPError is a Dokploy request that did not answer 2xx. It carries the
@@ -31,6 +29,12 @@ type HTTPError struct {
 }
 
 func (e *HTTPError) Error() string { return fmt.Sprintf("dokploy %s: HTTP %d", e.Step, e.Status) }
+
+// LineBreakError names the variable whose value holds a line break, which
+// would break the one-line-per-variable env text.
+type LineBreakError struct{ Var string }
+
+func (e *LineBreakError) Error() string { return "the value of " + e.Var + " holds a line break" }
 
 // Dokploy is the application PushDokploy writes to (ADR 0014): the server
 // URL, the application id and the API key sent as x-api-key.
@@ -59,7 +63,7 @@ func PushDokploy(s Store, es []Entry, d Dokploy) ([]string, error) {
 			return nil, err
 		}
 		if strings.ContainsAny(v, "\r\n") {
-			return nil, fmt.Errorf("%w: %s", ErrLineBreak, e.Var)
+			return nil, &LineBreakError{Var: e.Var}
 		}
 		vars[i], values[e.Var] = e.Var, v
 	}

@@ -93,7 +93,6 @@ func TestPushDokployRefusesBeforeWriting(t *testing.T) {
 		{name: "plain http to a remote host", url: "http://dokploy.example.com", want: ErrInsecureURL},
 		{name: "another app answers", app: wrongApp, want: ErrUnexpectedResponse},
 		{name: "no env field", app: noEnv, want: ErrUnexpectedResponse},
-		{name: "a value with a line break", app: dokployApp(), set: map[string]string{"api.key": "a\nb"}, want: ErrLineBreak},
 		{name: "a missing secret", app: dokployApp(), set: map[string]string{}, want: ErrNotFound},
 	}
 	for _, c := range cases {
@@ -128,6 +127,16 @@ func TestPushDokployFailureCarriesTheStatusOnly(t *testing.T) {
 	var he *HTTPError
 	if !errors.As(err, &he) || he.Status != http.StatusInternalServerError || he.Step != "application.saveEnvironment" {
 		t.Fatalf("err = %v, want *HTTPError{application.saveEnvironment 500}", err)
+	}
+}
+
+func TestPushDokployLineBreakNamesTheVar(t *testing.T) {
+	s, es := pushRig(t)
+	_ = s.Set("new.key", "a\r\nb")
+	_, err := PushDokploy(s, es, Dokploy{URL: "https://d.example.com", App: "app-1", Key: "k"})
+	var lb *LineBreakError
+	if !errors.As(err, &lb) || lb.Var != "NEW" {
+		t.Errorf("err = %v, want *LineBreakError naming NEW", err)
 	}
 }
 
