@@ -29,3 +29,11 @@ func TestDecode_ReadsTheRuntimeKeys(t *testing.T) {
 		t.Fatal("a payload that is not an object must be an error")
 	}
 }
+
+func TestDecode_TakesTheFirstOfAListOfRoots(t *testing.T) {
+	d := Dialect{Keys: Keys{CWD: []string{"cwd", "workspace_roots"}}}
+	in, err := Decode(d, []byte(`{"workspace_roots":["/a","/b"]}`))
+	if err != nil || in.CWD != "/a" {
+		t.Fatalf("got %+v, %v; want /a", in, err)
+	}
+}
