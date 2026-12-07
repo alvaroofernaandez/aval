@@ -10,7 +10,7 @@ Run `aval <command> --help` for the same text in the terminal.
 - Health: [doctor](#aval-doctor), [budget](#aval-budget), [bench](#aval-bench), [usage](#aval-usage), [deps](#aval-deps), [context](#aval-context), [version](#aval-version), [help](#aval-help)
 - Undo: [restore](#aval-restore), [generations](#aval-generations), [uninstall](#aval-uninstall)
 - Agent tooling: [rules](#aval-rules), [skills](#aval-skills), [mcp](#aval-mcp), [shot](#aval-shot), [review](#aval-review), [guard](#aval-guard), [notes](#aval-notes), [deck](#aval-deck), [pdf](#aval-pdf), [release](#aval-release)
-- Plumbing: [hook](#aval-hook), [statusline](#aval-statusline), [relay](#aval-relay), [secrets](#aval-secrets), [tmux](#aval-tmux), [macos](#aval-macos), [reap-orphan-tests](#aval-reap-orphan-tests), [kiri](#aval-kiri), [docker](#aval-docker)
+- Plumbing: [hook](#aval-hook), [statusline](#aval-statusline), [relay](#aval-relay), [secrets](#aval-secrets), [ctl](#aval-ctl), [tmux](#aval-tmux), [macos](#aval-macos), [reap-orphan-tests](#aval-reap-orphan-tests), [kiri](#aval-kiri), [docker](#aval-docker)
 - Global flags: [flags](#global-flags)
 
 ## Setup
@@ -266,6 +266,14 @@ usage: aval relay <subcommand>
 aval secrets: keychain secrets: set, get, list, rm, exec
 
 usage: aval secrets <subcommand>
+```
+
+### aval ctl
+
+```text
+aval ctl: drive aval core's terminals: serve, run, send, wait, ls, kill
+
+usage: aval ctl serve | run [--bg] <cmd...> | send <id> <text> | wait [--timeout d] <id> | ls [--json] | kill <id>
 ```
 
 ### aval tmux

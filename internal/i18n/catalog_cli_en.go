@@ -48,6 +48,7 @@ var englishCLI = catalog{
 	"cli.usage.cmd.deps":             {other: "external tools aval relies on, and which are missing"},
 	"cli.usage.cmd.relay":            {other: "context relay: status, log, pause, enable"},
 	"cli.usage.cmd.secrets":          {other: "keychain secrets: set, get, list, rm, exec"},
+	"cli.usage.cmd.ctl":              {other: "drive aval core's terminals: serve, run, send, wait, ls, kill"},
 	"cli.usage.cmd.notes":            {other: "per-repo notes the agent sees at session start"},
 	"cli.usage.cmd.guard":            {other: "what the guard does per rule: list, protect a path, set a level, allow a command"},
 	"cli.secrets.log.header":         {other: "TIME\tSESSION\tCOMMAND\tSECRETS"},
@@ -166,6 +167,13 @@ var englishCLI = catalog{
 	"cli.secrets.push.http":       {other: "Dokploy answered HTTP {status} to {step}"},
 	"cli.secrets.push.unexpected": {other: "Dokploy did not return app {app} with its environment fields: nothing was written"},
 	"cli.secrets.push.line_break": {other: "the value of {var} holds a line break; a Dokploy environment takes one line per variable"},
+
+	"cli.ctl.not_running": {other: "aval core is not running at {socket}; start it with aval ctl serve"},
+	"cli.ctl.serving":     {other: "aval core listening on {socket}"},
+	"cli.ctl.timeout":     {other: "{id} is still running after {timeout}"},
+	"cli.ctl.not_found":   {other: "there is no terminal {id}"},
+	"cli.ctl.exited":      {other: "{id} has exited"},
+	"cli.ctl.ls.header":   {other: "ID\tSTATE\tEXIT\tCOMMAND"},
 
 	// secrets scan
 	"cli.secrets.scan.gen":      {other: "{name} {at} missing: aval secrets gen {name}"},
