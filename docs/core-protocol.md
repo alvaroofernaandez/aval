@@ -42,10 +42,25 @@ and the connection closes after either.
 | `wait` | `{"id": "t1", "timeout_ms": 5000}` | the `ls` entry plus `"tail": "<base64>"` |
 | `kill` | `{"id": "t1"}` | `{}`; an exited terminal is not an error |
 | `subscribe` | `{"terminals": ["t1"]}`, empty for every terminal | `{}`, then events |
+| `ui.show` | `{"id": "u1", "kind": "form", "payload": {...}}`, `id` empty for a new panel | `{"id": "u1", "rev": 1}` |
+| `ui.answer` | `{"id": "u1", "rev": 1, "answer": {...}}` | `{}` |
+| `ui.wait` | `{"id": "u1", "rev": 1, "timeout_ms": 5000}` | `{"answer": {...}}` |
 
 `state` is `created`, `alive`, `restoring` or `exited`. `wait` without `timeout_ms`
 waits until the terminal exits. Byte fields (`data`, `tail`) are base64, as Go encodes
 `[]byte`. A subscribed connection should make no further requests.
+
+## Generative UI panels
+
+An agent shows a panel (a review, checklist, kanban, form or table; core stores `kind`
+and `payload` as they come and does not check them) and waits for the person's answer.
+Panels live in core's memory, not in the persistent model. Showing a panel again with
+its `id` replaces it and raises `rev` by one. `ui.answer` is for the desktop: it
+returns `stale` when `rev` is not the current revision, `not_found` for an unknown
+`id`, and `bad_request` for a second answer to the same revision. `ui.wait` returns the
+answer to `rev`, at once when it already came; it returns `stale` when the panel is
+shown again meanwhile (the agent should show it again), and `timeout` when
+`timeout_ms` runs out. These methods were added within version 1.
 
 ## Events
 
@@ -54,6 +69,7 @@ waits until the terminal exits. Byte fields (`data`, `tail`) are base64, as Go e
 | `terminal.output` | `terminal`, `data` (base64) | bytes the terminal printed |
 | `agent.state` | `terminal`, `state` | the agent's state in that terminal, as the PTY layer parses it from the output (#11) |
 | `terminal.gap` | `terminal`, `dropped` | that many outputs of the terminal were dropped here |
+| `ui.shown` | `ui` (`id`, `kind`, `rev`, `payload`) | a panel was shown or shown again; sent to every subscriber |
 | `model.changed` | `change` (a model event) | the persistent model changed; sent to every subscriber |
 
 Events of one kind and terminal arrive in the order they happened. An `agent.state`
@@ -78,8 +94,9 @@ A client that never reads never slows the core or the other clients.
 | `handshake` | a first request that is not `hello` |
 | `peer` | a connection from another user |
 | `bad_request` | malformed JSON, missing params or an unknown method |
-| `not_found` | no terminal with that id |
+| `not_found` | no terminal or panel with that id |
 | `not_running` | `send` to a terminal that has exited |
-| `timeout` | `wait` ran out of `timeout_ms` |
+| `timeout` | `wait` or `ui.wait` ran out of `timeout_ms` |
+| `stale` | `ui.answer` or `ui.wait` on a revision the panel has left |
 | `spawn` | the command could not start (the terminal is recorded `exited` with 127) |
 | `internal` | anything else; the message says what |
