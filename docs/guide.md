@@ -513,11 +513,17 @@ the folder with `.git`; it can only tighten, so a clone cannot switch a rule off
 # deny | ask | allow, per rule id: rm-outside-roots git-force-push sql-destructive
 # docker-prune kubectl-delete pipe-to-shell secret-read
 level docker-prune ask
+# extra paths for secret-read: a folder protects what is below it; no slash = base name
+protect ~/.kube
+protect *.pem
+protect secrets
 ```
 
 `ask` asks you in Claude Code and blocks in OpenCode, whose plugins cannot ask (the reason says so). A file that
 is unreadable or invalid is ignored whole, never partly applied, and the reason names it. Without a file nothing
-changes. The policy is read only when a rule matched; `ls` or `go test` read nothing. `guard.allow` is unchanged.
+changes. The policy is read when a rule matched or a file reader (`cat`, `grep`, `<` ...) needs the protected
+paths; `ls` or `go test` read nothing. `guard.allow` is unchanged. Protected paths are matched as written,
+resolved against the working directory; symlinks are not followed.
 
 OpenCode runs the same binary from `config/opencode/plugin/guard.ts` before every `bash` call: it only
 builds the PreToolUse JSON and throws the deny reason, so the rules, `guard.allow` and the temp-dir rule

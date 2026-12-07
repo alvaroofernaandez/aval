@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"path"
 	"path/filepath"
 	"strings"
 )
@@ -26,17 +27,24 @@ const (
 
 var levelRank = map[string]int{LevelAllow: 0, LevelAsk: 1, LevelDeny: 2}
 
-// Policy is one parsed policy file: a level per rule id.
+// Policy is one parsed policy file: a level per rule id and extra protected
+// paths for the secret-read rule.
 type Policy struct {
 	Levels map[string]string
+	// Paths holds absolute paths (no wildcard in a directory part is needed)
+	// or, with no slash, a pattern matched against a path's base name.
+	Paths []string
 }
 
 // ParsePolicy reads the policy format, one directive per line, `#` comments:
 //
 //	level RULE deny|ask|allow
+//	protect GLOB
 //
-// Any other line is an error.
-func ParsePolicy(s string) (Policy, error) {
+// A GLOB with no slash matches a base name (`*.pem`); `~/` is the home folder;
+// any other needs root, the repo the file lives in, and is relative to it. A
+// protected directory protects everything below it. Any other line is an error.
+func ParsePolicy(s, home, root string) (Policy, error) {
 	p := Policy{Levels: map[string]string{}}
 	for i, l := range strings.Split(s, "\n") {
 		f := strings.Fields(l)
@@ -44,18 +52,58 @@ func ParsePolicy(s string) (Policy, error) {
 			continue
 		}
 		bad := func(why string) (Policy, error) { return Policy{}, fmt.Errorf("%w: line %d: %s", ErrPolicy, i+1, why) }
-		if f[0] != "level" || len(f) != 3 {
+		switch {
+		case f[0] == "level" && len(f) == 3:
+			if _, ok := ruleText[f[1]]; !ok {
+				return bad("unknown rule " + f[1])
+			}
+			if _, ok := levelRank[f[2]]; !ok {
+				return bad("unknown level " + f[2])
+			}
+			p.Levels[f[1]] = f[2]
+		case f[0] == "protect" && len(f) == 2:
+			g, ok := protectPattern(f[1], home, root)
+			if !ok {
+				return bad("cannot use path " + f[1])
+			}
+			p.Paths = append(p.Paths, g)
+		default:
 			return bad("unknown directive " + f[0])
 		}
-		if _, ok := ruleText[f[1]]; !ok {
-			return bad("unknown rule " + f[1])
-		}
-		if _, ok := levelRank[f[2]]; !ok {
-			return bad("unknown level " + f[2])
-		}
-		p.Levels[f[1]] = f[2]
 	}
 	return p, nil
+}
+
+func protectPattern(g, home, root string) (string, bool) {
+	g = strings.TrimSuffix(strings.ReplaceAll(g, `\`, "/"), "/")
+	if _, err := path.Match(g, ""); err != nil || g == "" {
+		return "", false
+	}
+	switch {
+	case !strings.Contains(g, "/"):
+		return g, true
+	case g == "~" || strings.HasPrefix(g, "~/"):
+		return clean(home + g[1:]), home != ""
+	case isAbs(g):
+		return clean(g), true
+	}
+	return clean(root + "/" + strings.TrimPrefix(g, "./")), root != ""
+}
+
+// protects reports whether abs, or a folder above it, matches a protected path.
+func (p Policy) protects(abs string) bool {
+	for q := abs; q != "" && q != "/" && q != "."; q = path.Dir(q) {
+		for _, g := range p.Paths {
+			name := q
+			if !strings.Contains(g, "/") {
+				name = path.Base(q)
+			}
+			if ok, _ := path.Match(g, name); ok {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // PolicyPath is the private global policy, next to guard.allow.
@@ -67,6 +115,7 @@ func PolicyPath(getenv func(string) string, home string) string {
 // about a layer that was ignored.
 type effective struct {
 	levels map[string]string
+	paths  Policy
 	notes  []string
 }
 
@@ -97,24 +146,27 @@ func (l *policyLoader) get() effective {
 // is skipped, never trusted: the layers below it stand and the reason says so.
 func (l *policyLoader) load() effective {
 	e := effective{levels: map[string]string{}}
-	if p, ok := l.layer(&e, PolicyPath(l.o.Getenv, l.o.Home)); ok {
+	g := PolicyPath(l.o.Getenv, l.o.Home)
+	if p, ok := l.layer(&e, g, ""); ok {
 		for r, lv := range p.Levels {
 			e.levels[r] = lv
 		}
+		e.paths.Paths = append(e.paths.Paths, p.Paths...)
 	}
 	if root := l.repoRoot(); root != "" {
-		if p, ok := l.layer(&e, filepath.Join(root, projectDir, policyFile)); ok {
+		if p, ok := l.layer(&e, filepath.Join(root, projectDir, policyFile), root); ok {
 			for r, lv := range p.Levels {
 				if levelRank[lv] > levelRank[e.level(r)] { // a project policy only tightens
 					e.levels[r] = lv
 				}
 			}
+			e.paths.Paths = append(e.paths.Paths, p.Paths...)
 		}
 	}
 	return e
 }
 
-func (l *policyLoader) layer(e *effective, file string) (Policy, bool) {
+func (l *policyLoader) layer(e *effective, file, root string) (Policy, bool) {
 	b, err := l.o.ReadFile(file)
 	if errors.Is(err, fs.ErrNotExist) {
 		return Policy{}, false
@@ -123,7 +175,7 @@ func (l *policyLoader) layer(e *effective, file string) (Policy, bool) {
 		e.notes = append(e.notes, file+" is unreadable")
 		return Policy{}, false
 	}
-	p, err := ParsePolicy(string(b))
+	p, err := ParsePolicy(string(b), l.o.Home, filepath.ToSlash(root))
 	if err != nil {
 		e.notes = append(e.notes, file+" is invalid ("+strings.TrimPrefix(err.Error(), ErrPolicy.Error()+": ")+")")
 		return Policy{}, false

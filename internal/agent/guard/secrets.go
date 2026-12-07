@@ -18,15 +18,17 @@ func secretPath(w string, c Context) bool {
 	if envFile.MatchString(b) && !envExample[b] {
 		return true
 	}
-	if c.Home == "" {
-		return false
-	}
 	p, ok := resolve(w, c)
 	if !ok {
 		return false
 	}
-	home := clean(c.Home)
-	return within(p, home+"/.ssh") || within(p, home+"/.aws")
+	if c.Home != "" {
+		home := clean(c.Home)
+		if within(p, home+"/.ssh") || within(p, home+"/.aws") {
+			return true
+		}
+	}
+	return c.Protected != nil && c.Protected(p)
 }
 
 // readsKeychain reports a command that prints a stored password: macOS

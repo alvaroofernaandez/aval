@@ -140,6 +140,34 @@ func TestRunInvalidProjectPolicyKeepsTheGlobalOne(t *testing.T) {
 	}
 }
 
+func TestRunExtraProtectedPaths(t *testing.T) {
+	files := map[string]string{
+		globalPolicy:  "protect ~/.kube\nprotect *.pem\n",
+		projectPolicy: "protect secrets\nprotect config/*.key\n",
+	}
+	for _, c := range []string{"cat ~/.kube/config", "cat /home/u/.kube/config", "cat certs/server.pem", "cat secrets/db.txt",
+		"cat ./secrets", "head config/a.key", "grep x /work/proj/secrets/a"} {
+		if got := decision(runHook(payload("Bash", c), polOpts(files))); got != "deny" {
+			t.Errorf("%q: %s, want deny", c, got)
+		}
+	}
+	for _, c := range []string{"cat README.md", "cat config/a.txt", "cat /home/u/.kubernetes/x", "ls secrets"} {
+		if got := decision(runHook(payload("Bash", c), polOpts(files))); got != "allow" {
+			t.Errorf("%q: %s, want allow", c, got)
+		}
+	}
+	if got := decision(runHook(payload("Bash", "cat ~/.kube/config"), polOpts(nil))); got != "allow" {
+		t.Errorf("without a policy the path is not protected: %s", got)
+	}
+}
+
+func TestRunProtectedPathUsesTheSecretReadLevel(t *testing.T) {
+	files := map[string]string{globalPolicy: "protect ~/.kube\nlevel secret-read ask\n"}
+	if got := decision(runHook(payload("Bash", "cat ~/.kube/config"), polOpts(files))); got != "ask" {
+		t.Errorf("got %s, want ask", got)
+	}
+}
+
 func TestRunAllowedRuleDoesNotHideAnotherRule(t *testing.T) {
 	o := polOpts(map[string]string{globalPolicy: "level rm-outside-roots allow\n"})
 	if got := decision(runHook(payload("Bash", "rm -rf /opt/x"), o)); got != "allow" {
@@ -176,10 +204,14 @@ func TestRunNeverReadsAPolicyWhenNothingNeedsIt(t *testing.T) {
 }
 
 func TestParsePolicyErrors(t *testing.T) {
-	for _, bad := range []string{"nope\n", "level x ask\n", "level rm-outside-roots sometimes\n", "level docker-prune\n", "allow ls\n"} {
-		if _, err := ParsePolicy(bad); !errors.Is(err, ErrPolicy) {
+	for _, bad := range []string{"nope\n", "level x ask\n", "level rm-outside-roots sometimes\n", "protect\n", "protect [\n", "protect a/b\n", "allow ls\n"} {
+		if _, err := ParsePolicy(bad, "/home/u", ""); !errors.Is(err, ErrPolicy) {
 			t.Errorf("%q: err = %v, want ErrPolicy", bad, err)
 		}
+	}
+	p, err := ParsePolicy("protect ~/.kube\nprotect a/b\n", "/home/u", "/work/proj")
+	if err != nil || len(p.Paths) != 2 || p.Paths[0] != "/home/u/.kube" || p.Paths[1] != "/work/proj/a/b" {
+		t.Errorf("paths = %v, err = %v", p.Paths, err)
 	}
 }
 
@@ -190,16 +222,15 @@ func TestRunWithARealisticPolicyStaysUnderTheGuardBudget(t *testing.T) {
 	root := t.TempDir()
 	priv := filepath.Join(root, "priv")
 	repo := filepath.Join(root, "repo")
-	var gp strings.Builder
-	for _, r := range []string{"rm-outside-roots", "git-force-push", "sql-destructive", "docker-prune", "kubectl-delete", "pipe-to-shell", "secret-read"} {
-		gp.WriteString("# a comment line, as a person would leave it\nlevel " + r + " ask\n")
+	var gp, pp strings.Builder
+	for i := 0; i < 50; i++ {
+		gp.WriteString("protect ~/vault" + string(rune('a'+i%26)) + "/*.key\n")
+		pp.WriteString("protect secrets" + string(rune('a'+i%26)) + "\n")
 	}
-	for _, r := range []string{"docker-prune", "kubectl-delete"} {
-		gp.WriteString("level " + r + " ask\n")
-	}
+	gp.WriteString("level docker-prune ask\nlevel kubectl-delete ask\n")
 	for p, s := range map[string]string{
 		filepath.Join(priv, "guard.policy"):          gp.String(),
-		filepath.Join(repo, ".aval", "guard.policy"): "level rm-outside-roots deny\n",
+		filepath.Join(repo, ".aval", "guard.policy"): pp.String(),
 		filepath.Join(repo, ".git", "HEAD"):          "ref: refs/heads/main\n",
 	} {
 		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
@@ -226,7 +257,7 @@ func TestRunWithARealisticPolicyStaysUnderTheGuardBudget(t *testing.T) {
 	}
 	var times []time.Duration
 	for i := 0; i < 200; i++ {
-		for _, c := range []string{"cat ~/.ssh/id_rsa", pruneCmd, "cat README.md", "rm -rf /opt/x", "go test ./..."} {
+		for _, c := range []string{"cat ~/.kube/config", "cat secretsa/x", pruneCmd, "cat README.md", "rm -rf /opt/x", "cat vaulta/a.key"} {
 			start := time.Now()
 			runHook(in(c), o)
 			times = append(times, time.Since(start))
