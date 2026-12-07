@@ -164,25 +164,65 @@ func TestPlanGateJudgesALinkedWorktreeByItsMainCheckout(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	gitdir := filepath.Join(g.root, ".git", "worktrees", "agent")
-	if err := os.MkdirAll(gitdir, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(gitdir, "commondir"), []byte("../..\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	wt := &gateRepo{t: t, root: filepath.Join(g.root, ".claude", "worktrees", "agent"), cache: g.cache, now: g.now}
-	if err := os.MkdirAll(wt.root, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(filepath.Join(wt.root, ".git"), []byte("gitdir: "+gitdir+"\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
+	wt := g.linkedWorktree("agent")
 	wt.plan("current.md", openPlan, 0)
 	wt.plan("old.md", openPlan, 0) // checked out last, so it looks newest
 
 	if r := wt.edit("Edit", "main.go", false); r != "" {
 		t.Errorf("the main checkout's active plan has its deck, got %s", r)
+	}
+}
+
+// linkedWorktree adds a linked worktree named name under g.root, as `git
+// worktree add` leaves it: a .git file pointing at an admin dir whose
+// commondir leads back to the main checkout.
+func (g *gateRepo) linkedWorktree(name string) *gateRepo {
+	g.t.Helper()
+	gitdir := filepath.Join(g.root, ".git", "worktrees", name)
+	if err := os.MkdirAll(gitdir, 0o755); err != nil {
+		g.t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(gitdir, "commondir"), []byte("../..\n"), 0o644); err != nil {
+		g.t.Fatal(err)
+	}
+	wt := &gateRepo{t: g.t, root: filepath.Join(g.root, ".claude", "worktrees", name), cache: g.cache, now: g.now}
+	if err := os.MkdirAll(wt.root, 0o755); err != nil {
+		g.t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(wt.root, ".git"), []byte("gitdir: "+gitdir+"\n"), 0o644); err != nil {
+		g.t.Fatal(err)
+	}
+	return wt
+}
+
+// checkedOut sets the worktree's checkout time: the mtime of its .git file.
+func (g *gateRepo) checkedOut(age time.Duration) {
+	g.t.Helper()
+	mt := g.now.Add(-age)
+	if err := os.Chtimes(filepath.Join(g.root, ".git"), mt, mt); err != nil {
+		g.t.Fatal(err)
+	}
+}
+
+// A plan written inside a linked worktree, after its checkout, is the plan in
+// progress there, whatever open plan the main checkout holds.
+func TestPlanGateJudgesAPlanWrittenInALinkedWorktreeByItself(t *testing.T) {
+	g := newGateRepo(t)
+	g.plan("core-worktree.md", openPlan, time.Hour) // open, no deck, in the main checkout
+	wt := g.linkedWorktree("agent")
+	wt.checkedOut(3 * time.Hour)
+	wt.plan("core-worktree.md", openPlan, 3*time.Hour) // checked out with the worktree
+	mine := wt.plan("mine.md", openPlan, 10*time.Minute)
+
+	reason := wt.edit("Edit", "main.go", false)
+	if !strings.Contains(reason, "odd/tasks/mine.md") {
+		t.Fatalf("the worktree's own plan has no deck yet and must be the one named, got %q", reason)
+	}
+	if err := AckPlan(wt.cache, mine, wt.now); err != nil {
+		t.Fatal(err)
+	}
+	if r := wt.edit("Write", "main.go", false); r != "" {
+		t.Errorf("the worktree's own plan has its deck, got %s", r)
 	}
 }
 
