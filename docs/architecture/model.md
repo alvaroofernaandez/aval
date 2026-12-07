@@ -30,6 +30,7 @@ flowchart TD
     relay_adapter_claudehook["relay/adapter/claudehook"]
     relay_adapter_claudemod["relay/adapter/claudemod"]
     relay_adapter_facts["relay/adapter/facts"]
+    relay_adapter_jobs["relay/adapter/jobs"]
     relay_adapter_mcpserver["relay/adapter/mcpserver"]
     relay_adapter_notify["relay/adapter/notify"]
     relay_adapter_statefs["relay/adapter/statefs"]
@@ -69,6 +70,7 @@ flowchart TD
   relay_adapter_claudehook --> relay
   relay_adapter_claudemod --> relay
   relay_adapter_facts --> relay
+  relay_adapter_jobs --> relay
   relay_adapter_mcpserver --> relay
   relay_adapter_statefs --> relay
   relay_adapter_workfacts --> relay
