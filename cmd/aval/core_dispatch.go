@@ -6,6 +6,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/alvaroofernaandez/aval/internal/agent/memory"
 	"github.com/alvaroofernaandez/aval/internal/core/deps"
 )
 
@@ -23,6 +24,8 @@ type cmdIO struct {
 	devcheck *devCheckEnv
 	// shot is the machine `aval shot` runs on; nil is the real one.
 	shot *shotDeps
+	// memory is the store `aval memory` runs on; nil is the real Engram.
+	memory memory.Store
 }
 
 // exitCode is an error that ends run with exactly this code and prints
@@ -46,8 +49,8 @@ func runStandalone(name string, sub []string, repoFlag string, ui uiFlags, c cmd
 		return true, runDeck(sub, c.stdout, realDeckDeps())
 	case "dev":
 		return true, runDevSub(sub, repoFlag, ui, c)
-	case "deps", "bench", "guard", "lint": // bench invokes the hooks in a temporary HOME: no repo, no config
-		return true, map[string]func([]string, uiFlags, cmdIO) error{"deps": runDeps, "bench": runBench, "guard": runGuardPolicy, "lint": runLint}[name](sub, ui, c)
+	case "deps", "bench", "guard", "lint", "memory": // bench invokes the hooks in a temporary HOME: no repo, no config
+		return true, map[string]func([]string, uiFlags, cmdIO) error{"deps": runDeps, "bench": runBench, "guard": runGuardPolicy, "lint": runLint, "memory": runMemoryFlags}[name](sub, ui, c)
 	case "relay":
 		return true, runRelay(sub, ui, c)
 	case "generations":
