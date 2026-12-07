@@ -1,0 +1,55 @@
+{
+  "title": "aval core: a model that survives a restart",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · core-model", "title": "Come back and find every terminal where you left it", "lede": "aval core keeps a written record of your workspaces, tabs and panes, and rebuilds them after a restart.", "note": "The promise: a restart no longer loses your layout."},
+    {"layout": "statement", "eyebrow": "First, one word", "title": "The model is the map of your terminals", "lede": "Which workspaces exist, which tabs they hold, how each tab is cut into panes, and what runs in each pane."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "Without a map, a restart starts from zero", "items": [
+      {"title": "Layout lost", "text": "Splits and sizes are gone after the daemon stops.", "tone": "warn"},
+      {"title": "Output lost", "text": "A command that ended leaves no trace of what it printed.", "tone": "warn"},
+      {"title": "Every client guesses", "text": "The desktop and the TUI would each rebuild the same thing.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "How it works", "title": "Every change is written down before it counts", "items": [
+      {"title": "A change happens", "text": "Split, close, move or resize a pane."},
+      {"title": "The journal records it", "text": "One line per change, appended and synced."},
+      {"title": "A snapshot sums it up", "text": "From time to time the whole map is saved in one step.", "tone": "good"},
+      {"title": "Restart", "text": "Read the snapshot, replay the journal, relaunch the commands.", "tone": "good"}
+    ]},
+    {"layout": "timeline", "eyebrow": "An example", "title": "A power cut on a Tuesday", "items": [
+      {"tag": "10:00", "title": "Ana splits her tab in two", "text": "Tests on the left, logs on the right."},
+      {"tag": "10:05", "title": "The power goes", "text": "The journal's last line is half written.", "tone": "warn"},
+      {"tag": "10:07", "title": "aval core starts again", "text": "The half line is dropped; both panes come back with the same ids.", "tone": "good"}
+    ]},
+    {"layout": "checklist", "eyebrow": "What is guaranteed", "title": "What a restart always keeps", "items": [
+      {"title": "The same tree", "text": "Same panes, same ids, same sizes."},
+      {"title": "No orphan panes", "text": "Every pane sits in the layout exactly once."},
+      {"title": "The last output", "text": "A command that cannot restart comes back as exited, with its last 16 KiB."},
+      {"title": "Your state on doubt", "text": "A file from an unknown version is refused, never deleted."}
+    ]},
+    {"layout": "section", "eyebrow": "Part two", "title": "Inside: how it is built", "lede": "One Go package, pure operations and two files on disk."},
+    {"layout": "flow", "eyebrow": "The pieces", "title": "Layout, model, store", "items": [
+      {"title": "Layout tree", "text": "Pure split, close, move and resize."},
+      {"title": "Model", "text": "Applies events and restores terminal states.", "tone": "good"},
+      {"title": "Store", "text": "Snapshot and journal under the state folder."}
+    ]},
+    {"layout": "table", "eyebrow": "Decisions taken", "title": "Why it is built this way", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["A binary tree with a ratio", "The sizes add up by construction", "A list of sizes per split"],
+      ["Ids carried by events", "Replay gives the same ids with no counter", "Ids assigned while replaying"],
+      ["Temp file, then rename", "A cut never leaves half a snapshot", "Writing the snapshot in place"],
+      ["16 KiB of output per terminal", "Enough to see why it ended", "Saving the whole scrollback"]
+    ]},
+    {"layout": "table", "eyebrow": "The map", "title": "Where each part lives", "columns": ["Part", "Where"], "rows": [
+      ["Layout, model, store", "internal/core/model"],
+      ["State on disk", "$XDG_STATE_HOME/aval/core/ or ~/.local/state/aval/core/"],
+      ["Budget guard", "tests/core_budget_test.go"],
+      ["Model description", "docs/architecture/core-model.md"]
+    ]},
+    {"layout": "steps", "eyebrow": "The road", "title": "Four chained pull requests", "items": [
+      {"title": "T1 layout", "text": "The tree and its pure operations, fuzzed.", "tone": "good"},
+      {"title": "T2 model", "text": "Entities, events and restore."},
+      {"title": "T3 store", "text": "Snapshot, journal, cut and version checks."},
+      {"title": "T4 and T5", "text": "Budgets (50 terminals under 500 ms, an operation under 1 ms), docs."}
+    ]},
+    {"layout": "closing", "eyebrow": "Next step", "title": "Write the first failing test", "lede": "Split then close must leave no orphan pane."}
+  ]
+}
