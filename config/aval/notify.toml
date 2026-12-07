@@ -1,0 +1,20 @@
+# aval core notifications. Copy this file to ~/.config/aval/notify.toml
+# ($XDG_CONFIG_HOME/aval/notify.toml) and edit it; `aval ctl serve` reads it
+# at start and refuses to start on an invalid key, naming it.
+#
+# Core notifies when an agent becomes blocked (waiting for permission) or done,
+# and only while no client window has the focus. Nothing else makes a sound.
+
+[sound]
+# Off by default: no sound plays until you turn it on.
+enabled = false
+# Sound names. macOS plays /System/Library/Sounds/<name>.aiff; Linux plays the
+# freedesktop sound of that name; in a terminal both ring the bell.
+blocked = "Ping"
+done = "Glass"
+
+# Do-not-disturb hours, local time. Both keys or none; the window may run past
+# midnight. Inside it core sends no notification and plays no sound.
+# [dnd]
+# start = "22:00"
+# end = "08:00"
