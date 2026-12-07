@@ -156,9 +156,16 @@ var englishCLI = catalog{
 	"cli.doctor.secret.recover": {other: "the files hold no token now; redacted copies of the originals are in {dir}"},
 
 	// secrets
-	"cli.secrets.requested": {other: "aval: secret {name} requested and pending in .aval/secrets.manifest; store it with aval secrets set {name} (or gen, or capture)"},
-	"cli.secrets.pending":   {other: "secret {name} is pending: it was requested and has no value yet; store it with aval secrets set {name} (or gen, or capture)"},
-	"cli.secrets.otherenv":  {other: "secret {name} is not in the {env} environment of .aval/secrets.manifest; a prod secret needs aval secrets exec --env prod"},
+	"cli.secrets.requested":       {other: "aval: secret {name} requested and pending in .aval/secrets.manifest; store it with aval secrets set {name} (or gen, or capture)"},
+	"cli.secrets.pending":         {other: "secret {name} is pending: it was requested and has no value yet; store it with aval secrets set {name} (or gen, or capture)"},
+	"cli.secrets.otherenv":        {other: "secret {name} is not in the {env} environment of .aval/secrets.manifest; a prod secret needs aval secrets exec --env prod"},
+	"cli.secrets.push.done":       {one: "aval: pushed {count} variable to Dokploy app {app}, other variables kept", other: "aval: pushed {count} variables to Dokploy app {app}, other variables kept"},
+	"cli.secrets.push.empty":      {other: "the secrets manifest names no secret: nothing to push"},
+	"cli.secrets.push.no_key":     {other: "no Dokploy API key in the keychain; store it with aval secrets set {name}"},
+	"cli.secrets.push.insecure":   {other: "the Dokploy URL must be https (plain http only to localhost)"},
+	"cli.secrets.push.http":       {other: "Dokploy answered HTTP {status} to {step}"},
+	"cli.secrets.push.unexpected": {other: "Dokploy did not return app {app} with its environment fields: nothing was written"},
+	"cli.secrets.push.line_break": {other: "the value of {var} holds a line break; a Dokploy environment takes one line per variable"},
 
 	// secrets scan
 	"cli.secrets.scan.gen":      {other: "{name} {at} missing: aval secrets gen {name}"},

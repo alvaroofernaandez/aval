@@ -700,5 +700,9 @@ func TestMessagesSecrets(t *testing.T) {
 			stderr: "error: secret gh.token is pending: it was requested and has no value yet; store it with aval secrets set gh.token (or gen, or capture)\n"},
 		{name: "exec of a pending secret in Spanish", setup: pending, args: []string{"secrets", "exec", "--", "echo"}, env: []string{"AVAL_LANG=es"}, code: 1,
 			stderr: "error: el secreto gh.token está pendiente: se pidió y aún no tiene valor; guárdelo con aval secrets set gh.token (o gen, o capture)\n"},
+		{name: "push with no manifest", setup: repo, args: []string{"secrets", "push", "dokploy", "--url", "https://d.example.com", "--app", "a1"}, env: []string{"AVAL_LANG=en"}, code: 1,
+			stderr: "error: the secrets manifest names no secret: nothing to push\n"},
+		{name: "push with no manifest in Spanish", setup: repo, args: []string{"secrets", "push", "dokploy", "--url", "https://d.example.com", "--app", "a1"}, env: []string{"AVAL_LANG=es"}, code: 1,
+			stderr: "error: el manifiesto de secretos no nombra ningún secreto: no hay nada que enviar\n"},
 	})
 }

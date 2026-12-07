@@ -156,9 +156,16 @@ var spanishCLI = catalog{
 	"cli.doctor.secret.recover": {other: "los archivos ya no tienen token; copias redactadas de los originales en {dir}"},
 
 	// secrets
-	"cli.secrets.requested": {other: "aval: secreto {name} pedido y pendiente en .aval/secrets.manifest; guárdelo con aval secrets set {name} (o gen, o capture)"},
-	"cli.secrets.pending":   {other: "el secreto {name} está pendiente: se pidió y aún no tiene valor; guárdelo con aval secrets set {name} (o gen, o capture)"},
-	"cli.secrets.otherenv":  {other: "el secreto {name} no está en el entorno {env} de .aval/secrets.manifest; un secreto de prod necesita aval secrets exec --env prod"},
+	"cli.secrets.requested":       {other: "aval: secreto {name} pedido y pendiente en .aval/secrets.manifest; guárdelo con aval secrets set {name} (o gen, o capture)"},
+	"cli.secrets.pending":         {other: "el secreto {name} está pendiente: se pidió y aún no tiene valor; guárdelo con aval secrets set {name} (o gen, o capture)"},
+	"cli.secrets.otherenv":        {other: "el secreto {name} no está en el entorno {env} de .aval/secrets.manifest; un secreto de prod necesita aval secrets exec --env prod"},
+	"cli.secrets.push.done":       {one: "aval: {count} variable enviada a la app {app} de Dokploy, las demás variables se mantienen", other: "aval: {count} variables enviadas a la app {app} de Dokploy, las demás variables se mantienen"},
+	"cli.secrets.push.empty":      {other: "el manifiesto de secretos no nombra ningún secreto: no hay nada que enviar"},
+	"cli.secrets.push.no_key":     {other: "no hay clave de API de Dokploy en el llavero; guárdela con aval secrets set {name}"},
+	"cli.secrets.push.insecure":   {other: "la URL de Dokploy debe ser https (http sin cifrar solo hacia localhost)"},
+	"cli.secrets.push.http":       {other: "Dokploy respondió HTTP {status} a {step}"},
+	"cli.secrets.push.unexpected": {other: "Dokploy no devolvió la app {app} con sus campos de entorno: no se escribió nada"},
+	"cli.secrets.push.line_break": {other: "el valor de {var} contiene un salto de línea; un entorno de Dokploy lleva una línea por variable"},
 	// secrets scan
 	"cli.secrets.scan.gen":      {other: "{name} {at} falta: aval secrets gen {name}"},
 	"cli.secrets.scan.request":  {other: "{name} {at} falta: aval secrets request {name} \"<motivo>\""},
