@@ -1,7 +1,7 @@
 // Run: node --test config/claude/plugins/aval-relay/hooks/logic.test.js
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { newSessionId, envelope, answer, steered, newSessionPrompt, nextPending, measured, boundaryEnvelope, boundaryText, measureEnvelope, STEER, PROTOCOL_VERSION } from "./logic.js";
+import { newSessionId, envelope, answer, steered, newSessionPrompt, nextPending, measured, boundaryEnvelope, boundaryText, measureEnvelope, withCompactionWindow, refusedEnvelope, STEER, PROTOCOL_VERSION } from "./logic.js";
 
 const messages = [
   { handle: "h1", role: "user", text: "Turn 1", toolUses: [] },
@@ -294,9 +294,66 @@ test("turn.complete does not compact when aval says none, below the payload guar
   }
 });
 
-test("turn.complete swallows a refused compact (headless) and still passes the event on", async () => {
+test("turn.complete passes the event on when compact is refused (headless)", async () => {
   const { handlers, $, next } = await triggerHarness({ version: 1, action: "relay" });
   $.session.compact = async () => { throw new Error("not available in a headless session"); };
   const e = { reason: "answer" };
   assert.deepEqual(await handlers["turn.complete"]($, e, next), { passed: e });
+});
+
+// Spike S1 of #321: context.window is the model's window; the compaction
+// window is the breakdown's rawMaxTokens.
+test("withCompactionWindow takes the window from the breakdown, else keeps the model's", () => {
+  const usage = { context: { tokens: 145000, window: 1000000 } };
+  const detailed = { context: { window: 1000000, breakdown: { rawMaxTokens: 233000 } } };
+  assert.deepEqual(withCompactionWindow(usage, detailed).context, { tokens: 145000, window: 233000 });
+  assert.equal(withCompactionWindow(usage, { context: { window: 1000000 } }), usage);
+  assert.equal(withCompactionWindow(usage, null), usage);
+  assert.equal(withCompactionWindow(usage, { context: { breakdown: { rawMaxTokens: 0 } } }), usage);
+});
+
+test("refusedEnvelope is a compact_refused event with the usage and the reason", () => {
+  const got = refusedEnvelope({ context: { tokens: 145000, window: 233000 } }, "relay-abc12345", "not between turns");
+  assert.deepEqual(got, {
+    version: PROTOCOL_VERSION, event: "compact_refused", session_id: "relay-abc12345",
+    usage: { tokens: 145000, window: 233000 }, messages: [], reason: "not between turns",
+  });
+});
+
+test("turn.complete measures against the compaction window", async () => {
+  const h = await triggerHarness({ version: 1, action: "relay" });
+  h.$.session.usage = async (args) => ({
+    context: { tokens: 145000, window: 1000000, ...(args && args.breakdown ? { breakdown: { rawMaxTokens: 233000 } } : {}) },
+  });
+  await h.handlers["turn.complete"](h.$, { reason: "answer" }, h.next);
+  assert.deepEqual(h.calls.find((c) => c.input.event === "measure").input.usage, { tokens: 145000, window: 233000 });
+});
+
+test("turn.complete reports a refused compact to aval", async () => {
+  const h = await triggerHarness({ version: 1, action: "relay" });
+  h.$.session.compact = async () => { throw new Error("rejected while a turn runs"); };
+  h.$.session.waitUntil = (p) => p;
+  const e = { reason: "answer" };
+  assert.deepEqual(await h.handlers["turn.complete"](h.$, e, h.next), { passed: e });
+  await new Promise((r) => setImmediate(r));
+  const sent = h.calls.find((c) => c.input.event === "compact_refused");
+  assert.ok(sent, "the refusal was swallowed");
+  assert.match(sent.input.reason, /rejected while a turn runs/);
+});
+
+test("turn.complete reports a compact the host skipped", async () => {
+  const h = await triggerHarness({ version: 1, action: "relay" });
+  h.$.session.compact = async () => ({ skip: "a hook vetoed it" });
+  await h.handlers["turn.complete"](h.$, { reason: "answer" }, h.next);
+  await new Promise((r) => setImmediate(r));
+  assert.match(h.calls.find((c) => c.input.event === "compact_refused").input.reason, /a hook vetoed it/);
+});
+
+test("with AVAL_RELAY off turn.complete starts no process and passes the event on", async () => {
+  const h = await triggerHarness({ version: 1, action: "relay" });
+  h.$.env.get = async () => "0";
+  const e = { reason: "answer" };
+  assert.deepEqual(await h.handlers["turn.complete"](h.$, e, h.next), { passed: e });
+  assert.equal(h.calls.length, 0);
+  assert.equal(h.compacts, 0);
 });
