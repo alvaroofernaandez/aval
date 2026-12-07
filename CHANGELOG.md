@@ -13,6 +13,7 @@ This file keeps a short, dated summary per release and links the notes; the sect
 
 ### Features
 
+- **guard:** `aval guard list|protect|level|allow` reads and edits the private policy and allow-list (atomic write, English and Spanish output); writes need an interactive terminal, and the guard rule `guard-write` denies them from an agent's Bash
 - **guard:** a policy file (`guard.policy`, private global plus `.aval/guard.policy` in the repo that can only tighten) sets `deny|ask|allow` per rule and adds protected paths to the secret-read rule; `ask` is `permissionDecision: "ask"` on Claude Code and a block with a reason on OpenCode; an invalid file never relaxes (ADR 0012)
 - **guard:** `config/opencode/plugin/guard.ts` runs `aval hook guard` before every OpenCode `bash` call and throws the deny reason; no rule logic in TypeScript, fail-open without the binary
 - **bench:** `aval bench [--runs N] [--only hooks|statusline] [--json]` runs guard, rate-guard, plan-gate, lessons, fmt, done-gate and the status line in a temporary HOME and exits 1 when a p95 is over its budget; zsh startup, `doctor` and `sync` follow in a later change (#31)

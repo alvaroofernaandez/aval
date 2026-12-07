@@ -341,6 +341,8 @@ Agent tooling
                             <url | file.html> [--widths=390,768,1440] [--out=dir]
   aval review             git-only risk tier and reviewer lenses
                             assess [--base] [--json]
+  aval guard              what the guard does per rule: list, protect a path, set a level, allow a command
+                            list | protect <path> | level <rule> deny|ask|allow | allow <command>
   aval notes              per-repo notes the agent sees at session start
                             [add decision|gotcha|next <text> [--evidence <path>]]
   aval deck               turn a plan into a PDF slide deck, rendered locally
@@ -442,6 +444,8 @@ Herramientas de agentes
                             <url | file.html> [--widths=390,768,1440] [--out=dir]
   aval review             nivel de riesgo según git y lentes de revisión
                             assess [--base] [--json]
+  aval guard              qué hace el guard por regla: listar, proteger una ruta, fijar un nivel, permitir un comando
+                            list | protect <path> | level <rule> deny|ask|allow | allow <command>
   aval notes              notas del repo que el agente ve al empezar la sesión
                             [add decision|gotcha|next <text> [--evidence <path>]]
   aval deck               convierte un plan en una presentación PDF, generada en local
