@@ -11,7 +11,7 @@
     {"layout": "steps", "eyebrow": "How it works", "title": "One command, any engine", "items": [
       {"title": "You run aval memory", "text": "save, search, context, summary, export or import."},
       {"title": "The port checks the input", "text": "Empty titles are refused with a clear error."},
-      {"title": "An adapter does the work", "text": "Engram today, anything that passes the contract tomorrow.", "tone": "good"},
+      {"title": "An adapter does the work", "text": "SQLite by default, Engram selectable, anything that passes the contract.", "tone": "good"},
       {"title": "The answer comes back plain", "text": "Text for people, JSONL for moving data."}
     ]},
     {"layout": "checklist", "eyebrow": "What is guaranteed", "title": "What every engine must do the same", "items": [
@@ -22,13 +22,13 @@
     ]},
     {"layout": "table", "eyebrow": "Decisions", "title": "What we chose and what we left out", "columns": ["We decided", "Because", "Instead of"], "rows": [
       ["Drive the Engram CLI", "It is the stable surface and easy to fake in CI", "Linking Engram or speaking MCP"],
-      ["Defer the SQLite adapter", "No measurement asks for it yet", "Adding a database dependency now"]
+      ["Add an own SQLite store", "Engram costs 231 ms a call; hooks have 20 ms", "Keeping Engram as the only engine"]
     ]},
     {"layout": "checklist", "eyebrow": "Safety", "title": "Tests never touch the real memory", "items": [
       {"title": "Temporary data dir", "text": "Engram is always started with ENGRAM_DATA_DIR set to a temp folder."},
       {"title": "Fake in CI", "text": "A simulated runner stands in for the binary."},
-      {"title": "Not on the hot path", "text": "No hook calls the memory CLI."}
+      {"title": "Own state dir", "text": "The default store lives in aval state, never in the real Engram data."}
     ]},
-    {"layout": "closing", "eyebrow": "Next step", "title": "Contract first, then the Engram adapter", "lede": "Slice one: the port, the in-memory adapter and the contract test. Unverified until built: the 10,000-note latency."}
+    {"layout": "closing", "eyebrow": "Next step", "title": "Contract first, then the Engram adapter", "lede": "Port, Engram adapter and CLI are built. Next: the SQLite adapter, its default, and the 20 ms measurement."}
   ]
 }
