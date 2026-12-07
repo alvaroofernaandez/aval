@@ -5,7 +5,7 @@
 // next(e) and starts no process (ADR 0007). Any error, timeout or non-zero
 // exit falls to ladder level 1: Claude Code compacts natively, steered by the
 // fixed STEER text. A capsule that cannot be applied falls the same way.
-import { newSessionId, envelope, answer, steered, nextPending, measured, boundaryEnvelope, boundaryText, measureEnvelope } from "./logic.js";
+import { newSessionId, envelope, answer, steered, nextPending, measured, boundaryEnvelope, boundaryText, measureEnvelope, withCompactionWindow, refusedEnvelope } from "./logic.js";
 
 const TIMEOUT_MS = 2000;
 const MEASURE_MIN_TOKENS = 50000; // payload guard only: below any threshold, send no messages
@@ -36,14 +36,31 @@ const fromSubagent = (e) => e.agentId !== undefined;
 // compaction the session.compact hook then answers. Refused outside an
 // interactive session or mid-turn; either leaves the context to Claude Code.
 // UNVERIFIED against a live interactive session (spike S1 `plugin`, #65).
+// aval journals the measure answer and the window it read; a refused or failed
+// compact is reported to aval too, so `aval relay log` shows both (#344).
 async function compactIfDue($) {
-  const usage = await $.session.usage();
+  let usage = await $.session.usage();
   if (((usage && usage.context && usage.context.tokens) || 0) < MEASURE_MIN_TOKENS) return;
+  // context.window is the model's window; the policy needs the compaction window.
+  usage = withCompactionWindow(usage, await $.session.usage({ breakdown: "summary" }).catch(() => null));
   const messages = await $.session.messages();
   if (!Array.isArray(messages)) return; // a denied read
   const resp = await aval($, ["compact"], measureEnvelope(messages, usage, session, lastPrompt));
   if (resp && resp.version === 1 && resp.action === "relay") {
-    $.session.waitUntil($.session.compact().catch(() => {}), { label: "aval-relay compact" });
+    const work = $.session.compact().then(
+      (r) => r && r.skip && reportRefused($, usage, `skipped: ${r.skip}`),
+      (err) => reportRefused($, usage, String((err && err.message) || err)),
+    );
+    $.session.waitUntil(work, { label: "aval-relay compact" });
+  }
+}
+
+// Never throws: a failed report must not hide the refusal's own turn.
+async function reportRefused($, usage, reason) {
+  try {
+    await aval($, ["compact"], refusedEnvelope(usage, session, reason));
+  } catch {
+    // aval is unreachable: nothing more can be recorded.
   }
 }
 
