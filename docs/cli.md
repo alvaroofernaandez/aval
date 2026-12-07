@@ -83,7 +83,7 @@ usage: aval budget [--json]
 ```text
 aval bench: p50 and p95 latency of the hooks and the status line against their budgets
 
-usage: aval bench [--runs N] [--only hooks|statusline] [--json]
+usage: aval bench [context] [--runs N] [--only hooks|statusline] [--json]
 ```
 
 ### aval usage
