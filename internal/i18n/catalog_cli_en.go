@@ -53,6 +53,7 @@ var englishCLI = catalog{
 	"cli.usage.cmd.secrets":          {other: "keychain secrets: set, get, list, rm, exec"},
 	"cli.usage.cmd.ctl":              {other: "drive aval core's terminals: serve, run, send, wait, ls, kill"},
 	"cli.usage.cmd.notes":            {other: "per-repo notes the agent sees at session start"},
+	"cli.usage.cmd.memory":           {other: "agent memory behind one port: save, search, context, summary, export and import"},
 	"cli.usage.cmd.guard":            {other: "what the guard does per rule: list, protect a path, set a level, allow a command"},
 	"cli.secrets.log.header":         {other: "TIME\tSESSION\tCOMMAND\tSECRETS"},
 	"cli.secrets.log.failed":         {other: "aval: the secrets usage log was not written ({detail}); the command runs anyway"},

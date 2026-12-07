@@ -347,6 +347,8 @@ Agent tooling
                             list | protect <path> | level <rule> deny|ask|allow | allow <command>
   aval notes              per-repo notes the agent sees at session start
                             [add decision|gotcha|next <text> [--evidence <path>]]
+  aval memory             agent memory behind one port: save, search, context, summary, export and import
+                            <save|search|context|summary|export|import> ...
   aval deck               turn a plan into a PDF slide deck, rendered locally
                             <build|check|example> ...
   aval pdf                scaffold PDF report projects and their brand assets
@@ -454,6 +456,8 @@ Herramientas de agentes
                             list | protect <path> | level <rule> deny|ask|allow | allow <command>
   aval notes              notas del repo que el agente ve al empezar la sesión
                             [add decision|gotcha|next <text> [--evidence <path>]]
+  aval memory             memoria del agente tras un solo puerto: guardar, buscar, contexto, resumen, exportar e importar
+                            <save|search|context|summary|export|import> ...
   aval deck               convierte un plan en una presentación PDF, generada en local
                             <build|check|example> ...
   aval pdf                crea proyectos de informes PDF y sus recursos de marca

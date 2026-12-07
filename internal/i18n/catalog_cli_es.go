@@ -53,6 +53,7 @@ var spanishCLI = catalog{
 	"cli.usage.cmd.secrets":          {other: "secretos en el llavero: set, get, list, rm, exec"},
 	"cli.usage.cmd.ctl":              {other: "maneja los terminales de aval core: serve, run, send, wait, ls, kill"},
 	"cli.usage.cmd.notes":            {other: "notas del repo que el agente ve al empezar la sesión"},
+	"cli.usage.cmd.memory":           {other: "memoria del agente tras un solo puerto: guardar, buscar, contexto, resumen, exportar e importar"},
 	"cli.usage.cmd.guard":            {other: "qué hace el guard por regla: listar, proteger una ruta, fijar un nivel, permitir un comando"},
 	"cli.secrets.log.header":         {other: "HORA\tSESIÓN\tCOMANDO\tSECRETOS"},
 	"cli.secrets.log.failed":         {other: "aval: no se escribió el registro de uso de secretos ({detail}); el comando se ejecuta igualmente"},
