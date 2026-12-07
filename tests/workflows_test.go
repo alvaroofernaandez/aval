@@ -1138,7 +1138,7 @@ func TestCIToolVersionsMatchTheTablePins(t *testing.T) {
 			}
 		}
 	}
-	if m := regexp.MustCompile(`(?m)^go (\S+)`).FindStringSubmatch(read(t, "go.mod")); m == nil || m[1] != tablePin(t, "GoVersion") {
-		t.Errorf("go.mod go directive %v differs from the table's GoVersion %q", m, tablePin(t, "GoVersion"))
+	if m := regexp.MustCompile(`(?m)^go (\d+\.\d+)(?:\.0)?$`).FindStringSubmatch(read(t, "go.mod")); m == nil || m[1] != tablePin(t, "GoVersion") {
+		t.Errorf("go.mod go directive %v (minor version, a trailing .0 allowed) differs from the table's GoVersion %q", m, tablePin(t, "GoVersion"))
 	}
 }
