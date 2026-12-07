@@ -76,7 +76,7 @@ func TestLaunchEveryTabGetsItsOwnSession(t *testing.T) {
 	needTool(t, "tmux")
 	aval := avalBin(t)
 	tmp := t.TempDir()
-	socket := "launch-sess-" + filepath.Base(tmp)
+	socket := tmuxSocket(t, "launch-sess-")
 	sess := func(args ...string) result {
 		return run(tmp, nil, "", "tmux", append([]string{"-L", socket}, args...)...)
 	}

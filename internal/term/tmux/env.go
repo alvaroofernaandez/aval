@@ -47,7 +47,7 @@ type Env struct {
 const usage = `usage: aval tmux <name> [args]
   sidebar-toggle            open or close the file-tree sidebar
   sidebar-follow [dir]      point the sidebar at a directory (zsh chpwd hook)
-  sidebar-watch <pane> <id> keep the sidebar on the work pane's directory
+  sidebar-watch <pane> <id> [dir] keep the sidebar on the work pane's directory
   open-file <file>...       open files in a new tmux window
   close-file                close a window opened by open-file
   paste-router              route cmd+v by what the clipboard holds

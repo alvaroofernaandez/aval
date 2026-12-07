@@ -114,6 +114,24 @@ func TestSidebarWatch(t *testing.T) {
 		assertEq(t, "interval", 300*time.Millisecond, h.sleeps[0])
 	})
 
+	t.Run("a cd made before the first pass is still followed", func(t *testing.T) {
+		// The sidebar opened in /a; the work pane moved to /b before the
+		// watcher's first listing, so the first pass must emit, not baseline.
+		h := newHarness()
+		h.exec["/opt/homebrew/bin/tmux"] = true
+		h.exec["/opt/homebrew/bin/ya"] = true
+		n := 0
+		h.runner.reply = func(string) (string, error) {
+			n++
+			if n > 1 {
+				return "", errors.New("gone")
+			}
+			return "%1|1|/a\n%2|0|/b\n", nil
+		}
+		assertEq(t, "rc", 0, h.run("sidebar-watch", "%1", "99", "/a"))
+		assertEq(t, "emit", "/opt/homebrew/bin/ya emit-to 99 cd /b", strings.Join(h.outCalls, ";"))
+	})
+
 	t.Run("exits when the sidebar lost its tag", func(t *testing.T) {
 		h := newHarness()
 		h.exec["/usr/bin/tmux"] = true
@@ -207,7 +225,7 @@ func TestSidebarToggle(t *testing.T) {
 		}
 		sp := h.spawns[0]
 		assertEq(t, "watcher binary", h.self, sp.path)
-		assertEq(t, "watcher args", "tmux sidebar-watch %9 2000", strings.Join(sp.args, " "))
+		assertEq(t, "watcher args", "tmux sidebar-watch %9 2000 /work", strings.Join(sp.args, " "))
 		env := strings.Join(sp.env, "\n")
 		for _, w := range []string{"TMUX_SOCKET=iso", "TMUX_BIN=/opt/homebrew/bin/tmux", "WATCH_INTERVAL=2", "YA_BIN="} {
 			if !strings.Contains(env, w) {
