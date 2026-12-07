@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -104,7 +105,8 @@ func TestImportEnv(t *testing.T) {
 		t.Fatalf("backup files = %v", files)
 	}
 	info, _ := os.Stat(files[0])
-	if info.Mode().Perm() != 0o600 {
+	// Windows has no POSIX file modes.
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
 		t.Errorf("backup mode %v, want 0600", info.Mode().Perm())
 	}
 	bk, _ := os.ReadFile(files[0])
