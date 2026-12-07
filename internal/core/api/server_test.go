@@ -3,34 +3,56 @@
 package api_test
 
 import (
+	"bufio"
+	"encoding/json"
 	"errors"
+	"net"
 	"os"
 	"testing"
 
 	"github.com/alvaroofernaandez/aval/internal/core/api"
+	"github.com/alvaroofernaandez/aval/internal/core/client"
 )
 
-// listen starts a server in a fresh dir and returns its socket. The socket
-// path is relative to that dir: macOS caps a socket path at 104 bytes, and
+// start runs a server in a fresh dir and returns its socket. The socket path
+// is relative to that dir: macOS caps a socket path at 104 bytes, and
 // t.TempDir() can be longer.
-func listen(t *testing.T) string {
+func start(t *testing.T, o api.Options) string {
 	t.Helper()
 	t.Chdir(t.TempDir())
-	o := api.Options{StateDir: "state", Socket: "core.sock"}
+	if o.StateDir == "" {
+		o.StateDir = "state"
+	}
+	o.Socket = "core.sock"
 	s, err := api.Listen(o)
 	if err != nil {
 		t.Fatal(err)
 	}
+	done := make(chan error, 1)
+	go func() { done <- s.Serve() }()
 	t.Cleanup(func() {
 		if err := s.Close(); err != nil {
+			t.Error(err)
+		}
+		if err := <-done; err != nil {
 			t.Error(err)
 		}
 	})
 	return o.Socket
 }
 
+func dial(t *testing.T, sock string) *client.Conn {
+	t.Helper()
+	c, err := client.Dial(sock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { c.Close() })
+	return c
+}
+
 func TestTheSocketIsPrivate(t *testing.T) {
-	sock := listen(t)
+	sock := start(t, api.Options{})
 	fi, err := os.Stat(sock)
 	if err != nil {
 		t.Fatal(err)
@@ -41,7 +63,7 @@ func TestTheSocketIsPrivate(t *testing.T) {
 }
 
 func TestASecondServerOnTheSameStateDirIsRefused(t *testing.T) {
-	listen(t)
+	start(t, api.Options{})
 	_, err := api.Listen(api.Options{StateDir: "state", Socket: "core.sock"})
 	var re *api.RunningError
 	if !errors.Is(err, api.ErrRunning) || !errors.As(err, &re) || re.Dir != "state" {
@@ -90,5 +112,59 @@ func TestSocketPathPrefersTheRuntimeDir(t *testing.T) {
 		if got := api.SocketPath(env, "/state"); got != c.want {
 			t.Errorf("XDG_RUNTIME_DIR=%q: %q, want %q", c.run, got, c.want)
 		}
+	}
+}
+
+func TestLsOnAFreshCoreIsAnEmptyList(t *testing.T) {
+	c := dial(t, start(t, api.Options{}))
+	var got json.RawMessage
+	if err := c.Call("ls", nil, &got); err != nil {
+		t.Fatalf("ls: %v", err)
+	}
+	if string(got) != "[]" {
+		t.Errorf("ls = %s, want []", got)
+	}
+}
+
+// raw sends one line and reads the answer, as a client of another build would.
+func raw(t *testing.T, sock string, lines ...string) api.Response {
+	t.Helper()
+	c, err := net.Dial("unix", sock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	r := bufio.NewScanner(c)
+	var resp api.Response
+	for _, l := range lines {
+		if _, err := c.Write([]byte(l + "\n")); err != nil {
+			t.Fatal(err)
+		}
+		if !r.Scan() {
+			t.Fatalf("no answer to %s: %v", l, r.Err())
+		}
+		if err := json.Unmarshal(r.Bytes(), &resp); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return resp
+}
+
+func TestTheHandshakeChecksTheVersion(t *testing.T) {
+	sock := start(t, api.Options{})
+	for _, c := range []struct {
+		name, line string
+		want       error
+	}{
+		{"another version", `{"id":1,"method":"hello","params":{"version":2}}`, api.ErrVersion},
+		{"no hello first", `{"id":1,"method":"ls"}`, api.ErrHandshake},
+		{"not json", `hello`, api.ErrBadRequest},
+	} {
+		if resp := raw(t, sock, c.line); !errors.Is(resp.Error, c.want) {
+			t.Errorf("%s: %v, want %v", c.name, resp.Error, c.want)
+		}
+	}
+	if resp := raw(t, sock, `{"id":1,"method":"hello","params":{"version":1}}`, `{"id":2,"method":"nope"}`); !errors.Is(resp.Error, api.ErrBadRequest) || resp.ID != 2 {
+		t.Errorf("unknown method: %+v, want bad_request for id 2", resp)
 	}
 }

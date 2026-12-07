@@ -4,10 +4,75 @@
 package api
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"path/filepath"
 )
+
+// Version is the protocol version this build speaks. A client says it in its
+// hello and a server with another one refuses it with ErrVersion.
+const Version = 1
+
+// MaxLine bounds one line of the protocol, in bytes.
+const MaxLine = 1 << 20
+
+// Request is a line a client sends. ID is chosen by the client and repeated in
+// the response.
+type Request struct {
+	ID     uint64          `json:"id"`
+	Method string          `json:"method"`
+	Params json.RawMessage `json:"params,omitempty"`
+}
+
+// Response answers the request with the same ID: a Result or an Error.
+type Response struct {
+	ID     uint64          `json:"id"`
+	Result json.RawMessage `json:"result,omitempty"`
+	Error  *Error          `json:"error,omitempty"`
+}
+
+// Error is a failed request. Code is stable; Message is for people. It matches
+// the sentinel with the same code, so errors.Is(err, ErrVersion) works on both
+// sides of the socket.
+type Error struct {
+	Code    string `json:"code"`
+	Message string `json:"message"`
+}
+
+func (e *Error) Error() string { return fmt.Sprintf("aval core: %s: %s", e.Code, e.Message) }
+
+func (e *Error) Is(target error) bool {
+	t, ok := target.(*Error)
+	return ok && t.Code == e.Code
+}
+
+// The error codes a server answers with.
+var (
+	ErrVersion    = &Error{Code: "version", Message: "protocol version mismatch"}
+	ErrHandshake  = &Error{Code: "handshake", Message: "the first request must be hello"}
+	ErrBadRequest = &Error{Code: "bad_request", Message: "malformed request"}
+	ErrInternal   = &Error{Code: "internal", Message: "internal error"}
+)
+
+// errorf is code's sentinel with a specific message.
+func errorf(code *Error, format string, args ...any) *Error {
+	return &Error{Code: code.Code, Message: fmt.Sprintf(format, args...)}
+}
+
+// Hello is the params and the result of the hello method.
+type Hello struct {
+	Version int `json:"version"`
+}
+
+// TerminalInfo is one terminal in the ls result.
+type TerminalInfo struct {
+	ID       string   `json:"id"`
+	Command  []string `json:"command"`
+	Cwd      string   `json:"cwd"`
+	State    string   `json:"state"`
+	ExitCode int      `json:"exit_code"`
+}
 
 // ErrRunning is another server holding the state dir.
 var ErrRunning = errors.New("aval core: already running")

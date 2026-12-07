@@ -3,6 +3,8 @@
 package api
 
 import (
+	"bufio"
+	"encoding/json"
 	"errors"
 	"io/fs"
 	"net"
@@ -30,6 +32,7 @@ type Server struct {
 	mu     sync.Mutex
 	model  model.Model
 	store  *model.Store
+	conns  map[*conn]bool
 	closed bool
 }
 
@@ -44,7 +47,7 @@ func Listen(o Options) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Server{o: o, lock: lock}
+	s := &Server{o: o, lock: lock, conns: map[*conn]bool{}}
 	if err := s.open(); err != nil {
 		return nil, errors.Join(err, lock.Close())
 	}
@@ -96,7 +99,25 @@ func lockDir(dir string) (*os.File, error) {
 	return f, nil
 }
 
-// Close stops listening, snapshots the model and releases the lock.
+// Serve accepts connections until Close, one goroutine each.
+func (s *Server) Serve() error {
+	for {
+		c, err := s.ln.AcceptUnix()
+		if err != nil {
+			s.mu.Lock()
+			closed := s.closed
+			s.mu.Unlock()
+			if closed {
+				return nil
+			}
+			return err
+		}
+		go s.handle(c)
+	}
+}
+
+// Close stops listening, closes every connection, snapshots the model and
+// releases the lock.
 func (s *Server) Close() error {
 	s.mu.Lock()
 	if s.closed {
@@ -104,7 +125,115 @@ func (s *Server) Close() error {
 		return nil
 	}
 	s.closed = true
+	for c := range s.conns {
+		c.c.Close()
+	}
 	err := errors.Join(s.ln.Close(), s.store.Snapshot(s.model))
 	s.mu.Unlock()
 	return errors.Join(err, s.lock.Close())
+}
+
+// conn is one client. Writes are serialised: responses and events share it.
+type conn struct {
+	c  net.Conn
+	mu sync.Mutex
+}
+
+func (c *conn) send(v any) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	_, err = c.c.Write(append(b, '\n'))
+	return err
+}
+
+func (c *conn) reply(id uint64, result any, e *Error) {
+	resp := Response{ID: id, Error: e}
+	if e == nil && result != nil {
+		b, err := json.Marshal(result)
+		if err != nil {
+			resp.Error = errorf(ErrInternal, "%v", err)
+		}
+		resp.Result = b
+	}
+	_ = c.send(resp) // a client gone mid-answer ends at its next read
+}
+
+type method func(s *Server, c *conn, params json.RawMessage) (any, *Error)
+
+var methods = map[string]method{
+	"ls": (*Server).ls,
+}
+
+// handle serves one connection: a hello with this Version first, then any
+// method. A failed handshake is answered, then closed.
+func (s *Server) handle(nc *net.UnixConn) {
+	c := &conn{c: nc}
+	s.mu.Lock()
+	if s.closed {
+		s.mu.Unlock()
+		nc.Close()
+		return
+	}
+	s.conns[c] = true
+	s.mu.Unlock()
+	defer func() {
+		s.mu.Lock()
+		delete(s.conns, c)
+		s.mu.Unlock()
+		nc.Close()
+	}()
+	r := bufio.NewScanner(nc)
+	r.Buffer(nil, MaxLine)
+	hello := false
+	for r.Scan() {
+		var req Request
+		var result any
+		var e *Error
+		switch err := json.Unmarshal(r.Bytes(), &req); {
+		case err != nil:
+			e = errorf(ErrBadRequest, "%v", err)
+		case req.Method == "hello":
+			result, e = s.hello(req.Params)
+			hello = e == nil
+		case !hello:
+			e = ErrHandshake
+		case methods[req.Method] == nil:
+			e = errorf(ErrBadRequest, "unknown method %q", req.Method)
+		default:
+			result, e = methods[req.Method](s, c, req.Params)
+		}
+		c.reply(req.ID, result, e)
+		if !hello {
+			return
+		}
+	}
+}
+
+func (s *Server) hello(params json.RawMessage) (any, *Error) {
+	var h Hello
+	if err := json.Unmarshal(params, &h); err != nil || h.Version != Version {
+		return nil, errorf(ErrVersion, "the client speaks version %d, this core %d", h.Version, Version)
+	}
+	return Hello{Version: Version}, nil
+}
+
+// ls lists every terminal, workspace by workspace, tab by tab, in layout order.
+func (s *Server) ls(*conn, json.RawMessage) (any, *Error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := []TerminalInfo{}
+	for _, w := range s.model.Workspaces {
+		for _, t := range w.Tabs {
+			for _, p := range model.Panes(t.Layout) {
+				x := t.Panes[p]
+				out = append(out, TerminalInfo{ID: string(x.ID), Command: x.Command, Cwd: x.Cwd,
+					State: string(x.State), ExitCode: x.ExitCode})
+			}
+		}
+	}
+	return out, nil
 }
