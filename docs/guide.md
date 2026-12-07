@@ -345,7 +345,8 @@ secrets in `env`/`args` (only the server and key are printed, never the value). 
 Windows Credential Manager); there is no plaintext fallback, so a machine without a keychain gets an error.
 `aval secrets set NAME` reads the value from stdin, `get NAME` only answers with its exit code (`--show` prints it),
 `list` and `rm NAME` do what they say, and `exec NAME[,VAR=NAME] -- cmd args` starts `cmd` with the secrets in its
-environment only (a real exec on macOS and Linux). `aval doctor --security --fix` moves the literal `env` tokens of
+environment only (a real exec on macOS and Linux when stdout and stderr are both terminals; otherwise see the output
+scrubbing below). `aval doctor --security --fix` moves the literal `env` tokens of
 stdio MCP servers into the keychain and rewrites the entry to `aval secrets exec VAR=NAME -- <original command>`.
 Each value is stored and read back before the file is rewritten atomically, and a copy of the original with every value
 replaced by `<keychain:NAME>` is saved in `~/.aval-backup/secrets/`, so no backup holds a token. To read a value back:
@@ -354,6 +355,14 @@ out of `headers` and `"headersHelper": "aval secrets headers Header=NAME,..."` i
 prints the JSON object Claude Code reads. The value of a secret flag (`--token=V`, `--token V`) goes to the keychain too
 and the argument becomes `{{secret:NAME}}`, which `aval secrets exec` expands in the child's argv (every placeholder in
 the argv of a command it runs, not only the ones aval wrote).
+
+**Output scrubbing.** When stdout or stderr of `aval secrets exec` is not a terminal (an agent reads a pipe), aval stays
+as the parent of the command, passes stdin through, forwards SIGINT and SIGTERM to it (macOS and Linux), ends with its
+exit code, and replaces every injected value in each stream that is not a terminal with `[secret:NAME]`. The match is
+exact and survives a value split across reads; where two values overlap the longer wins. Values shorter than 4 bytes
+are not scrubbed (they would blank unrelated output); aval says so on stderr, naming the secret. Encoded or transformed
+values (base64, URL encoding) are not recognised. With both streams on a terminal nothing changes: aval replaces itself
+with the command.
 
 **Project manifest** (`.aval/secrets.manifest`). A project lists the secrets it needs in `.aval/secrets.manifest`, at
 the folder holding `.git` (found by walking up from where you run the command): one `VAR=NAME` per line, where `VAR` is
