@@ -32,7 +32,7 @@ var ruleText = map[string]string{
 	ruleSecret:      "reading SSH keys, AWS credentials, an .env file or a keychain value",
 	ruleEnv:         "printing the environment: printenv, env, set, or echo of a variable",
 	ruleSecretsPush: "sending a secret file or value to a remote service",
-	ruleGuard:       "changing the guard policy or allow-list with aval guard protect, level or allow",
+	ruleGuard:       "changing the guard policy or allow-list with aval guard protect, level, allow or preset",
 }
 
 const maxShown = 200

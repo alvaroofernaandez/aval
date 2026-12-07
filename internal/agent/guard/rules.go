@@ -463,7 +463,7 @@ func readsDownload(words []string, cs []command, i int) bool {
 
 // --- aval guard --------------------------------------------------------
 
-// editsGuard reports `aval guard protect|level|allow`: the policy is the
+// editsGuard reports `aval guard protect|level|allow|preset`: the policy is the
 // user's to write, from a terminal, never the agent's. `list` stays open. A
 // global flag and its value may come first (`aval --lang es guard ...`).
 func editsGuard(args []string) bool {
@@ -475,4 +475,4 @@ func editsGuard(args []string) bool {
 	return false
 }
 
-var guardWrites = set("protect", "level", "allow")
+var guardWrites = set("protect", "level", "allow", "preset")

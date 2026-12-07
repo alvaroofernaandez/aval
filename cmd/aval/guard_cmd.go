@@ -92,6 +92,9 @@ func guardPlan(args []string, c cmdIO, tr i18n.Translator, home, policy, allow s
 	case len(args) == 2 && args[0] == "protect":
 		w.file, w.done = policy, tr.T("cli.guard.protect.added", i18n.Args{"path": args[1], "file": policy})
 		w.edit = func(t string) (string, error) { return guard.AddProtect(t, args[1], home) }
+	case len(args) == 2 && args[0] == "preset":
+		w.file, w.done = policy, tr.T("cli.guard.preset.set", i18n.Args{"preset": args[1], "file": policy})
+		w.edit = func(t string) (string, error) { return guard.ApplyPreset(t, args[1]) }
 	case len(args) == 2 && args[0] == "allow" && args[1] == "--last":
 		w.file, w.edit = allow, allowLast(c, tr, home, allow, &w.done)
 	case len(args) >= 2 && args[0] == "allow":
