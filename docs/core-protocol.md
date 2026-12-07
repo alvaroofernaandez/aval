@@ -52,11 +52,15 @@ waits until the terminal exits. Byte fields (`data`, `tail`) are base64, as Go e
 | Event | Fields | Meaning |
 | --- | --- | --- |
 | `terminal.output` | `terminal`, `data` (base64) | bytes the terminal printed |
-| `agent.state` | `terminal`, `state` | the agent's state in that terminal; sent once terminals run on the PTY layer (#11), whose parser reports it |
+| `agent.state` | `terminal`, `state` | the agent's state in that terminal, as the PTY layer parses it from the output (#11) |
 | `terminal.gap` | `terminal`, `dropped` | that many outputs of the terminal were dropped here |
 | `model.changed` | `change` (a model event) | the persistent model changed; sent to every subscriber |
 
-Events of one terminal arrive in the order they happened.
+Events of one kind and terminal arrive in the order they happened. An `agent.state`
+is reported after the output that carried it was read, but it can reach a client a
+little before or after that output: do not rely on their relative order.
+
+A `wait` whose client hangs up is dropped; the terminal keeps running.
 
 ## Backpressure
 

@@ -4,15 +4,16 @@ package api
 
 import (
 	"io"
+	"os"
 	"os/exec"
 	"syscall"
 	"time"
 )
 
 // Exec is a Spawner that runs cmd in its own process group with pipes, not a
-// PTY: stdout and stderr reach the sink as output, Write feeds stdin. It
-// stands in for the PTY session until that lands (#11); a program that wants
-// a terminal sees none.
+// PTY: stdout and stderr reach the sink as output, Write feeds stdin. aval ctl
+// serve runs terminals on PTYs; Exec is for byte-exact output, as tests want,
+// and a program that wants a terminal sees none.
 func Exec(cmd []string, cwd string, sink Sink) (Terminal, error) {
 	c := exec.Command(cmd[0], cmd[1:]...)
 	c.Dir = cwd
@@ -29,7 +30,7 @@ func Exec(cmd []string, cwd string, sink Sink) (Terminal, error) {
 	}
 	go func() {
 		_ = c.Wait()
-		sink.Exit(exitStatus(c))
+		sink.Exit(ExitStatus(c.ProcessState))
 	}()
 	return execTerm{c, in}, nil
 }
@@ -51,11 +52,11 @@ func (w sinkWriter) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-// exitStatus is the shell's convention: the exit code, or 128 plus the signal
-// that ended the program.
-func exitStatus(c *exec.Cmd) int {
-	if ws, ok := c.ProcessState.Sys().(syscall.WaitStatus); ok && ws.Signaled() {
+// ExitStatus is the shell's convention for an ended process: its exit code,
+// or 128 plus the signal that ended it.
+func ExitStatus(ps *os.ProcessState) int {
+	if ws, ok := ps.Sys().(syscall.WaitStatus); ok && ws.Signaled() {
 		return 128 + int(ws.Signal())
 	}
-	return c.ProcessState.ExitCode()
+	return ps.ExitCode()
 }
