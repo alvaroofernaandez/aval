@@ -54,8 +54,8 @@ func TestTheDangerousSetIsDeniedThroughEveryWrapper(t *testing.T) {
 }
 
 // The budget of the hook is 10 ms including process start; the decision itself
-// must be a small fraction of it. The bound is loose on purpose (shared CI
-// runners) and far above what is measured.
+// must be a small fraction of it. The bound is the product contract and is not
+// loosened for noisy machines: the measurement is made robust instead.
 func TestDecideP95OverTwoHundredCommands(t *testing.T) {
 	cmds := corpus()
 	if len(cmds) < 200 {
@@ -65,11 +65,19 @@ func TestDecideP95OverTwoHundredCommands(t *testing.T) {
 	for _, c := range cmds { // warm up
 		Decide(c, o)
 	}
-	var ds []time.Duration
-	for _, c := range cmds {
-		start := time.Now()
-		Decide(c, o)
-		ds = append(ds, time.Since(start))
+	// Each command keeps its fastest of several rounds: a preemption on a
+	// loaded machine hits one round of a command, a real slowdown hits all of
+	// them, so the minimum measures the code and not the neighbours.
+	const rounds = 7
+	ds := make([]time.Duration, len(cmds))
+	for r := 0; r < rounds; r++ {
+		for i, c := range cmds {
+			start := time.Now()
+			Decide(c, o)
+			if d := time.Since(start); r == 0 || d < ds[i] {
+				ds[i] = d
+			}
+		}
 	}
 	sort.Slice(ds, func(i, j int) bool { return ds[i] < ds[j] })
 	p95 := ds[len(ds)*95/100]
