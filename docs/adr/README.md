@@ -68,3 +68,4 @@ What changed and why.
 | [0012](0012-guard-policy-levels.md) | Accepted (2026-12-07) | The guard reads a layered policy (built-in, private global, project that only tightens) with deny, ask and allow levels, loaded lazily. |
 | [0013](0013-rewrite-reads-the-secrets-manifest.md) | Accepted (2026-12-07) | The Bash rewrite hook reads `.aval/secrets.manifest` on every call and wraps a declared command in `aval secrets exec --`. |
 | [0014](0014-secrets-push-to-dokploy.md) | Accepted (2026-12-07) | `aval secrets push dokploy` reads the app's env and merges the manifest secrets into it; the API key comes from the keychain. |
+| [0015](0015-memory-port-defers-the-sqlite-store.md) | Accepted (2026-12-07) | `aval memory` is a port over Engram; the SQLite store waits for a measured need. |
