@@ -57,6 +57,11 @@ were 100 of 100. The prototype and the bench live on the branch
 the numbers and the load per run, is
 `docs/decisions/2026-12-07-core-pty-spike.md`.
 
+Amended the same day by the owner: GO on an absolute criterion (p95
+key-to-echo under 2 ms, persistence and OSC 7501 unchanged). The prototype
+lands in the main tree in chained PRs; the OSC 7501 format below stays
+provisional until #234 verifies it.
+
 ## OSC 7501 format (defined here; Herdr's own format is unverified)
 
 `ESC ] 7501 ; <state> BEL` or `ESC ] 7501 ; <state> ESC \`, with `<state>`

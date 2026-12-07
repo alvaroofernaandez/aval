@@ -119,3 +119,26 @@ The ratio criterion measures noise at the 0.1 ms scale on a loaded machine.
 If the owner wants a criterion that a person would feel (for example p95
 under 16 ms and no worse than Herdr), that is a new decision with a date,
 not a rewrite of this one.
+
+## Amendment 2026-12-07, owner decision
+
+The owner replaced the ratio criterion with an absolute one ("GO con
+criterio absoluto"): at about 0.1 ms the ratio to tmux mostly measures
+noise, and Herdr, the incumbent, fails it too. The NO-GO above stays as it
+was recorded; this amendment supersedes it from this date.
+
+| Condition | Result | Holds |
+| --- | --- | --- |
+| p95 key-to-echo under 2 ms | 0.154 to 0.228 ms in 5 of 5 runs | yes |
+| PTY survives 100 of 100 disconnections | `TestSessionSurvives100Disconnections` passes | yes |
+| OSC 7501 detected in 100 of 100 transitions | `TestSessionDetects100StateTransitions` passes | yes |
+
+The numbers are the same 5 runs as above; nothing was measured again.
+
+**GO.** `internal/term/pty` (ring, OSC 7501 parser, session), the
+`creack/pty` dependency and the `ptybench` bench land in the main tree in
+the PRs chained after this one. The reproduce commands above then work
+from `main`, with no `git switch`.
+
+The OSC 7501 format above is **provisional, to be verified against real
+agent output.** #234 tracks verifying or adapting it.
