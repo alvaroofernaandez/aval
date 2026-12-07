@@ -591,26 +591,31 @@ func TestMessagesMaintenance(t *testing.T) {
 		write(t, filepath.Join(dir, "repo", "install.manifest"), "[g]\nlabel = G\ndetail = d\nplatforms = all\n")
 	}
 	es := []string{"AVAL_LANG=es"}
+	// sync registers aval-ui through claude when it is on PATH: keep the real one out.
+	noClaude := []string{"PATH=DIR/nowhere"}
+	esNoClaude := []string{"AVAL_LANG=es", "PATH=DIR/nowhere"}
 	runMessages(t, []msgCase{
 		{name: "restore with no backups", setup: bare, args: []string{"restore", "--repo", "DIR/repo"}, stdout: "no backups yet\n"},
 		{name: "restore with no backups, Spanish", setup: bare, args: []string{"restore", "--repo", "DIR/repo"}, env: es, stdout: "aún no hay copias de seguridad\n"},
 
-		{name: "sync dry run", setup: machine, args: []string{"sync", "--dry-run", "--repo", "DIR/repo"},
+		{name: "sync dry run", setup: machine, args: []string{"sync", "--dry-run", "--repo", "DIR/repo"}, env: noClaude,
 			stdout: "settings  would change spinnerTipsEnabled\n" +
 				"rules     ~/.codex/AGENTS.md skipped (agent not installed)\n" +
 				"rules     ~/.gemini/GEMINI.md skipped (agent not installed)\n" +
-				"\nDry run: nothing was written.\n"},
-		{name: "sync dry run, Spanish", setup: machine, args: []string{"sync", "--dry-run", "--repo", "DIR/repo"}, env: es,
+				"\nDry run: nothing was written.\n" +
+				"Claude Code: would register the MCP server aval-ui (claude mcp add-json, user scope)\n"},
+		{name: "sync dry run, Spanish", setup: machine, args: []string{"sync", "--dry-run", "--repo", "DIR/repo"}, env: esNoClaude,
 			stdout: "ajustes   cambiaría spinnerTipsEnabled\n" +
 				"reglas    ~/.codex/AGENTS.md omitido (agente no instalado)\n" +
 				"reglas    ~/.gemini/GEMINI.md omitido (agente no instalado)\n" +
-				"\nSimulación: no se escribió nada.\n"},
-		{name: "sync with nothing to change", setup: synced, args: []string{"sync", "--repo", "DIR/repo"},
+				"\nSimulación: no se escribió nada.\n" +
+				"Claude Code: registraría el servidor MCP aval-ui (claude mcp add-json, ámbito de usuario)\n"},
+		{name: "sync with nothing to change", setup: synced, args: []string{"sync", "--repo", "DIR/repo"}, env: noClaude,
 			stdout: "settings  ~/.claude/settings.json is up to date\n" +
 				"rules     ~/.codex/AGENTS.md skipped (agent not installed)\n" +
 				"rules     ~/.gemini/GEMINI.md skipped (agent not installed)\n" +
 				"generation gen-ID is active (aval generations list)\n"},
-		{name: "sync with nothing to change, Spanish", setup: synced, args: []string{"sync", "--repo", "DIR/repo"}, env: es,
+		{name: "sync with nothing to change, Spanish", setup: synced, args: []string{"sync", "--repo", "DIR/repo"}, env: esNoClaude,
 			stdout: "ajustes   ~/.claude/settings.json está al día\n" +
 				"reglas    ~/.codex/AGENTS.md omitido (agente no instalado)\n" +
 				"reglas    ~/.gemini/GEMINI.md omitido (agente no instalado)\n" +

@@ -65,7 +65,9 @@ shown again meanwhile (the agent should show it again), and `timeout` when
 Agents reach them through `aval ctl ui-mcp`, a stdio MCP server with one tool,
 `aval_ui` (`kind`: `review`, `checklist`, `kanban`, `form` or `table`; `payload`; and
 `id` to show a panel again). The generated configuration registers it as the MCP server
-`aval-ui` for the runtimes whose adapter writes MCP servers (Pi today). The tool
+`aval-ui`: Pi gets it in `mcp.json`, and `aval sync` registers it with Claude Code at the
+user scope through `claude mcp add-json` (`aval sync --dry-run` only prints the plan;
+a server of that name that aval did not create is left alone). The tool
 returns `{"id", "rev", "answer"}`; a `stale` failure tells the agent to show the panel again.
 
 ## Events

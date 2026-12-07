@@ -9,7 +9,7 @@ Goal: any agent shows a review, checklist, kanban, form or table in aval desktop
   - `ui.answer {id, rev, answer}` (desktop): `stale` when `rev` is not the current one, `not_found` for an unknown id.
   - `ui.wait {id, rev, timeout_ms}` (the MCP server): blocks for the answer to that revision; `stale` when the panel was shown again meanwhile.
 - `internal/core/genui`: the five kinds with JSON schemas, payload validation, and a stdio MCP server (`aval core ui-mcp`) that dials the core socket. Tool `aval_ui`: `{kind, payload, id?}`; one tool, kind is an enum, an unknown kind names the five.
-- Registration: the generated config carries the `aval-ui` server in `MCP.Servers`; Pi renders it into `mcp.json`. Claude Code reads servers from `~/.claude.json` (warning stays). OpenCode and Codex have no adapter in the repo yet.
+- Registration: the generated config carries the `aval-ui` server in `MCP.Servers`; Pi renders it into `mcp.json`. Claude Code reads servers from `~/.claude.json`, which `claude mcp` owns: `aval sync` runs `claude mcp get` then `claude mcp add-json aval-ui ... --scope user` (dry run prints the plan only; a same-named server aval did not create is left alone). OpenCode and Codex adapters come with #10.
 
 ## Chain (each PR at most 400 lines)
 
