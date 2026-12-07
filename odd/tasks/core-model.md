@@ -12,8 +12,8 @@ spike (#11) runs in parallel; this plan touches no PTY and no socket code.
   internal, so the ADR 0002 allowlist and the generated model stay as they are.
 - **Entities.** `Model` holds `Workspace`s; a `Workspace` holds `Tab`s; a `Tab`
   holds a layout tree and its `Pane`s; each `Pane` owns one `Terminal` (stable
-  id, cwd, command, size, state, exit code, bounded output tail). Ids are random
-  and carried by the events, so replay gives the same ids.
+  id, cwd, command, size, state, exit code, bounded output tail). Ids are chosen
+  by the caller and carried by the events, so replay gives the same ids.
 - **Layout.** An immutable binary tree: a leaf is a pane id, a split has a
   direction, a ratio out of 1000 and two children. `Split`, `Close`, `Move` and
   `Resize` return a new tree and never touch their input. Invariants: every
@@ -34,19 +34,21 @@ spike (#11) runs in parallel; this plan touches no PTY and no socket code.
 
 ## Tasks
 
-- [ ] **T1 layout**: tree, `Split`, `Close`, `Move`, `Resize`, `Rects`, `Check`; table tests and a fuzz test over random operation sequences (RED: split then close leaves an orphan pane).
-- [ ] **T2 model and events**: entities, `Apply`, terminal lifecycle, bounded tail, `Restore`.
-- [ ] **T3 store**: state dir, atomic snapshot, journal append and replay, torn tail, unknown version.
-- [ ] **T4 budgets**: benchmarks and the budget guard in `tests/`.
-- [ ] **T5 docs**: `docs/architecture/core-model.md`, a `CHANGELOG.md` Unreleased entry.
+- [x] **T1 layout**: tree, `Split`, `Close`, `Move`, `Resize`, `Rects`, `Check`; table tests and a fuzz test over random operation sequences (RED: split then close leaves an orphan pane).
+- [x] **T2 model and events**: entities, `Apply`, terminal lifecycle, bounded tail.
+- [x] **T3 store and restore**: `Restore`, state dir, atomic snapshot, journal append and replay, torn tail, unknown version.
+- [x] **T4 budgets**: benchmarks and the budget guard in `tests/`.
+- [x] **T5 docs**: `docs/architecture/core-model.md`, a `CHANGELOG.md` Unreleased entry.
 
-PRs, chained, each at most 400 changed lines: T1 · T2 · T3 · T4+T5.
+PRs, chained, each at most 400 changed lines: plan and deck · T1 · T2 · T3 ·
+T4+T5 (`Restore` moved from T2 to T3 to keep T2 under 400 lines).
 
 ## Decisions taken
 
 - A binary tree with a ratio, not n-ary sizes: the sum holds by construction
   and `Rects` proves it in cells.
-- Random ids carried by events instead of a counter: replay needs no allocator.
+- Ids chosen by the caller and carried by events instead of a counter: replay
+  needs no allocator. Generating them is left to #13.
 - No interface: one store on the real file system, tested in `t.TempDir()`.
 - The output tail is capped at 16 KiB per terminal; scrollback is out (issue
   non-goal).
