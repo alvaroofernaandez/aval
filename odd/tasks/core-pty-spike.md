@@ -26,27 +26,36 @@ Facts this plan relies on (checked 2026-12-07):
 
 ## Tasks
 
-- [ ] **T1 ring**: bounded scrollback with absolute offsets; reading from an
+- [x] **T1 ring**: bounded scrollback with absolute offsets; reading from an
       offset older than the ring returns from the oldest byte kept. RED: a
       write larger than the capacity keeps only the newest bytes.
-- [ ] **T2 session** (`//go:build !windows`): start a program on a PTY
+- [x] **T2 session** (`//go:build !windows`): start a program on a PTY
       (`creack/pty`), pump its output into the ring with or without clients,
       attach from an offset, detach. RED: detach, output arrives, reattach
       reads it. Then 100 detach and reattach cycles with the child alive.
-- [ ] **T3 OSC 7501 parser**: streaming, sequences split across reads, BEL
+- [x] **T3 OSC 7501 parser**: streaming, sequences split across reads, BEL
       and ST terminators, unknown states and other OSC ignored, payload
       capped. Table tests; then 100 transitions through a real PTY from a
       test agent (the test binary re-executed, no shell script).
-- [ ] **T4 bench**: `go test -tags ptybench -run TestPTYBench -v -count=1
+- [x] **T4 bench**: `go test -tags ptybench -run TestPTYBench -v -count=1
       ./internal/term/pty/`. Same protocol for each target: a raw-mode client
       in a PTY the bench drives. Key-to-echo p50 and p95 (1000 samples),
       time to paint a 10 MB burst, RSS and idle CPU of the server, load
       average per run. tmux on a private socket; Herdr through one throwaway
       `hc` terminal that the bench removes. A missing tool is SKIPPED, never
       a number.
-- [ ] **T5 report**: `docs/decisions/2026-12-07-core-pty-spike.md` with the
+- [x] **T5 report**: `docs/decisions/2026-12-07-core-pty-spike.md` with the
       table and GO or NO-GO. NO-GO: the prototype leaves the tree and the PR
       carries only the plan and the report.
+
+## Outcome (2026-12-07)
+
+NO-GO: the prototype's p95 key-to-echo was over 1.5 x tmux in 4 of 5 bench
+runs (0.15 to 0.23 ms against 0.09 to 0.15 ms). Persistence and OSC 7501
+were 100 of 100. The prototype and the bench live on the branch
+`spike/core-pty-prototype`, outside the main tree. The full report, with
+the numbers and the load per run, is
+`docs/decisions/2026-12-07-core-pty-spike.md`.
 
 ## OSC 7501 format (defined here; Herdr's own format is unverified)
 
