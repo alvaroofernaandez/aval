@@ -76,6 +76,8 @@ func (r Report) Errors() int {
 func Rules() []Rule {
 	return []Rule{
 		{ID: "skill-frontmatter", Severity: Error, Check: checkSkills},
+		{ID: "md-links", Severity: Error, Check: checkLinks},
+		{ID: "hook-commands", Severity: Error, Check: checkHooks},
 	}
 }
 
