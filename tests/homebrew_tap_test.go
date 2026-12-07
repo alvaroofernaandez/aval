@@ -8,7 +8,7 @@ import (
 
 // The Homebrew tap is a second repository the release writes to, so its token
 // is the most dangerous secret in the pipeline. GoReleaser publishes a cask (the
-// `brews` formula block is deprecated since v2.10) to alvaroofernaandez/homebrew-aval,
+// `brews` formula block is deprecated since v2.10) to alvaroofernaandez/homebrew-tap,
 // never for a prerelease, with a token that only the publish job's GoReleaser
 // step can read, from the environment preflight picks.
 const tapTokenEnv = "HOMEBREW_TAP_TOKEN"
@@ -25,7 +25,7 @@ func TestGoReleaserPublishesTheTapCaskNotForPrereleases(t *testing.T) {
 	for _, want := range []string{
 		"skip_upload: auto", // -rc and -beta tags do not touch the tap
 		"owner: alvaroofernaandez",
-		"name: homebrew-aval",
+		"name: homebrew-tap",
 		`token: "{{ .Env.` + tapTokenEnv + ` }}"`, // read from the environment, never written in the file
 	} {
 		if !strings.Contains(block, want) {
@@ -80,7 +80,7 @@ func TestTapTokenIsOnlyReadByTheGoReleaserPublishStep(t *testing.T) {
 func TestVerifyChecksTheTapCask(t *testing.T) {
 	verify := jobs(workflows(t)["release.yml"])["verify"]
 	for _, want := range []string{
-		"homebrew-aval", // the tap that must follow the release
+		"repos/alvaroofernaandez/homebrew-tap/contents/Casks/aval.rb", // the tap that must follow the release
 		"Casks/aval.rb", // the file GoReleaser writes
 		`"$TAG" != *-*`, // only a stable release touches the tap
 		"darwin_amd64",  // every archive the cask lists

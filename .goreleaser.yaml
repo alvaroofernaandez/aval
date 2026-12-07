@@ -50,7 +50,7 @@ homebrew_casks:
   - name: aval
     repository:
       owner: alvaroofernaandez
-      name: homebrew-aval
+      name: homebrew-tap
       token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
     directory: Casks
     homepage: https://github.com/alvaroofernaandez/aval

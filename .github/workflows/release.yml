@@ -160,7 +160,7 @@ jobs:
       - name: build and publish the release
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          # Write access to alvaroofernaandez/homebrew-aval only, a secret of the
+          # Write access to alvaroofernaandez/homebrew-tap only, a secret of the
           # environment preflight picked; read here and nowhere else (see
           # tests/homebrew_tap_test.go). GoReleaser skips the tap for prereleases.
           HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
@@ -244,9 +244,9 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$TAG" != *-* ]] || exit 0
-          gh api -H 'Accept: application/vnd.github.raw' repos/alvaroofernaandez/homebrew-aval/contents/Casks/aval.rb > cask.rb
+          gh api -H 'Accept: application/vnd.github.raw' repos/alvaroofernaandez/homebrew-tap/contents/Casks/aval.rb > cask.rb
           grep -qF "version \"${VERSION}\"" cask.rb \
-            || { echo "::error::Casks/aval.rb in homebrew-aval is not at version ${VERSION}"; exit 1; }
+            || { echo "::error::Casks/aval.rb in alvaroofernaandez/homebrew-tap is not at version ${VERSION}"; exit 1; }
           grep -qF "github.com/${GITHUB_REPOSITORY}/releases/download/" cask.rb \
             || { echo "::error::Casks/aval.rb does not download from ${GITHUB_REPOSITORY} releases"; exit 1; }
           for arch in darwin_amd64 darwin_arm64 linux_amd64 linux_arm64; do

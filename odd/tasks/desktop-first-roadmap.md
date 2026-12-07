@@ -40,7 +40,7 @@ Today's queue (one branch and PR each, from `main`):
 - [ ] **Q1 #53** output styles `review` and `explica`.
 - [ ] **Q2 #136** guard plugin for OpenCode.
 - [ ] **Q3 #31** `aval bench` (if the day allows).
-- [ ] **Q4 #61** Homebrew tap: config only; the owner creates `homebrew-aval` and the `release` environment token.
+- [ ] **Q4 #61** Homebrew tap: config only; the owner creates `homebrew-tap` and the `release` environment token.
 
 Next: **#11** core spike, with its own plan and deck.
 

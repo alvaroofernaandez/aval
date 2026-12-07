@@ -159,11 +159,11 @@ tar -xzf aval_0.2.0_linux_amd64.tar.gz && ./aval version
 ## Homebrew tap
 
 ```sh
-brew install --cask alvaroofernaandez/aval/aval
+brew install --cask alvaroofernaandez/tap/aval
 ```
 
 GoReleaser commits `Casks/aval.rb` to the public repository
-[`alvaroofernaandez/homebrew-aval`](https://github.com/alvaroofernaandez/homebrew-aval) with the URL and
+[`alvaroofernaandez/homebrew-tap`](https://github.com/alvaroofernaandez/homebrew-tap) with the URL and
 SHA256 of every archive of a stable release. A prerelease (`-rc.N`, `-beta.N`) never touches the tap
 (`skip_upload: auto` in `.goreleaser.yaml`). It is a **cask**, not a formula: GoReleaser deprecated
 `brews` in v2.10 and sends precompiled binaries to `homebrew_casks`
@@ -179,7 +179,7 @@ mentions it, or if a secret is read at workflow level.
 ### Create the token
 
 1. On GitHub: *Settings, Developer settings, Fine-grained personal access tokens, Generate new token*.
-2. Resource owner `alvaroofernaandez`; *Only select repositories*: `homebrew-aval` and nothing else.
+2. Resource owner `alvaroofernaandez`; *Only select repositories* = `homebrew-tap` and nothing else.
 3. Repository permissions: *Contents: Read and write*. Leave everything else at *No access*. Set an
    expiry (90 days or less) and put it in your calendar.
 4. In the aval repository: *Settings, Environments, release, Add environment secret*, name
@@ -200,5 +200,5 @@ once the secret is back.
 A `release` environment with owner approval and a `release-patch` environment without it, both
 limited to `v*` tags and both holding the `NPM_TOKEN` secret (an automation token with publish
 permission on `@alvaroofernaandez`). `release` also holds `HOMEBREW_TAP_TOKEN` (see
-[Homebrew tap](#homebrew-tap)), and the public `homebrew-aval` repository must exist. The moving `latest` tag and its "Latest build"
+[Homebrew tap](#homebrew-tap)), and the public `homebrew-tap` repository must exist. The moving `latest` tag and its "Latest build"
 release from before this system were deleted when v0.1.0 shipped.
