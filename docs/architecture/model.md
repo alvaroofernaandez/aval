@@ -28,6 +28,7 @@ flowchart TD
     lint["lint"]
     relay["relay"]
     relay_adapter_acp["relay/adapter/acp"]
+    relay_adapter_appserver["relay/adapter/appserver"]
     relay_adapter_claudehook["relay/adapter/claudehook"]
     relay_adapter_claudemod["relay/adapter/claudemod"]
     relay_adapter_facts["relay/adapter/facts"]
@@ -83,6 +84,8 @@ flowchart TD
   core -.->|test| testenv
   relay_adapter_acp --> relay
   relay_adapter_acp --> relay_adapter_jsonrpc
+  relay_adapter_appserver --> relay
+  relay_adapter_appserver --> relay_adapter_jsonrpc
   relay_adapter_claudehook --> relay
   relay_adapter_claudemod --> relay
   relay_adapter_facts --> relay
@@ -127,6 +130,7 @@ flowchart TD
 | `internal/i18n` | nothing internal | - | leaf: message catalog and language selection (ADR 0006) |
 | `internal/relay` | nothing internal | - | leaf: I/O-free context relay core (ADR 0005) |
 | `internal/relay/adapter/acp` | `internal/relay`, `internal/relay/adapter/jsonrpc` | - | ACP client: shares the JSON-RPC transport (ADR 0002, 2026-12-07) |
+| `internal/relay/adapter/appserver` | `internal/relay`, `internal/relay/adapter/jsonrpc` | - | Codex app-server client: shares the JSON-RPC transport (ADR 0002, 2026-12-07) |
 | `internal/relay/*` | `internal/relay` | - | relay adapters: state files, runtime shims, facts |
 | `internal/testenv` | nothing internal | - | leaf: test-only helpers |
 | `tools/*` | nothing internal | - | leaf: build-time tools |

@@ -13,7 +13,7 @@ capsule, chain, estimator, `aval relay mcp`, jobs). Nothing of those is copied.
 
 - D1. Hand-rolled JSON-RPC, no SDK: the protocol subset is small (about ten
   methods), go.mod stays unchanged (dependency budget #58). Recorded in
-  ADR 0016.
+  ADR 0017.
 - D2. One shared transport, `internal/relay/adapter/jsonrpc` (newline
   delimited, id correlation, requests handled off the read loop). It has two
   users from day one: `adapter/acp` and `adapter/appserver`.
@@ -42,21 +42,29 @@ capsule, chain, estimator, `aval relay mcp`, jobs). Nothing of those is copied.
   `thread/compact/start` takes a thread id, `thread/tokenUsage/updated`
   carries `tokenUsage.total.totalTokens` and `modelContextWindow`.
 
-## Work units (chained PRs, 400 lines each at most)
+## Work units (chained PRs, as shipped)
 
-- U1 plan, deck, `jsonrpc` transport.
-- U2 `acp` usage tracker and driver.
-- U3 `aval relay run`.
-- U4 proxy and `aval acp`.
-- U5 app-server client, ADR 0016, spike record, docs.
+- U1 plan and deck (#301).
+- U2 `jsonrpc` transport (#302).
+- U3 `acp` usage tracker (#310) and driver (#311).
+- U4 `aval relay run` (#314).
+- U5 proxy (#318) and `aval acp` (#319).
+- U6 app-server client, ADR 0017, spike record, docs.
+
+## Spikes
+
+- A1 (proxy behind a real editor): not run, Zed and opencode are not installed. The proxy and `aval acp` ship unverified.
+- C2 (Codex app-server against the real binary): not run; the schema was read with `codex app-server generate-json-schema` and the client is tested against a fake that follows it.
+- Owner to install and run: Zed (or another ACP editor) and an ACP agent (`opencode acp` or `gemini --acp`); then point the editor at `aval acp -- <agent>`.
 
 ## Tasks
 
-- [ ] U1 TestConn_CallMatchesResponse, TestConn_RequestHandledWhileCallWaits
-- [ ] U2 TestTracker_*, TestDriver_RelaysAtThresholdWithNewSession
-- [ ] U2 TestDriver_CancelsAndWaitsBeforeNewSession (A7), TestDriver_NoUsageUpdate_UsesStreamEstimate (A11)
-- [ ] U2 TestDriver_ChainsKeyedByRuntime (A14), TestDriver_BrakeStopsRelay
-- [ ] U3 `aval relay run`, `--approve`, usage and i18n
-- [ ] U4 TestProxy_StableClientSessionID, TestProxy_ForwardsPermissionRequests, BenchmarkProxy
-- [ ] U5 TestAppServer_InjectItemsThenCompact
-- [ ] Gates: gofmt, vet (+windows), go test ./..., Architecture
+- [x] U1 TestConn_CallMatchesResponse, TestConn_RequestHandledWhileCallWaits
+- [x] U3 TestTracker_*, TestDriver_RelaysAtThresholdWithNewSession
+- [x] U3 TestDriver_NeverOverlapsTheOldTurn and TestDriver_AgentIgnoringCancelIsStuckAndNoNewSession (A7), TestDriver_NoUsageUpdate_UsesStreamEstimate (A11)
+- [x] U3 TestDriver_ChainsAreKeyedByRuntime (A14), TestDriver_BrakeStopsASecondRelay
+- [x] U4 `aval relay run`, `--approve`, usage
+- [x] U5 TestProxy_StableClientSessionID, TestProxy_ForwardsPermissionRequests, BenchmarkProxy
+- [x] U5 `aval acp`, usage and i18n
+- [x] U6 TestAppServer_InjectItemsThenCompact
+- [x] Gates: gofmt, vet (+windows), go test ./..., Architecture
