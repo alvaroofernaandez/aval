@@ -70,14 +70,23 @@ The machine was shared with other builds, so two conditions are reported:
 | `aval memory search`, load average about 16 (2 x 200 runs) | 17.9 and 18.7 ms | 34.7 and 29.4 ms |
 | `aval memory context`, load average about 16 (2 x 200 runs) | 14.5 and 14.7 ms | 21.4 and 19.7 ms |
 
-Breakdown, `hyperfine` with the load at about 16: `aval version` takes 9.3 to
-10.4 ms with or without the SQLite driver linked in (a no-op process,
-`/usr/bin/true`, takes 1.2 ms). So the floor of a call is aval's own process
-start, about 9 ms, and the open, query and print add 5 to 8 ms on a store of
-10,000 observations. The budget holds at the median in every run and at the
-95th percentile on a quiet machine; under load the process start, not the
-query, is what crosses 20 ms. Nothing was tuned: a startup profile of the
-`aval` binary is the next step if a hook needs the p95 to hold under load.
+Breakdown, `hyperfine` with the load at about 16: a no-op process
+(`/usr/bin/true`) takes 1.2 ms and `aval version` takes 7.1 ms on `main`
+without the SQLite driver but 9.6 ms with it (300 runs each, same
+conditions): linking the driver adds about 2.5 ms to every `aval` process,
+hooks included, although the package inits themselves measure under 0.1 ms
+(`GODEBUG=inittrace=1`); the cost is in loading the larger binary, a reading
+not profiled. So the floor of a call is aval's own process start, 7 to 10 ms,
+and the open, query and print add 5 to 8 ms on a store of 10,000
+observations. The budget holds at the median in every run and at the 95th
+percentile on a quiet machine; under load the process start, not the query,
+is what crosses 20 ms. Nothing was tuned.
+
+The extra start-up has a consequence: `TestGuardHookLatency` and
+`TestLessonsHookLatency` (limit 10 ms) fail with the driver
+linked in on a loaded machine and pass on `main` under the same load. That
+trade-off is open for the owner: relax those limits, or keep the driver out
+of the hook path (a separate helper binary for `aval memory`).
 
 Cost: the binary grows by 3.8 MB (15.3 MB to 19.1 MB, stripped, darwin
 arm64); `go.mod` gains the driver and eight indirect modules. No test in
