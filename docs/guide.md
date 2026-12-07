@@ -545,6 +545,12 @@ changes. The policy is read when a rule matched or a file reader (`cat`, `grep`,
 paths; `ls` or `go test` read nothing. `guard.allow` is unchanged. Protected paths are matched as written,
 resolved against the working directory; symlinks are not followed.
 
+*Last deny.* When the guard denies a command it keeps the rule and the command in one private file,
+`guard.last-deny` next to `guard.allow` (mode 0600, replaced on each deny, nothing on a pass or an `ask`).
+A word that may be a secret (a bearer or basic token, a header or `NAME=` holding a token, key or password,
+a URL password, a long token-like string) is replaced by `***` and the record is marked redacted; a record
+over 2000 characters is cut and marked the same way.
+
 OpenCode runs the same binary from `config/opencode/plugin/guard.ts` before every `bash` call: it only
 builds the PreToolUse JSON and throws the deny reason, so the rules, `guard.allow` and the temp-dir rule
 stay in Go. A missing binary, a timeout (5 s) or output that is not JSON lets the command through.
