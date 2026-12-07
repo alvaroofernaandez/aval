@@ -24,6 +24,7 @@ var (
 	ErrUnknownOp     = errors.New("model: unknown event")
 	ErrBadID         = errors.New("model: id missing or already in use")
 	ErrNoWorkspace   = errors.New("model: no such workspace")
+	ErrNoParent      = errors.New("model: no such parent terminal")
 	ErrBadTransition = errors.New("model: terminal state change not allowed")
 )
 
@@ -41,6 +42,7 @@ type Terminal struct {
 	Size      Size     `json:"size"`
 	State     State    `json:"state"`
 	NoRestart bool     `json:"no_restart,omitempty"`
+	ParentID  ID       `json:"parent_id,omitempty"` // the terminal that started this one
 	ExitCode  int      `json:"exit_code,omitempty"`
 	Tail      []byte   `json:"tail,omitempty"`
 }
@@ -115,6 +117,9 @@ func (m Model) Apply(e Event) (Model, error) {
 		if e.Terminal == nil || !m.fresh(e.Tab, e.Pane, e.Terminal.ID) {
 			return m, ErrBadID
 		}
+		if !m.hasParent(*e.Terminal) {
+			return m, ErrNoParent
+		}
 		out.Workspaces[w].Tabs = append(out.Workspaces[w].Tabs, Tab{ID: e.Tab, Name: e.Name,
 			Layout: &Node{Pane: e.Pane}, Panes: map[ID]Terminal{e.Pane: start(*e.Terminal)}})
 	case OpSplit, OpClose, OpMove, OpResize, OpState:
@@ -144,6 +149,9 @@ func (m *Model) changePane(e Event) error {
 	case OpSplit:
 		if e.Terminal == nil || !m.fresh(e.Pane, e.Terminal.ID) {
 			return ErrBadID
+		}
+		if !m.hasParent(*e.Terminal) {
+			return ErrNoParent
 		}
 		tab.Layout, err = Split(tab.Layout, e.Target, e.Pane, e.Dir)
 		tab.Panes[e.Pane] = start(*e.Terminal)
@@ -238,6 +246,23 @@ func (m Model) fresh(ids ...ID) bool {
 		used[id] = true
 	}
 	return true
+}
+
+// hasParent reports whether x names no parent, or one that is a terminal of m.
+func (m Model) hasParent(x Terminal) bool {
+	if x.ParentID == "" {
+		return true
+	}
+	for _, w := range m.Workspaces {
+		for _, t := range w.Tabs {
+			for _, p := range t.Panes {
+				if p.ID == x.ParentID {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }
 
 // tabOf returns the indices of the workspace and tab holding pane, or -1.

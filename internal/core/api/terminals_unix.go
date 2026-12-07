@@ -4,6 +4,7 @@ package api
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"strconv"
@@ -40,14 +41,20 @@ func (s *Server) apply(e model.Event) error {
 	return nil
 }
 
+// placed is a terminal and the workspace holding it.
+type placed struct {
+	model.Terminal
+	ws model.ID
+}
+
 // terminals lists the model's terminals, workspace by workspace, tab by tab,
 // in layout order. Hold s.mu.
-func (s *Server) terminals() []model.Terminal {
-	var out []model.Terminal
+func (s *Server) terminals() []placed {
+	var out []placed
 	for _, w := range s.model.Workspaces {
 		for _, t := range w.Tabs {
 			for _, p := range model.Panes(t.Layout) {
-				out = append(out, t.Panes[p])
+				out = append(out, placed{t.Panes[p], w.ID})
 			}
 		}
 	}
@@ -86,12 +93,13 @@ func (s *Server) ls(*conn, json.RawMessage) (any, *Error) {
 	return out, nil
 }
 
-func info(x model.Terminal) TerminalInfo {
-	return TerminalInfo{ID: string(x.ID), Command: x.Command, Cwd: x.Cwd, State: string(x.State), ExitCode: x.ExitCode}
+func info(x placed) TerminalInfo {
+	return TerminalInfo{ID: string(x.ID), Command: x.Command, Cwd: x.Cwd, State: string(x.State), ExitCode: x.ExitCode,
+		Parent: string(x.ParentID), Workspace: string(x.ws)}
 }
 
-// run starts a command in a new tab of the bg workspace. Its terminal is
-// marked NoRestart: after a core restart it comes back exited.
+// run starts a command in a new tab of the workspace p names, bg by default.
+// Its terminal is marked NoRestart: after a core restart it comes back exited.
 func (s *Server) run(_ *conn, params json.RawMessage) (any, *Error) {
 	var p RunParams
 	if e := decode(params, &p); e != nil || len(p.Command) == 0 {
@@ -105,6 +113,13 @@ func (s *Server) run(_ *conn, params json.RawMessage) (any, *Error) {
 		s.mu.Unlock()
 		return nil, errorf(ErrInternal, "aval core is closing")
 	}
+	if p.Workspace == "" {
+		p.Workspace = string(bg)
+	}
+	if e := s.liveParent(p.Parent); e != nil {
+		s.mu.Unlock()
+		return nil, e
+	}
 	id := model.ID(fmt.Sprintf("t%d", s.next))
 	s.next++
 	l := &live{pane: id + ".pane", done: make(chan struct{})}
@@ -113,6 +128,9 @@ func (s *Server) run(_ *conn, params json.RawMessage) (any, *Error) {
 		s.live[id] = l
 	}
 	s.mu.Unlock()
+	if errors.Is(err, model.ErrBadID) {
+		return nil, errorf(ErrBadRequest, "workspace %q: %v", p.Workspace, err)
+	}
 	if err != nil {
 		return nil, errorf(ErrInternal, "%v", err)
 	}
@@ -131,15 +149,32 @@ func (s *Server) run(_ *conn, params json.RawMessage) (any, *Error) {
 	return RunResult{ID: string(id)}, nil
 }
 
-// addTab records terminal id as alive in a new tab of bg. Hold s.mu.
+// liveParent is nil when parent is empty or a terminal still running. Hold s.mu.
+func (s *Server) liveParent(parent string) *Error {
+	if parent == "" || s.live[model.ID(parent)] != nil {
+		return nil
+	}
+	if slices.ContainsFunc(s.terminals(), func(x placed) bool { return string(x.ID) == parent }) {
+		return ErrNotRunning
+	}
+	return errorf(ErrNotFound, "no parent terminal %s", parent)
+}
+
+// addTab records terminal id as alive in a new tab of workspace p.Workspace,
+// created when it is missing. Hold s.mu.
 func (s *Server) addTab(id model.ID, p RunParams) error {
-	if !slices.ContainsFunc(s.model.Workspaces, func(w model.Workspace) bool { return w.ID == bg }) {
-		if err := s.apply(model.Event{Op: model.OpWorkspace, Workspace: bg, Name: "background"}); err != nil {
+	ws := model.ID(p.Workspace)
+	if !slices.ContainsFunc(s.model.Workspaces, func(w model.Workspace) bool { return w.ID == ws }) {
+		name := p.Workspace
+		if ws == bg {
+			name = "background"
+		}
+		if err := s.apply(model.Event{Op: model.OpWorkspace, Workspace: ws, Name: name}); err != nil {
 			return err
 		}
 	}
-	x := model.Terminal{ID: id, Cwd: p.Cwd, Command: p.Command, NoRestart: true}
-	tab := model.Event{Op: model.OpTab, Workspace: bg, Tab: id + ".tab", Pane: id + ".pane",
+	x := model.Terminal{ID: id, Cwd: p.Cwd, Command: p.Command, NoRestart: true, ParentID: model.ID(p.Parent)}
+	tab := model.Event{Op: model.OpTab, Workspace: ws, Tab: id + ".tab", Pane: id + ".pane",
 		Name: strings.Join(p.Command, " "), Terminal: &x}
 	if err := s.apply(tab); err != nil {
 		return err
@@ -155,7 +190,7 @@ func (s *Server) running(id string) (Terminal, *Error) {
 	if l := s.live[model.ID(id)]; l != nil && l.t != nil {
 		return l.t, nil
 	}
-	if slices.ContainsFunc(s.terminals(), func(x model.Terminal) bool { return string(x.ID) == id }) {
+	if slices.ContainsFunc(s.terminals(), func(x placed) bool { return string(x.ID) == id }) {
 		return nil, ErrNotRunning
 	}
 	return nil, ErrNotFound
@@ -189,10 +224,42 @@ func (s *Server) kill(_ *conn, params json.RawMessage) (any, *Error) {
 	if e != nil {
 		return nil, e
 	}
+	kids := s.liveChildren(model.ID(p.ID))
+	if len(kids) > 0 && !p.Children {
+		return nil, errorf(ErrHasChildren, "%s has live children: %s", p.ID, strings.Join(kids, " "))
+	}
+	for _, k := range slices.Backward(kids) { // deepest first
+		if kt, e := s.running(k); e == nil {
+			if err := kt.Kill(); err != nil {
+				return nil, errorf(ErrInternal, "%v", err)
+			}
+		}
+	}
 	if err := t.Kill(); err != nil {
 		return nil, errorf(ErrInternal, "%v", err)
 	}
 	return struct{}{}, nil
+}
+
+// liveChildren is the ids of the running descendants of id, nearest first.
+func (s *Server) liveChildren(id model.ID) []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var out []string
+	queue := []model.ID{id}
+	for len(queue) > 0 {
+		parent := queue[0]
+		queue = queue[1:]
+		for _, x := range s.terminals() {
+			if x.ParentID == parent {
+				queue = append(queue, x.ID)
+				if s.live[x.ID] != nil {
+					out = append(out, string(x.ID))
+				}
+			}
+		}
+	}
+	return out
 }
 
 // wait answers when the terminal has exited, or ErrTimeout after TimeoutMS.

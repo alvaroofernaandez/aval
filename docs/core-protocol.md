@@ -36,15 +36,27 @@ and the connection closes after either.
 | Method | Params | Result |
 | --- | --- | --- |
 | `hello` | `{"version": 1}` | `{"version": 1}` |
-| `ls` | none | `[{"id", "command", "cwd", "state", "exit_code"}]` |
-| `run` | `{"command": ["sh", "-c", "..."], "cwd": "/abs/dir"}` | `{"id": "t1"}` |
+| `ls` | none | `[{"id", "command", "cwd", "state", "exit_code", "parent", "workspace"}]` |
+| `run` | `{"command": ["sh", "-c", "..."], "cwd": "/abs/dir", "parent": "t1", "workspace": "task-a"}` | `{"id": "t1"}` |
 | `send` | `{"id": "t1", "data": "<base64>"}` | `{}`, bytes typed as they are |
 | `wait` | `{"id": "t1", "timeout_ms": 5000}` | the `ls` entry plus `"tail": "<base64>"` |
-| `kill` | `{"id": "t1"}` | `{}`; an exited terminal is not an error |
+| `kill` | `{"id": "t1", "children": true}` | `{}`; an exited terminal is not an error |
 | `subscribe` | `{"terminals": ["t1"]}`, empty for every terminal | `{}`, then events |
 | `ui.show` | `{"id": "u1", "kind": "form", "payload": {...}}`, `id` empty for a new panel | `{"id": "u1", "rev": 1}` |
 | `ui.answer` | `{"id": "u1", "rev": 1, "answer": {...}}` | `{}` |
 | `ui.wait` | `{"id": "u1", "rev": 1, "timeout_ms": 5000}` | `{"answer": {...}}` |
+
+`parent` and `workspace` of `run` are optional (added in version 1, older clients
+are unaffected). `parent` is a terminal that is still running; the new terminal
+records it (`ls` shows it, empty for a root) and the record survives a restart.
+`workspace` is where the terminal's tab goes, `bg` when empty, and it is created
+when it does not exist yet. A parent that is unknown is `not_found`, one that has
+exited is `not_running`, and a workspace id the model already uses is `bad_request`.
+
+`kill` of a terminal with live sub-agents (its children, grandchildren and so on) is
+refused with `has_children` and the message ends with their ids after a colon, for
+example `t1 has live children: t2 t3`; send it again with `"children": true` to stop
+them first, deepest first. `ls` always shows the `workspace`.
 
 `state` is `created`, `alive`, `restoring` or `exited`. `wait` without `timeout_ms`
 waits until the terminal exits. Byte fields (`data`, `tail`) are base64, as Go encodes
@@ -103,6 +115,7 @@ A client that never reads never slows the core or the other clients.
 | `peer` | a connection from another user |
 | `bad_request` | malformed JSON, missing params or an unknown method |
 | `not_found` | no terminal or panel with that id |
+| `has_children` | `kill` of a terminal with live sub-agents and no `children` |
 | `not_running` | `send` to a terminal that has exited |
 | `timeout` | `wait` or `ui.wait` ran out of `timeout_ms` |
 | `stale` | `ui.answer` or `ui.wait` on a revision the panel has left |

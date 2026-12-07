@@ -99,7 +99,7 @@ func TestRunListsTheTerminalAlive(t *testing.T) {
 	if id := run(t, c, "go", "test"); id != "t1" {
 		t.Errorf("run id %q, want t1", id)
 	}
-	want := []api.TerminalInfo{{ID: "t1", Command: []string{"go", "test"}, Cwd: "/w", State: "alive"}}
+	want := []api.TerminalInfo{{ID: "t1", Command: []string{"go", "test"}, Cwd: "/w", State: "alive", Workspace: "bg"}}
 	if got := ls(t, c); !reflect.DeepEqual(got, want) {
 		t.Errorf("ls = %+v, want %+v", got, want)
 	}

@@ -8,7 +8,8 @@
     ],
     "cwd": "/",
     "state": "exited",
-    "exit_code": 2
+    "exit_code": 2,
+    "workspace": "bg"
   },
   {
     "id": "t2",
@@ -18,6 +19,7 @@
     ],
     "cwd": "/",
     "state": "alive",
-    "exit_code": 0
+    "exit_code": 0,
+    "workspace": "bg"
   }
 ]
