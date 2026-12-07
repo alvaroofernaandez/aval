@@ -1,0 +1,10 @@
+{
+  "doc": "A core that answers hello with the version error refuses the client: connecting fails with the code version.",
+  "client": [],
+  "script": [
+    {"recv": {"id": "@a", "method": "hello", "params": {"version": 1}}},
+    {"send": {"id": "@a", "error": {"code": "version", "message": "protocol version mismatch"}}},
+    {"close": true}
+  ],
+  "expect": [{"connect": "error", "code": "version"}]
+}

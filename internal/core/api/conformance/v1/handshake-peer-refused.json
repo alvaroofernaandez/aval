@@ -1,0 +1,10 @@
+{
+  "doc": "A core that refuses the user sends the peer error with id 0 before it reads any request: connecting fails with the code peer.",
+  "client": [],
+  "script": [
+    {"send": {"id": 0, "error": {"code": "peer", "message": "the connection is from another user"}}},
+    {"recv": {"id": "@a", "method": "hello"}},
+    {"close": true}
+  ],
+  "expect": [{"connect": "error", "code": "peer"}]
+}
