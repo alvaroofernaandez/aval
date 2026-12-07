@@ -740,6 +740,35 @@ the window consumed, not to the plan); `usage.budget.daemon.5h 2000000` is a pla
 `usage.budget.daemon.7d '$20'` is dollars, `api` billing only (skipped otherwise).
 `--check` reports and exits 1; stopping the work is up to the consumer. There are no default budgets.
 
+### 🧵 aval core and aval ctl
+
+`aval ctl serve` runs aval core in the foreground: it keeps terminals and the model of
+workspaces, tabs and panes, and listens on a private unix socket (mode 0600, only your
+user may connect) at `$XDG_RUNTIME_DIR/aval/core.sock`, or `core.sock` in
+`~/.local/state/aval/core/` without that variable. A second core on the same state dir is
+refused. Ctrl-C or SIGTERM stops it cleanly. The other subcommands talk to it:
+
+```sh
+aval ctl run --bg npm test       # prints the terminal id, t1
+aval ctl send t1 y               # types "y" and Enter
+aval ctl wait --timeout 5m t1    # the end of its output, then its exit code
+aval ctl ls --json               # every terminal: id, command, cwd, state, exit code
+aval ctl kill t1
+```
+
+`run` without `--bg` waits like a shell does. Terminals run with pipes for now, not a
+PTY, so a program that needs a terminal sees none. `--socket <path>` aims at another
+core. The protocol, for other clients, is in [docs/core-protocol.md](core-protocol.md).
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | done |
+| 1 | an error (no such terminal, it already exited, the core refused) |
+| 2 | usage |
+| 3 | aval core is not running |
+| 124 | `wait --timeout` ran out and the terminal is still running |
+| other | `wait` and `run` without `--bg` pass the terminal's own code (137 after `kill`) |
+
 ---
 
 ## ⚙️ Configuration

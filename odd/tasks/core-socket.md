@@ -59,16 +59,16 @@ next), so no client couples its logic to the daemon.
 
 ## Tasks
 
-- [ ] **T1 server and handshake**: protocol types, lock, socket, peer check,
+- [x] **T1 server and handshake**: protocol types, lock, socket, peer check,
   `hello`, `ls`; the client (RED: `ls` on a fresh server returns an empty list).
-- [ ] **T2 terminals and model**: the seam, `run`, `send`, `wait`, `kill`,
+- [x] **T2 terminals and model**: the seam, `run`, `send`, `wait`, `kill`,
   journal and snapshot wiring (RED: `run` then `ls` lists `t1` alive).
-- [ ] **T3 event stream**: `subscribe`, per-client queue, gap marker,
+- [x] **T3 event stream**: `subscribe`, per-client queue, gap marker,
   order per terminal (RED: a full queue drops the oldest output, not
   `agent.state`; a client that never reads does not stop `run`).
-- [ ] **T4 `aval ctl`**: commands, exit codes, i18n, `ls --json` golden, the
+- [x] **T4 `aval ctl`**: commands, exit codes, i18n, `ls --json` golden, the
   pipe spawner (RED: `wait --timeout` exits 124).
-- [ ] **T5 docs**: `docs/core-protocol.md` for the Rust client, a guide section,
+- [x] **T5 docs**: `docs/core-protocol.md` for the Rust client, a guide section,
   a `CHANGELOG.md` Unreleased entry.
 
 PRs, chained, each at most 400 changed lines: plan and deck · T1 · T2 · T3 ·
