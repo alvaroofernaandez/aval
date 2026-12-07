@@ -6,12 +6,31 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/alvaroofernaandez/aval/internal/core/agentcfg"
 	"github.com/alvaroofernaandez/aval/internal/core/agentcfg/claude"
 	"github.com/alvaroofernaandez/aval/internal/core/agentcfg/contract"
 	"github.com/alvaroofernaandez/aval/internal/core/generation"
 )
+
+// Budget: rendering the repo for every adapter (what a sync dry run pays
+// before it touches the disk) stays under a second, offline.
+func TestEveryAdapterRendersTheRepoWithinABudget(t *testing.T) {
+	cfg, err := agentcfg.Load(filepath.Join("..", "..", ".."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	start := time.Now()
+	for _, a := range Adapters(Options{}) {
+		if _, err := a.Render(cfg); err != nil {
+			t.Fatalf("%s: %v", a.Name(), err)
+		}
+	}
+	if d := time.Since(start); d > time.Second {
+		t.Errorf("rendering every adapter took %v, budget 1s", d)
+	}
+}
 
 // The four HCS-0008 invariants, as tests over every adapter aval ships.
 // They claim the shape of the invariants only, never HCS conformance.

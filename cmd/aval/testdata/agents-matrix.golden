@@ -1,0 +1,6 @@
+adapter      rules        skills       commands     agents       hooks        permissions  mcp
+claude-code  full         full         full         full         full         full         partial
+codex        full         full         partial      partial      partial      unsupported  full
+gemini       full         full         partial      partial      partial      unsupported  full
+opencode     full         full         partial      partial      unsupported  unsupported  full
+pi           full         full         partial      unsupported  unsupported  unsupported  full
