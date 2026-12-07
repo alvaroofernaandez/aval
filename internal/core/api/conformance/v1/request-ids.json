@@ -1,0 +1,18 @@
+{
+  "doc": "Request ids are positive integers, each different on one connection; every response carries the id of its request and reaches the call that made it.",
+  "client": [{"call": "ls"}, {"call": "ls"}],
+  "script": [
+    {"recv": {"id": "@a", "method": "hello", "params": {"version": 1}}},
+    {"send": {"id": "@a", "result": {"version": 1}}},
+    {"recv": {"id": "@b", "method": "ls"}},
+    {"send": {"id": "@b", "result": []}},
+    {"recv": {"id": "@c", "method": "ls"}},
+    {"send": {"id": "@c", "result": [{"id": "t1", "command": ["sh"], "cwd": "/work", "state": "alive", "exit_code": 0}]}},
+    {"close": true}
+  ],
+  "expect": [
+    {"connect": "ok"},
+    {"result": []},
+    {"result": [{"id": "t1", "command": ["sh"], "cwd": "/work", "state": "alive", "exit_code": 0}]}
+  ]
+}
