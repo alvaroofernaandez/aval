@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/alvaroofernaandez/aval/internal/core/worktree"
@@ -107,4 +108,106 @@ func (r *Runner) now() time.Time {
 		return r.Now()
 	}
 	return time.Now().UTC()
+}
+
+// next is the state an event moves a run to.
+func next(cur State, ev Event) State {
+	if ev.Exited {
+		if ev.Code == 0 {
+			return Done
+		}
+		return Blocked
+	}
+	switch ev.State {
+	case "working", "clear":
+		return Running
+	case "idle", "blocked": // waiting for input or a permission
+		return Waiting
+	case "error":
+		return Blocked
+	case "done":
+		return Done
+	}
+	return cur
+}
+
+// Track follows run id until it is done, stopped or ctx ends. Entering done or
+// blocked notifies once.
+func (r *Runner) Track(ctx context.Context, id string) error {
+	run, err := r.Store.Load(id)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	var mu sync.Mutex
+	var failed error
+	on := func(ev Event) {
+		mu.Lock()
+		defer mu.Unlock()
+		cur, err := r.Store.Load(id) // a stop from another process counts
+		if err == nil && cur.State.Active() {
+			if to := next(cur.State, ev); to != cur.State {
+				cur.State = to
+				err = errors.Join(r.Store.Save(cur), r.notify(cur))
+			}
+		}
+		failed = errors.Join(failed, err)
+		if err != nil || !cur.State.Active() {
+			cancel()
+		}
+	}
+	werr := r.Agents.Watch(ctx, run.Terminal, on)
+	if ctx.Err() != nil {
+		werr = nil
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	return errors.Join(werr, failed)
+}
+
+func (r *Runner) notify(run Run) error {
+	if run.State != Done && run.State != Blocked {
+		return nil
+	}
+	return r.Notifier.Notify(fmt.Sprintf("%s is %s: %s", run.ID, run.State, run.Path))
+}
+
+// Stop ends the agent of run id and marks it stopped.
+func (r *Runner) Stop(id string) error {
+	run, err := r.Store.Load(id)
+	if err != nil || !run.State.Active() {
+		return err
+	}
+	run.State = Stopped
+	if err := r.Store.Save(run); err != nil {
+		return err
+	}
+	return r.Agents.Stop(run.Terminal)
+}
+
+// Clean deletes the worktree and the record of every finished run whose tree
+// has no changes; it returns the ids it removed and the ids it kept.
+func (r *Runner) Clean() (removed, kept []string, err error) {
+	runs, err := r.Store.List()
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, run := range runs {
+		if run.State.Active() {
+			continue
+		}
+		switch _, err := r.Worktrees.Remove(run.ID); {
+		case errors.Is(err, worktree.ErrDirty):
+			kept = append(kept, run.ID)
+			continue
+		case err != nil && !errors.Is(err, worktree.ErrNotFound):
+			return removed, kept, err
+		}
+		if err := r.Store.Delete(run.ID); err != nil {
+			return removed, kept, err
+		}
+		removed = append(removed, run.ID)
+	}
+	return removed, kept, nil
 }
