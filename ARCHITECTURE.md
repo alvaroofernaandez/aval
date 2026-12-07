@@ -66,6 +66,7 @@ Layers, from the top: `cmd/aval` may import anything; `ui/cli` sits on `ui`, `ui
 | `internal/agent/memory` | leaf | The `aval memory` port: Store, in-memory and Engram adapters, versioned JSONL, idempotent import. |
 | `internal/agent/repoprofile` | leaf | SessionStart hook that tells the agent the project's stack. |
 | `internal/agent/review` | leaf | Sizes a code review from git: a risk tier and the lenses to run. |
+| `internal/agent/contextport` | leaf | The ports of the context tools: OutputFilter (RTK) and CodeGraph (code-review-graph), with passthrough adapters and contract suites. |
 | `internal/agent/rtkhook` | leaf | Hook that rewrites Bash commands through `rtk`. |
 | `internal/agent/rules` | leaf | Mirrors the blocking rules of CLAUDE.md into OpenCode's AGENTS.md. |
 | `internal/agent/statusline` | leaf | Renders Claude Code's status line. |

@@ -273,6 +273,7 @@ var ciExemptTools = map[string]string{
 	"fzf":       "optional fuzzy finder; its test skips when absent and CI does not install it",
 	"ghostty":   "GUI terminal, not available on CI runners; the test skips when absent",
 	"hyperfine": "optional benchmark tool; its test skips when absent and CI does not install it",
+	"rtk":       "optional output filter; its live contract test skips when absent and CI does not install it",
 	"pdffonts":  "poppler tool for the opt-in deck e2e test (AVAL_DECK_E2E), which CI does not run",
 	"yazi":      "optional file manager; the tmux e2e case that needs it skips when absent",
 	"zoxide":    "optional directory jumper; its test skips when absent and CI does not install it",

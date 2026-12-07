@@ -1,0 +1,35 @@
+{
+  "title": "Context ports",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · context ports", "title": "Your context tools stop being a leap of faith", "lede": "RTK trims command output and code-review-graph maps what a change touches. Both get a clear contract, a safe fallback and measured numbers."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "Two outside tools shape what the agent sees", "items": [
+      {"title": "If one breaks, we do not know", "text": "The agent just gets worse, silently.", "tone": "warn"},
+      {"title": "If one vanishes, commands may fail", "text": "The hook must never block a command.", "tone": "warn"},
+      {"title": "Nobody measured the gain", "text": "Rewriting them blind would be waste.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "How it works", "title": "Ask the port, never the tool", "items": [
+      {"title": "The hook asks the filter", "text": "Which command should run instead?"},
+      {"title": "RTK answers if it is installed", "text": "Output arrives trimmed.", "tone": "good"},
+      {"title": "Otherwise nothing changes", "text": "The original command runs, no error."},
+      {"title": "The bench measures both", "text": "Bytes and milliseconds, with and without."}
+    ]},
+    {"layout": "checklist", "eyebrow": "What is guaranteed", "title": "What every adapter must do the same", "items": [
+      {"title": "Never more bytes", "text": "Filtered output is not bigger than the raw output."},
+      {"title": "Missing tool is not an error", "text": "It degrades to the original command."},
+      {"title": "Hook under 20 ms", "text": "Timed with RTK and without it."},
+      {"title": "Graph answers or says unavailable", "text": "Typed errors, never a crash."}
+    ]},
+    {"layout": "table", "eyebrow": "Decisions", "title": "What we chose and what we left out", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["Ports in a leaf package", "Same rule as the memory port", "A new top-level family"],
+      ["Measure first, decide in an ADR", "Absorbing without data is rewriting", "Reimplementing RTK now"],
+      ["Graph impact only", "Its command line has no reference query", "Calling its MCP server"]
+    ]},
+    {"layout": "checklist", "eyebrow": "Safety", "title": "Tests never touch your real RTK or graph", "items": [
+      {"title": "Throwaway HOME", "text": "RTK history and graph registry go to a temp folder."},
+      {"title": "Simulated tools in CI", "text": "A fake runner stands in for the binaries."},
+      {"title": "Live tests skip", "text": "They skip when the tool is absent."}
+    ]},
+    {"layout": "closing", "eyebrow": "Next step", "title": "Filter port first, then graph, then the bench", "lede": "Three chained pull requests. The ADR numbers are unverified until the bench runs."}
+  ]
+}
