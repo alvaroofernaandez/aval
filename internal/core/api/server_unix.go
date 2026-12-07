@@ -12,8 +12,11 @@ import (
 	"path/filepath"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"syscall"
+	"time"
 
+	"github.com/alvaroofernaandez/aval/internal/core/agentstate"
 	"github.com/alvaroofernaandez/aval/internal/core/model"
 )
 
@@ -22,6 +25,15 @@ type Options struct {
 	StateDir string // holds the lock and the model's store
 	Socket   string // where to listen; see SocketPath
 	Spawn    Spawner
+
+	// Spend is the session spend in USD of the agent that runs in cwd since
+	// the given time; false when it is not known. Nil: spend is never reported.
+	Spend func(cwd string, since time.Time) (float64, bool)
+	// Notify tells the person about agents that are blocked or done; core
+	// points its Focused at the clients' focus reports. Nil: no notifications.
+	Notify *agentstate.Dispatcher
+	// Now is the clock of agent states; time.Now when nil.
+	Now func() time.Time
 
 	connClosed func()     // called when a connection is done; tests set it
 	peerUID    func() int // the uid allowed to connect: os.Getuid unless a test sets it
@@ -44,6 +56,8 @@ type Server struct {
 	nextPanel int
 	next      int   // the number of the next terminal id
 	failed    error // the first change that could not be recorded
+	tracker   *agentstate.Tracker
+	focused   atomic.Int32 // the connections whose window has the focus
 	closed    bool
 }
 
@@ -61,7 +75,10 @@ func Listen(o Options) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Server{o: o, lock: lock, conns: map[*conn]bool{}, subs: map[*conn]*subscriber{}, live: map[model.ID]*live{}, panels: map[string]*panel{}}
+	s := &Server{o: o, lock: lock, conns: map[*conn]bool{}, subs: map[*conn]*subscriber{}, live: map[model.ID]*live{}, panels: map[string]*panel{}, tracker: agentstate.NewTracker()}
+	if o.Notify != nil {
+		o.Notify.Focused = func() bool { return s.focused.Load() > 0 }
+	}
 	if err := s.open(); err != nil {
 		return nil, errors.Join(err, lock.Close())
 	}
@@ -167,10 +184,11 @@ func (s *Server) Close() error {
 
 // conn is one client. Writes are serialised: responses and events share it.
 type conn struct {
-	c    net.Conn
-	mu   sync.Mutex
-	sub  *subscriber   // set by subscribe, on the handle goroutine
-	gone chan struct{} // closed when the client hangs up
+	c       net.Conn
+	mu      sync.Mutex
+	sub     *subscriber   // set by subscribe, on the handle goroutine
+	focused bool          // its window has the focus; guarded by Server.mu
+	gone    chan struct{} // closed when the client hangs up
 }
 
 func (c *conn) send(v any) error {
@@ -214,6 +232,9 @@ var methods = map[string]method{
 	"task.rm":  (*Server).taskRm,
 
 	"subscribe": (*Server).subscribe,
+
+	"agents": (*Server).agents,
+	"focus":  (*Server).focus,
 }
 
 // handle serves one connection: a hello with this Version first, then any
@@ -232,6 +253,9 @@ func (s *Server) handle(nc *net.UnixConn) {
 		s.mu.Lock()
 		delete(s.conns, c)
 		delete(s.subs, c)
+		if c.focused {
+			s.focused.Add(-1)
+		}
 		s.mu.Unlock()
 		nc.Close()
 		if s.o.connClosed != nil {

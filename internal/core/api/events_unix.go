@@ -74,6 +74,10 @@ func (s *Server) output(id string, p []byte) {
 	s.publish(Event{Event: EvOutput, Terminal: id, Data: slices.Clone(p)})
 }
 
-func (s *Server) agentState(id, state string) {
-	s.publish(Event{Event: EvAgentState, Terminal: id, State: state})
+func (s *Server) agentState(id, state string, spend *float64) {
+	tr := s.tracker.Record(id, state, s.now())
+	if s.o.Notify != nil {
+		s.o.Notify.Transition(id, tr) // before the event: a client that saw it can wait for the notice
+	}
+	s.publish(Event{Event: EvAgentState, Terminal: id, State: state, From: tr.From, At: tr.At, SpendUSD: spend})
 }
