@@ -181,7 +181,7 @@ mentions it, or if a secret is read at workflow level.
 1. On GitHub: *Settings, Developer settings, Fine-grained personal access tokens, Generate new token*.
 2. Resource owner `alvaroofernaandez`; *Only select repositories* = `homebrew-tap` and nothing else.
 3. Repository permissions: *Contents: Read and write*. Leave everything else at *No access*. Set an
-   expiry (90 days or less) and put it in your calendar.
+   expiry of at most one year and put the renewal in your calendar.
 4. In the aval repository, add it as an environment secret named `HOMEBREW_TAP_TOKEN` to both
    `release` and `release-patch` (*Settings, Environments, Add environment secret*). Not a repository
    or organization secret. From the clipboard, without printing it:
