@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -13,7 +14,7 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/agent/memory"
 )
 
-const memoryUsage = "usage: aval memory <save TITLE CONTENT [--type T] [--topic KEY] [--scope S] | search WORDS [--type T] [--limit N] | context | summary TEXT | export [FILE] | import FILE> [--project P]"
+const memoryUsage = "usage: aval memory <save TITLE CONTENT [--type T] [--topic KEY] [--scope S] | search WORDS [--type T] [--limit N] | context | summary TEXT | export [FILE] | import FILE> [--project P] [--store sqlite|engram]"
 
 // memoryTimeout bounds one call to the memory tool.
 const memoryTimeout = 30 * time.Second
@@ -59,17 +60,45 @@ func runMemory(sub []string, c cmdIO) error {
 		return newUsage(memoryUsage)
 	}
 	run := memorySubs[sub[0]]
-	pos, opt, ok := splitMemoryFlags(sub[1:], "--project", "--type", "--topic", "--scope", "--limit")
+	pos, opt, ok := splitMemoryFlags(sub[1:], "--project", "--type", "--topic", "--scope", "--limit", "--store")
 	if run == nil || !ok {
 		return newUsage(memoryUsage)
 	}
-	store := c.memory
-	if store == nil {
-		store = memory.NewEngram("")
+	store, closeStore, err := openMemory(c, opt["--store"])
+	if err != nil {
+		return err
 	}
+	defer closeStore()
 	ctx, cancel := context.WithTimeout(context.Background(), memoryTimeout)
 	defer cancel()
 	return run(memCall{ctx, store, pos, opt, opt["--project"], c})
+}
+
+// openMemory is the store a call runs on: the injected one, else the one
+// named by --store or AVAL_MEMORY_STORE ("sqlite", the default, or "engram").
+// The own store lives in aval's state dir, never in Engram's data.
+func openMemory(c cmdIO, name string) (memory.Store, func(), error) {
+	if c.memory != nil {
+		return c.memory, func() {}, nil
+	}
+	if name == "" {
+		name = c.env("AVAL_MEMORY_STORE")
+	}
+	switch name {
+	case "engram":
+		return memory.NewEngram(""), func() {}, nil
+	case "", "sqlite":
+		dir, ok := avalStateDir(c.env)
+		if !ok {
+			return nil, nil, fmt.Errorf("%w: no home directory for aval's state", memory.ErrUnavailable)
+		}
+		s, err := memory.OpenSQLite(filepath.Join(dir, "memory", "memory.db"))
+		if err != nil {
+			return nil, nil, err
+		}
+		return s, func() { s.Close() }, nil
+	}
+	return nil, nil, newUsage(memoryUsage)
 }
 
 func memorySave(m memCall) error {
