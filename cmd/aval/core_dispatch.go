@@ -51,6 +51,8 @@ func runStandalone(name string, sub []string, repoFlag string, ui uiFlags, c cmd
 		return true, runDevSub(sub, repoFlag, ui, c)
 	case "deps", "bench", "guard", "lint", "memory", "job", "agents": // bench invokes the hooks in a temporary HOME: no repo, no config
 		return true, map[string]func([]string, uiFlags, cmdIO) error{"deps": runDeps, "bench": runBench, "guard": runGuardPolicy, "lint": runLint, "memory": runMemoryFlags, "job": runJob, "agents": runAgents}[name](sub, ui, c)
+	case "run":
+		return true, runTask(sub, c)
 	case "relay":
 		return true, runRelay(sub, ui, c)
 	case "generations":

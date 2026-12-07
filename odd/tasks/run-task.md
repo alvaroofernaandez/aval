@@ -43,11 +43,11 @@ who finished. One command should do it and say when it is done or stuck.
 
 ## Tasks
 
-- [ ] T1 parser and run record store (RED: `go-native.md#T4` yields its full text).
-- [ ] T2 orchestrator: start, transitions, one notification, lock, stop, clean.
-- [ ] T3 `aval run` CLI, core and notifier adapters, docs and changelog.
+- [x] T1 parser and run record store (RED: `go-native.md#T4` yields its full text).
+- [x] T2 orchestrator: start, transitions, one notification, lock, stop, clean.
+- [x] T3 `aval run` CLI, core and notifier adapters, docs and changelog.
 
-PRs, chained, each at most 400 changed lines: plan, deck, T1, T2 · T3.
+PRs, chained, each at most 400 changed lines: plan, deck and parser · store · start · track, stop, clean · CLI.
 
 ## Decisions taken
 

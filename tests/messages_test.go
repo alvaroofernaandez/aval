@@ -347,6 +347,8 @@ Agent tooling
                             assess [--base] [--json]
   aval job                durable background jobs that outlive a chat
                             run [--] <command...> | attach|status|tail|kill <id> | list [--json]
+  aval run                run an agent on a task of odd/tasks in its own worktree, and tell you when it ends
+                            --task <file.md[#T3]> [--agent cmd] | --list | --stop <id> | --clean
   aval guard              what the guard does per rule: list, protect a path, set a level, allow a command
                             list | protect <path> | level <rule> deny|ask|allow | allow <command>
   aval notes              per-repo notes the agent sees at session start
@@ -460,6 +462,8 @@ Herramientas de agentes
                             assess [--base] [--json]
   aval job                trabajos en segundo plano que sobreviven a un chat
                             run [--] <command...> | attach|status|tail|kill <id> | list [--json]
+  aval run                lanza un agente en una tarea de odd/tasks en su propio worktree y avisa cuando termina
+                            --task <file.md[#T3]> [--agent cmd] | --list | --stop <id> | --clean
   aval guard              qué hace el guard por regla: listar, proteger una ruta, fijar un nivel, permitir un comando
                             list | protect <path> | level <rule> deny|ask|allow | allow <command>
   aval notes              notas del repo que el agente ve al empezar la sesión
