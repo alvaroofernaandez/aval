@@ -95,3 +95,20 @@ The goal of `odd/tasks/relay-autoclear.md` is that the person never types
   `turn.complete` (T0 Q1) and a clear from `prompt.submit` is refused, so the
   mod cannot clear and resubmit a blocked prompt. The advisor keeps asking the
   person for `/clear`; the boundary trigger covers the warm, working case.
+
+## Amendment (2026-12-07): compact trigger at the turn boundary, Windows owner
+
+- **Compact trigger.** When a turn ends and no boundary clear follows, the mod
+  sends `aval relay compact` a `measure` envelope (the exact usage and the
+  messages, only from 50k tokens up, a payload guard and not a threshold). The
+  core answers `relay` or `none` with the same policy and brakes as for a
+  compaction; on `relay` the mod calls `$.session.compact()` and its own
+  `session.compact` hook answers, trigger `plugin`. The call is refused in a
+  headless session and mid-turn, and a refusal leaves the context to Claude
+  Code. **Unverified:** spike S1 `plugin` needs a logged-in interactive
+  session and has not run; the trigger is shipped on the documented API alone.
+- **Subagents stay native.** The subagent capsule is not built: v0.3.1 left a
+  subagent's compaction to Claude Code, and the S1 `agentId` spike has not run.
+- **Windows owner.** The process that survives `/clear` is found with a
+  toolhelp snapshot on Windows (`ps` elsewhere). Only the `windows-latest` CI
+  job runs it; the mod's exec form and the hooks sync were already argv-based.

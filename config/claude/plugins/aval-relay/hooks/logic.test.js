@@ -1,7 +1,7 @@
 // Run: node --test config/claude/plugins/aval-relay/hooks/logic.test.js
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { newSessionId, envelope, answer, steered, newSessionPrompt, nextPending, measured, boundaryEnvelope, boundaryText, STEER, PROTOCOL_VERSION } from "./logic.js";
+import { newSessionId, envelope, answer, steered, newSessionPrompt, nextPending, measured, boundaryEnvelope, boundaryText, measureEnvelope, STEER, PROTOCOL_VERSION } from "./logic.js";
 
 const messages = [
   { handle: "h1", role: "user", text: "Turn 1", toolUses: [] },
@@ -238,4 +238,65 @@ test("prompt.submit of a subagent does not replace the request in flight", async
   await handlers["prompt.submit"]($, { agentId: "sub", text: "subagent task" }, next);
   await handlers["session.compact"]($, { trigger: "auto", messages }, next);
   assert.equal(calls[0].input.prompt, "main request");
+});
+
+test("measureEnvelope is a measure event with the exact usage and the messages, no trigger", () => {
+  const got = measureEnvelope(messages, { context: { tokens: 210000, window: 1000000 } }, "relay-abc12345", "Turn 2");
+  assert.equal(got.event, "measure");
+  assert.equal("trigger" in got, false);
+  assert.equal(got.version, PROTOCOL_VERSION);
+  assert.equal(got.session_id, "relay-abc12345");
+  assert.deepEqual(got.usage, { tokens: 210000, window: 1000000 });
+  assert.equal(got.messages.length, 3);
+  assert.equal(got.prompt, "Turn 2");
+});
+
+// turn.complete asks aval whether to compact now (UNVERIFIED against a live
+// interactive session: spike S1 `plugin`).
+async function triggerHarness(answer, tokens = 210000) {
+  const h = await harness();
+  h.compacts = 0;
+  h.waited = 0;
+  h.$.session.usage = async () => ({ context: { tokens, window: 1000000 } });
+  h.$.session.messages = async () => messages;
+  h.$.session.compact = async () => { h.compacts++; return {}; };
+  h.$.session.waitUntil = (p) => { h.waited++; return p; };
+  h.$.process.run = async (argv, opt) => {
+    h.calls.push({ argv, input: JSON.parse(opt.stdin) });
+    return { exitCode: 0, stdout: JSON.stringify(argv[2] === "boundary" ? { version: 1, action: "none" } : answer) };
+  };
+  return h;
+}
+
+test("turn.complete compacts when aval answers relay to a measure", async () => {
+  const h = await triggerHarness({ version: 1, action: "relay" });
+  const { handlers, calls, $, next } = h;
+  const e = { reason: "answer" };
+  assert.deepEqual(await handlers["turn.complete"]($, e, next), { passed: e });
+  const measure = calls.find((c) => c.input.event === "measure");
+  assert.ok(measure, "no measure envelope was sent");
+  assert.equal(measure.argv[2], "compact");
+  assert.equal(h.compacts, 1);
+  assert.equal(h.waited, 1);
+});
+
+test("turn.complete does not compact when aval says none, below the payload guard, or for a subagent", async () => {
+  for (const [answer, tokens, e] of [
+    [{ version: 1, action: "none" }, 210000, { reason: "answer" }],
+    [{ version: 1, action: "relay" }, 10000, { reason: "answer" }],
+    [{ version: 1, action: "relay" }, 210000, { reason: "answer", agentId: "sub" }],
+    [{ version: 1, action: "relay" }, 210000, { reason: "interrupted" }],
+  ]) {
+    const h = await triggerHarness(answer, tokens);
+    const { handlers, $, next } = h;
+    await handlers["turn.complete"]($, e, next);
+    assert.equal(h.compacts, 0, JSON.stringify([answer, tokens, e]));
+  }
+});
+
+test("turn.complete swallows a refused compact (headless) and still passes the event on", async () => {
+  const { handlers, $, next } = await triggerHarness({ version: 1, action: "relay" });
+  $.session.compact = async () => { throw new Error("not available in a headless session"); };
+  const e = { reason: "answer" };
+  assert.deepEqual(await handlers["turn.complete"]($, e, next), { passed: e });
 });
