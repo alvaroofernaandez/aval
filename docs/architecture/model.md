@@ -27,6 +27,7 @@ flowchart TD
     i18n["i18n"]
     lint["lint"]
     relay["relay"]
+    relay_adapter_acp["relay/adapter/acp"]
     relay_adapter_claudehook["relay/adapter/claudehook"]
     relay_adapter_claudemod["relay/adapter/claudemod"]
     relay_adapter_facts["relay/adapter/facts"]
@@ -78,6 +79,7 @@ flowchart TD
   cmd_aval -.->|test| testenv
   core --> release
   core -.->|test| testenv
+  relay_adapter_acp --> relay
   relay_adapter_claudehook --> relay
   relay_adapter_claudemod --> relay
   relay_adapter_facts --> relay
