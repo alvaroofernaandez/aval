@@ -17,7 +17,7 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/relay/adapter/statefs"
 )
 
-const relayUsage = "usage: aval relay status|log|doctor [--json] | pause|resume|enable|disable | compact|commit|notify|boundary"
+const relayUsage = "usage: aval relay status|log|doctor [--json] | pause|resume [--print]|enable|disable | mcp | compact|commit|notify|boundary"
 
 // Reasons only the command gives (the core's are in package relay).
 const (
@@ -37,13 +37,15 @@ const relayLockTTL = 30 * time.Second
 
 // runRelay runs `aval relay <sub>`.
 func runRelay(sub []string, flags uiFlags, c cmdIO) error {
-	if len(sub) == 2 && sub[1] == "--json" {
-		return relayReport(sub[0], true, flags, c)
+	if len(sub) == 2 {
+		return relayFlagged(sub, flags, c)
 	}
 	if len(sub) != 1 {
 		return newUsage(relayUsage)
 	}
 	switch sub[0] {
+	case "mcp":
+		return relayMCP(c)
 	case "status", "log":
 		return relayReport(sub[0], false, flags, c)
 	case "doctor":
@@ -60,6 +62,17 @@ func runRelay(sub []string, flags uiFlags, c cmdIO) error {
 		return relaySetPaused(sub[0] == "pause", flags, c)
 	case "enable", "disable":
 		return relaySetEnabled(sub[0] == "enable", flags, c)
+	}
+	return newUsage(relayUsage)
+}
+
+// relayFlagged runs the two-word forms: `<report> --json` and `resume --print`.
+func relayFlagged(sub []string, flags uiFlags, c cmdIO) error {
+	switch {
+	case sub[1] == "--json":
+		return relayReport(sub[0], true, flags, c)
+	case sub[0] == "resume" && sub[1] == "--print":
+		return relayResumePrint(c)
 	}
 	return newUsage(relayUsage)
 }
