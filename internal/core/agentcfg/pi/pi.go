@@ -186,29 +186,9 @@ func prompts(cfg agentcfg.Config, r *agentcfg.Rendered) []agentcfg.File {
 		}
 		out = append(out, agentcfg.File{Path: "prompts/" + c.Name + ".md", Data: []byte(data)})
 		r.Projected = append(r.Projected, id)
-		if dropped := droppedKeys(c.Raw); len(dropped) > 0 {
+		if dropped := agentcfg.DroppedKeys(c.Raw, promptKeys...); len(dropped) > 0 {
 			r.Warnings = append(r.Warnings, agentcfg.Warning{ID: id, Capability: agentcfg.CapCommands,
 				Reason: "Pi prompts read only description and argument-hint; dropped " + strings.Join(dropped, ", ")})
-		}
-	}
-	return out
-}
-
-// droppedKeys lists the top-level front-matter keys of raw a Pi prompt ignores.
-func droppedKeys(raw string) []string {
-	rest, ok := strings.CutPrefix(raw, "---\n")
-	if !ok {
-		return nil
-	}
-	head, _, _ := strings.Cut(rest, "\n---")
-	var out []string
-	for _, ln := range strings.Split(head, "\n") {
-		if ln == "" || ln[0] == ' ' || ln[0] == '\t' || ln[0] == '-' {
-			continue
-		}
-		k, _, _ := strings.Cut(ln, ":")
-		if k = strings.TrimSpace(k); k != "" && !slices.Contains(promptKeys, k) {
-			out = append(out, k)
 		}
 	}
 	return out
