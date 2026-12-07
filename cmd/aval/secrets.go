@@ -8,29 +8,56 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/alvaroofernaandez/aval/internal/core/secrets"
 )
 
-const secretsUsage = "usage: aval secrets set NAME | get NAME [--show] | list | rm NAME | exec [NAME[,NAME2]] -- cmd [args] | headers Header=NAME[,Header2=NAME2]"
+const secretsUsage = "usage: aval secrets set NAME | get NAME [--show] | list | rm NAME | import [FILE] | exec [NAME[,NAME2]] -- cmd [args] | headers Header=NAME[,Header2=NAME2]"
 
 // secretsDeps is what the command needs from the machine: the keychain and the
 // way a child process starts.
 type secretsDeps struct {
-	store secrets.Store
-	exec  func(path string, argv, env []string) error
+	dir, home string // where the project manifest is looked up from, and the user home
+	store     secrets.Store
+	exec      func(path string, argv, env []string) error
 	// tty reports whether a writer is an interactive terminal.
 	tty func(io.Writer) bool
 }
 
 func realSecretsDeps() secretsDeps {
-	return secretsDeps{store: secrets.Default(), exec: execReplace, tty: isTerminal}
+	dir, _ := os.Getwd()
+	home, _ := userHomeDir(os.Getenv)
+	return secretsDeps{dir: dir, home: home, store: secrets.Default(), exec: execReplace, tty: isTerminal}
 }
 
 // errNotTerminal is a command that prints a secret, run with stdout captured.
 var errNotTerminal = errors.New("refusing to print a secret: stdout is not a terminal")
+
+// secretsImport moves a .env file (default ./.env) into the keychain and the
+// project manifest. The original is backed up redacted under ~/.aval-backup,
+// outside the repository, then removed. It prints names, never values.
+func secretsImport(args []string, c cmdIO, d secretsDeps) error {
+	if len(args) > 1 {
+		return newUsage(secretsUsage)
+	}
+	path := ".env"
+	if len(args) == 1 {
+		path = args[0]
+	}
+	if !filepath.IsAbs(path) {
+		path = filepath.Join(d.dir, path)
+	}
+	backup := filepath.Join(d.home, ".aval-backup", "secrets", time.Now().UTC().Format("20060102T150405Z"))
+	es, err := secrets.ImportEnv(d.store, secrets.ProjectRoot(d.dir), path, backup)
+	for _, e := range es {
+		fmt.Fprintln(c.stdout, e.Var)
+	}
+	return err
+}
 
 // runSecrets runs `aval secrets <sub>`. It never writes a value except for
 // `get --show`.
@@ -54,6 +81,8 @@ func runSecrets(sub []string, c cmdIO, d secretsDeps) error {
 			return newUsage(secretsUsage)
 		}
 		return d.store.Delete(sub[1])
+	case "import":
+		return secretsImport(sub[1:], c, d)
 	case "exec":
 		return secretsExec(sub[1:], d)
 	case "headers":
@@ -100,6 +129,10 @@ func secretsExec(args []string, d secretsDeps) error {
 	var names []string
 	if i == 1 {
 		names = strings.Split(args[0], ",")
+	} else if es, err := secrets.LoadManifest(secrets.ProjectRoot(d.dir)); err != nil {
+		return err
+	} else {
+		names = secrets.Exprs(es)
 	}
 	env, err := secrets.ChildEnv(d.store, names, os.Environ())
 	if err != nil {
