@@ -122,8 +122,8 @@ never reaches into the command table. It is a rule of its own because
 
 `internal/relay/adapter/jsonrpc` is the one transport the ACP client and the
 Codex app-server client share (issue #70, plan `odd/tasks/relay-acp.md`).
-`internal/relay/adapter/acp` may import it, and nothing else besides
-`internal/relay`: two adapters must not each carry a copy of the framing and
+`internal/relay/adapter/acp` and `internal/relay/adapter/appserver` may
+import it, and nothing else besides `internal/relay`: two adapters must not each carry a copy of the framing and
 the id correlation. `archRules` gets a rule of its own for `acp` ahead of the
 `internal/relay/*` wildcard; the transport itself stays under that wildcard
 and imports nothing internal.

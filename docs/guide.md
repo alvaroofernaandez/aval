@@ -1249,6 +1249,18 @@ aval relay doctor    # mod loaded, window matches, slow SessionStart hooks; exit
   Antigravity, Kiro and Trae have a hook dialect but no installer yet. None of these agents has
   been verified against the real program, so each stays at the floor tier, and `aval relay doctor`
   lists, as a limit and not a problem, that aval cannot compact before the agent does.
+- Agents that speak the Agent Client Protocol (opencode, Gemini CLI, Zed) relay through a new
+  session instead of a mod:
+  - `aval relay run [--task <text>] [--approve] -- <agent command...>` drives the agent
+    headless. At the hard threshold it cancels the turn, waits for the agent to end it (it
+    never leaves the old session mid-turn), opens a new session whose first prompt is the
+    capsule and closes the old one. Permission requests are rejected unless `--approve`
+    allows them once. Running jobs travel in the capsule and are not stopped. Each runtime has
+    its own chain, `acp-<runtime>-<first session>`, with the same brakes as above.
+  - `aval acp -- <agent command...>` is a proxy for an editor: the editor keeps one session
+    id and the agent's session is replaced between two turns, with the capsule in front of the
+    next request. Unverified against a real editor (spike A1 not run).
+  - An agent that sends no `usage_update` is measured from the text it streams.
 - Each applied relay is one line of `~/.local/state/aval/relay/metrics.jsonl` (mode 0600),
   written when the mod first measures the new context; `status` and `log` read it.
 - After that first measure the mod starts `aval relay notify`, without waiting for it: a
