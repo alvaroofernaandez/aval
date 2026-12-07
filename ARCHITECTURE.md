@@ -68,6 +68,7 @@ Layers, from the top: `cmd/aval` may import anything; `ui/cli` sits on `ui`, `ui
 | `internal/devops/reaper` | leaf | Ends orphaned test processes. |
 | `internal/docs/pdfreport` | leaf | Scaffolds a print-grade A4 PDF project. |
 | `internal/term/macos` | leaf | macOS defaults and the screenshot LaunchAgent. |
+| `internal/term/pty` | leaf | A PTY that outlives its client, its scrollback ring and the OSC 7501 parser. |
 | `internal/term/tmux` | leaf | Helpers tmux, Ghostty, yazi and the prompt call. |
 | `internal/term/tmux/e2e` | leaf | Real-tmux integration tests for those helpers. |
 | `internal/testenv` | leaf | Cross-OS test helpers. |
