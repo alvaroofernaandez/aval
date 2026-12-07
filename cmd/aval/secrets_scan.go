@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/alvaroofernaandez/aval/internal/core/secrets"
@@ -38,20 +39,11 @@ func secretsScan(args []string, c cmdIO, d secretsDeps) error {
 	for _, n := range missing {
 		args := i18n.Args{"name": n.Name, "at": fmt.Sprintf("%s:%d", n.Path, n.Line)}
 		line := tr.T("cli.secrets.scan.request", args)
-		if n.Name == "SECRET_KEY" || hasAnySuffix(n.Name, generatedSuffixes) {
+		if n.Name == "SECRET_KEY" || slices.ContainsFunc(generatedSuffixes, func(x string) bool { return strings.HasSuffix(n.Name, x) }) {
 			line = tr.T("cli.secrets.scan.gen", args)
 		}
 		fmt.Fprintln(c.stdout, line)
 	}
 	fmt.Fprintln(c.stdout, tr.N("cli.secrets.scan.provided", provided, nil))
 	return nil
-}
-
-func hasAnySuffix(s string, suffixes []string) bool {
-	for _, x := range suffixes {
-		if strings.HasSuffix(s, x) {
-			return true
-		}
-	}
-	return false
 }

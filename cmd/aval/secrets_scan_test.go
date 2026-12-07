@@ -9,8 +9,7 @@ import (
 	"testing"
 )
 
-// listOnlyStore is a keychain that only answers List: scan must never ask for
-// a value.
+// listOnlyStore only answers List: scan must never ask for a value.
 type listOnlyStore struct {
 	t     *testing.T
 	names []string
