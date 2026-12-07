@@ -1,0 +1,52 @@
+{
+  "title": "Roadmap: primero el desktop",
+  "lang": "es",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · desktop-first-roadmap", "title": "Tu propia app de escritorio antes que la TUI", "lede": "Reordenamos el roadmap para que aval desktop, hecho con GPUI, llegue justo después del core y puedas dejar Herdr desktop cuanto antes.", "note": "El cambio es de orden, no de alcance: lo mismo, en otra secuencia."},
+    {"layout": "statement", "eyebrow": "Primero, una palabra", "title": "El core es el motor; el desktop y la TUI son ventanas", "lede": "aval core mantiene vivas las terminales, los paneles y los agentes. Cualquier ventana (desktop o TUI) solo muestra y manda órdenes al core."},
+    {"layout": "cards", "eyebrow": "El problema", "title": "Hoy el desktop está al final de la cola", "items": [
+      {"title": "Bloqueado por la TUI", "text": "#21 (desktop) espera a #19: toda la TUI de la v0.7.0 terminada.", "tone": "warn"},
+      {"title": "GPUI no estaba en la mesa", "text": "El spike #20 solo comparaba libghostty con xterm.js en un webview.", "tone": "warn"},
+      {"title": "Lo pequeño no acerca", "text": "Las issues baratas de hoy no mueven nada en el camino al desktop.", "tone": "warn"}
+    ]},
+    {"layout": "compare", "eyebrow": "La idea", "title": "Del core directo al desktop", "items": [
+      {"tag": "antes", "title": "core v0.6.0, TUI v0.7.0, desktop v0.9.0", "text": "El desktop esperaba dos versiones y la paridad con la TUI.", "tone": "muted"},
+      {"tag": "con este plan", "title": "core v0.4.0, desktop v0.5.0, TUI v0.9.0", "text": "El desktop es el primer cliente del core; la TUI llega después sobre el mismo core.", "tone": "good"}
+    ]},
+    {"layout": "steps", "eyebrow": "El nuevo orden", "title": "Diez milestones, mismos enlaces", "items": [
+      {"title": "v0.4.0 aval core", "text": "#11 spike, #12 modelo, #13 API y eventos, #14 worktrees, #46 aval run.", "tone": "good"},
+      {"title": "v0.5.0 aval desktop", "text": "#20 spike GPUI, #21 ventana, #16 agentes, #17 diff review, #19 adiós a Herdr.", "tone": "good"},
+      {"title": "v0.6.x adaptadores y relay", "text": "Lo que antes era v0.4.0 y v0.4.1."},
+      {"title": "v0.7.x distribución y observabilidad", "text": "Lo que antes era v0.5.0 y v0.5.1."},
+      {"title": "v0.9.0 TUI, remoto y personalización", "text": "La TUI se construye sobre el core ya probado.", "tone": "muted"}
+    ]},
+    {"layout": "checklist", "eyebrow": "Lo que se mantiene", "title": "Nada se pierde al reordenar", "items": [
+      {"title": "Las mismas issues", "text": "Se mueven y se reescriben; ninguna se cierra sin hacerse."},
+      {"title": "Los enlaces del README", "text": "Los ids de milestone no cambian."},
+      {"title": "Go only en este repo", "text": "El desktop vive en su propio repo (ADR 0008); Rust no entra aquí."},
+      {"title": "La TUI", "text": "Sigue en el roadmap, en la v0.9.0, sobre el core."}
+    ]},
+    {"layout": "section", "eyebrow": "Parte dos", "title": "Por dentro: qué se toca", "lede": "Un ADR, el README, los milestones, las issues y la issue del roadmap."},
+    {"layout": "table", "eyebrow": "Decisiones", "title": "Por qué así", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
+      ["Desktop antes que la TUI", "Quieres dejar Herdr desktop pronto", "Core, TUI y luego desktop"],
+      ["GPUI en su propio repo", "UI nativa por GPU; ADR 0008 ya separa el desktop", "xterm.js en un webview (Wails o Tauri)"],
+      ["Retirar Herdr con el desktop", "Es lo que el desktop sustituye", "Retirarlo con la TUI (#19 antiguo)"],
+      ["Renombrar v0.3.1 a v0.3.2", "El tag v0.3.1 salió el 2026-11-29", "Un milestone con nombre de una versión ya publicada"]
+    ]},
+    {"layout": "table", "eyebrow": "Mapa", "title": "Dónde vive cada cambio", "columns": ["Tarea", "Dónde"], "rows": [
+      ["R1 ADR 0011", "docs/adr/0011-*.md y el índice"],
+      ["R2 README", "tools/brand/stack.go, README.md"],
+      ["R3 milestones", "GitHub: títulos, descripciones, issues movidas"],
+      ["R4 issues", "Prefijos de versión, referencias, #20 #21 #16 #17 #19 reescritas, una nueva"],
+      ["R5 roadmap", "Issue #23: enmienda con fecha y tracking"]
+    ]},
+    {"layout": "steps", "eyebrow": "El camino de hoy", "title": "Roadmap primero, luego cerrar issues", "items": [
+      {"title": "Roadmap reordenado", "text": "R1 a R5 en una PR.", "tone": "good"},
+      {"title": "#53 output styles", "text": "review y explica."},
+      {"title": "#136 guard en OpenCode", "text": "Traductor sobre aval hook guard."},
+      {"title": "#31 aval bench y #61 Homebrew", "text": "Si da el día; #61 necesita tu repo y tu token."},
+      {"title": "#11 spike del core", "text": "Con su propio plan: abre el camino al desktop.", "tone": "warn"}
+    ]},
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Escribir el ADR 0011 y mover los milestones", "lede": "Después, las issues baratas en paralelo y el spike del core."}
+  ]
+}
