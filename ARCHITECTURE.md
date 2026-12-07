@@ -30,7 +30,7 @@ Layers, from the top: `cmd/aval` may import anything; `ui/cli` sits on `ui`, `ui
 | `internal/core/generation` | core | Immutable, content-addressed generations: every adapter's rendering stored read-only under ~/.aval/generations/<id>/ (id gen-<16 hex> of the content hash), listed and diffed. |
 | `internal/core/secrets` | core | Keeps tokens in the OS keychain behind a Store port; values are never printed. |
 | `internal/core/model` | core | The aval core model: workspaces, tabs, panes and terminals, a pure layout tree, and its snapshot and journal on disk. |
-| `internal/core/api` | core | The aval core protocol (JSON lines) and its unix socket server: single-instance lock, private socket, handshake, the model behind it. |
+| `internal/core/api` | core | The aval core protocol (JSON lines) and its unix socket server: single-instance lock, private socket, peer check, handshake, the model behind it. |
 | `internal/core/client` | core | Dials the aval core socket, shakes hands with the protocol version and calls its methods. |
 | `internal/ui` | ui | The hub: themes, screens, the preview, confirm, run, result rhythm. |
 | `internal/ui/caps` | leaf | Detects what the terminal can render, from the environment only. |

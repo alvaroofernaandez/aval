@@ -51,7 +51,9 @@ func (e *Error) Is(target error) bool {
 var (
 	ErrVersion    = &Error{Code: "version", Message: "protocol version mismatch"}
 	ErrHandshake  = &Error{Code: "handshake", Message: "the first request must be hello"}
+	ErrPeer       = &Error{Code: "peer", Message: "the connection is from another user"}
 	ErrBadRequest = &Error{Code: "bad_request", Message: "malformed request"}
+	ErrNotFound   = &Error{Code: "not_found", Message: "no such terminal"}
 	ErrInternal   = &Error{Code: "internal", Message: "internal error"}
 )
 
