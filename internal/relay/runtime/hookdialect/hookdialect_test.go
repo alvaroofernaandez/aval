@@ -37,3 +37,15 @@ func TestDecode_TakesTheFirstOfAListOfRoots(t *testing.T) {
 		t.Fatalf("got %+v, %v; want /a", in, err)
 	}
 }
+
+// No spike has run, so no runtime may claim more than the floor.
+func TestAll_UnverifiedRuntimesStayAtTheFloor(t *testing.T) {
+	for name, d := range All {
+		if d.Verified || d.Tier() != relay.T3 {
+			t.Errorf("%s: verified=%v tier=%v, want unverified at T3", name, d.Verified, d.Tier())
+		}
+	}
+	if len(All) != 10 {
+		t.Errorf("%d dialects, want the ten of #69", len(All))
+	}
+}

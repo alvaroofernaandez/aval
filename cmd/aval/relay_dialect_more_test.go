@@ -78,3 +78,39 @@ func TestDialect_Gemini_InjectsOnTheNextPromptOnce(t *testing.T) {
 		t.Fatalf("second BeforeAgent printed %q, want nothing", again)
 	}
 }
+
+// Every other dialect: a compaction is observed, the capsule is delivered once
+// on the next delivery event, in whatever shape the runtime takes. Event names
+// and shapes are documentation claims (spikes not run).
+func TestDialect_OthersDeliverOncePerCompaction(t *testing.T) {
+	for _, c := range []struct{ runtime, observe, deliver string }{
+		{"kimi", "PreCompact", "UserPromptSubmit"},
+		{"windsurf", "pre_compact", "pre_user_prompt"},
+		{"antigravity", "preCompact", "beforeModel"},
+		{"kiro", "preCompact", "userPromptSubmit"},
+		{"trae", "PreCompact", "UserPromptSubmit"},
+	} {
+		t.Run(c.runtime, func(t *testing.T) {
+			state := t.TempDir()
+			if out := dialectRun(t, state, c.runtime, c.deliver, genericRollout, map[string]string{}); out != "" {
+				t.Fatalf("deliver before a compaction printed %q, want nothing", out)
+			}
+			dialectRun(t, state, c.runtime, c.observe, genericRollout, map[string]string{})
+			out := dialectRun(t, state, c.runtime, c.deliver, genericRollout, map[string]string{})
+			wantCapsule(t, out)
+			if again := dialectRun(t, state, c.runtime, c.deliver, genericRollout, map[string]string{}); again != "" {
+				t.Fatalf("second delivery printed %q, want nothing", again)
+			}
+		})
+	}
+}
+
+// Kiro reads plain stdout: the capsule is the whole output, not JSON.
+func TestDialect_Kiro_PrintsThePlainCapsule(t *testing.T) {
+	state := t.TempDir()
+	dialectRun(t, state, "kiro", "preCompact", genericRollout, map[string]string{})
+	out := dialectRun(t, state, "kiro", "userPromptSubmit", genericRollout, map[string]string{})
+	if !strings.HasPrefix(out, relay.CapsuleHeader) {
+		t.Fatalf("output does not open with the capsule header:\n%s", out)
+	}
+}

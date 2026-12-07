@@ -31,6 +31,8 @@ const (
 	ShapeSnake                     // {"additional_context":T} (Cursor sessionStart)
 	ShapeFollowup                  // {"followup_message":T} (Cursor stop)
 	ShapeBlock                     // {"decision":"block","reason":T} (Copilot agentStop)
+	ShapePlain                     // T as plain stdout (Kiro)
+	ShapeInjectSteps               // {"injectSteps":[{"text":T}]} (Antigravity; field names unverified)
 )
 
 // Event is one runtime event.
@@ -126,6 +128,22 @@ func init() {
 		}}
 }
 
+func init() {
+	generic := Keys{Session: []string{"session_id", "sessionId"}, CWD: []string{"cwd"}, Transcript: []string{"transcript_path", "transcriptPath"}, Source: []string{"source"}}
+	row := func(name string, shape Shape, observe, deliver string) Dialect {
+		return Dialect{Name: name, Format: "generic", Weak: true, Caps: weakCaps, Keys: generic,
+			Events: map[string]Event{observe: {Kind: Observe}, deliver: {Kind: Deliver, Shape: shape}}}
+	}
+	// Event names below are the runtimes' documented or presumed ones; none is
+	// verified. Kimi's compaction payloads are undocumented and Trae has no
+	// official hook documentation.
+	All["kimi"] = row("kimi", ShapeHookSpecific, "PreCompact", "UserPromptSubmit")
+	All["windsurf"] = row("windsurf", ShapeHookSpecific, "pre_compact", "pre_user_prompt")
+	All["antigravity"] = row("antigravity", ShapeInjectSteps, "preCompact", "beforeModel")
+	All["kiro"] = row("kiro", ShapePlain, "preCompact", "userPromptSubmit")
+	All["trae"] = row("trae", ShapeHookSpecific, "PreCompact", "UserPromptSubmit")
+}
+
 // Input is a hook payload read through a dialect's keys.
 type Input struct {
 	Session, CWD, Transcript, Source string
@@ -171,6 +189,10 @@ func Encode(event string, ev Event, text string) []byte {
 		v = map[string]string{"followup_message": text}
 	case ShapeBlock:
 		v = map[string]string{"decision": "block", "reason": text}
+	case ShapePlain:
+		return []byte(text + "\n")
+	case ShapeInjectSteps:
+		v = map[string]any{"injectSteps": []map[string]string{{"text": text}}}
 	default:
 		return nil
 	}
