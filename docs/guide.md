@@ -441,6 +441,16 @@ command and the secret names it injects. It never holds a value or the rest of t
 prints the last 50 runs (`--limit N` for another count), newest last. A log that cannot be written is reported once on
 stderr and the command still runs. The log is never rotated.
 
+**Push to Dokploy** ([ADR 0014](adr/0014-secrets-push-to-dokploy.md)). `aval secrets push dokploy --url URL --app ID`
+sets the manifest's variables, with their keychain values, on a Dokploy application. Like `exec`, it takes the dev
+names by default; prod-only names go only with `--env prod`, and unprefixed lines go in both. The API key comes from the
+keychain under `DOKPLOY_API_KEY` (`aval secrets set DOKPLOY_API_KEY`), never from a flag or the environment. Dokploy's
+`application.saveEnvironment` replaces the whole environment, so aval reads the app first (`application.one`), replaces
+or appends only the manifest's variables and keeps every other line, plus the build arguments and build secrets. A
+pending name, a value with a line break, an unexpected response or a URL that is not `https` (plain `http` only to
+localhost) stops it before anything is written. It prints the variable names, never a value, and an HTTP failure names
+the step and the status only. The guard rule `secrets-push` asks before an agent runs it.
+
 The real stores are tested in CI on Ubuntu (Secret Service through `gnome-keyring` and `secret-tool`, in a private
 `dbus-run-session`) and on Windows (Credential Manager) with `go test -tags integration ./internal/core/secrets/...`;
 macOS keeps the login keychain, which a runner cannot unlock, so run that command locally there. Latency: with the
@@ -616,7 +626,8 @@ resolved against the working directory; symlinks are not followed.
 *Secrets push.* The rule `secrets-push` (default `ask`) matches a command that sends a secret to a remote service:
 `curl`, `wget`, `http`, `scp`, `rsync` and `nc` given a protected file (`curl -d @.env`, `scp ~/.ssh/id_rsa host:`; a
 `-i` identity is used, not sent), and the CLIs that store a secret remotely (`gh secret set`, `wrangler secret put`,
-`fly secrets set`, `vercel env add`, `heroku config:set`, `kubectl create secret`, `aws secretsmanager put-secret-value`).
+`fly secrets set`, `vercel env add`, `heroku config:set`, `kubectl create secret`, `aws secretsmanager put-secret-value`,
+`aval secrets push`).
 Set it to `deny` or `allow` like any rule; a repo policy can tighten it but not relax it.
 
 *Prod secrets.* The rule `secrets-prod` (default `ask`) matches `aval secrets exec --env prod` (or `--env=prod`), the
