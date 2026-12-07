@@ -64,3 +64,4 @@ What changed and why.
 | [0008](0008-process-boundary-core-memory-desktop.md) | Accepted (2026-11-24) | Core, memory and desktop talk over a versioned process protocol; memory is born in core, desktop in its own repository. |
 | [0009](0009-guard-reads-its-allow-list-after-a-match.md) | Accepted (2026-11-28) | The guard hook reads its private allow-list only after a rule matched, so the no-op path does no read. |
 | [0010](0010-secrets-live-in-the-os-keychain.md) | Accepted (2026-11-28) | Secrets live in the OS keychain behind a store port, with no plaintext fallback. |
+| [0011](0011-gpui-desktop-before-the-tui.md) | Accepted (2026-12-07) | The desktop is built with GPUI in its own repository and ships right after core, before the TUI. |
