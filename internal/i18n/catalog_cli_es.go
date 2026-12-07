@@ -177,6 +177,7 @@ var spanishCLI = catalog{
 	"cli.ctl.timeout":     {other: "{id} sigue en marcha tras {timeout}"},
 	"cli.ctl.not_found":   {other: "no hay ningún terminal {id}"},
 	"cli.ctl.exited":      {other: "{id} ha terminado"},
+	"cli.ctl.branch_kept": {other: "la rama {name} se conserva (sin integrar)"},
 	"cli.ctl.ls.header":   {other: "ID\tESTADO\tSALIDA\tCOMANDO"},
 	// secrets scan
 	"cli.secrets.scan.gen":      {other: "{name} {at} falta: aval secrets gen {name}"},

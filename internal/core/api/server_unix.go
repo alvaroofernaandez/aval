@@ -209,6 +209,10 @@ var methods = map[string]method{
 	"ui.answer": (*Server).uiAnswer,
 	"ui.wait":   (*Server).uiWait,
 
+	"task.new": (*Server).taskNew,
+	"task.ls":  (*Server).taskLs,
+	"task.rm":  (*Server).taskRm,
+
 	"subscribe": (*Server).subscribe,
 }
 

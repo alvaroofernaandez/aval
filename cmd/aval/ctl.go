@@ -17,7 +17,7 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/i18n"
 )
 
-const ctlHelp = "usage: aval ctl [--socket path] serve | ui-mcp | run [--bg] [--parent id] [--workspace id] <cmd...> | send <id> <text> | wait [--timeout d] <id> | ls [--json] | kill [--children] <id>"
+const ctlHelp = "usage: aval ctl [--socket path] serve | ui-mcp | run [--bg] [--parent id] [--workspace id] <cmd...> | send <id> <text> | wait [--timeout d] <id> | ls [--json] | kill [--children] <id> | task new <name> [--base b] | task ls [--json] | task rm <name>"
 
 // The exit codes of aval ctl besides 0, 1 and wait's own: a usage error, no
 // core to talk to, and wait --timeout running out (timeout(1)'s code).
@@ -118,9 +118,73 @@ var ctlCommands = map[string]ctlCommand{
 	"send": {func(n int) bool { return n >= 2 }, ctlSend},
 	"wait": {func(n int) bool { return n == 1 }, func(k *client.Conn, a ctlArgs, c cmdIO) error { return ctlWait(k, a.pos[0], a.timeout, c) }},
 	"ls":   {func(n int) bool { return n == 0 }, ctlLs},
+	"task": {func(n int) bool { return n >= 1 }, ctlTask},
 	"kill": {func(n int) bool { return n == 1 }, func(k *client.Conn, a ctlArgs, _ cmdIO) error {
 		return k.Call("kill", api.KillParams{ID: a.pos[0], Children: a.children}, nil)
 	}},
+}
+
+// ctlTask is task new, ls and rm in the repo holding the working directory.
+// new prints name, path and port separated by tabs; flags may follow the name.
+func ctlTask(k *client.Conn, a ctlArgs, c cmdIO) error {
+	fs := newFlagSet("task", io.Discard)
+	base := fs.String("base", "", "the branch or commit the task starts from")
+	asJSON := fs.Bool("json", a.json, "print JSON")
+	var pos []string
+	for args := a.pos[1:]; ; {
+		if err := fs.Parse(args); err != nil {
+			return ctlUsageErr(c)
+		}
+		if fs.NArg() == 0 {
+			break
+		}
+		pos, args = append(pos, fs.Arg(0)), fs.Args()[1:]
+	}
+	wd, err := os.Getwd()
+	if err != nil {
+		return err
+	}
+	switch {
+	case a.pos[0] == "new" && len(pos) == 1:
+		var t api.TaskInfo
+		if err := k.Call("task.new", api.TaskNewParams{Cwd: wd, Name: pos[0], Base: *base}, &t); err != nil {
+			return err
+		}
+		_, err = fmt.Fprintf(c.stdout, "%s\t%s\t%d\n", t.Name, t.Path, t.Port)
+		return err
+	case a.pos[0] == "ls" && len(pos) == 0:
+		ts := []api.TaskInfo{}
+		if err := k.Call("task.ls", api.TaskLsParams{Cwd: wd}, &ts); err != nil {
+			return err
+		}
+		return printTasks(c, ts, *asJSON)
+	case a.pos[0] == "rm" && len(pos) == 1:
+		var r api.TaskRmResult
+		if err := k.Call("task.rm", api.TaskRmParams{Cwd: wd, Name: pos[0]}, &r); err != nil {
+			return err
+		}
+		if r.BranchKept {
+			_, err = fmt.Fprintln(c.stderr, i18n.New(usageLang(c.env, "")).T("cli.ctl.branch_kept", i18n.Args{"name": pos[0]}))
+		}
+		return err
+	}
+	return ctlUsageErr(c)
+}
+
+func printTasks(c cmdIO, ts []api.TaskInfo, asJSON bool) error {
+	if asJSON {
+		b, err := json.MarshalIndent(ts, "", "  ")
+		if err != nil {
+			return err
+		}
+		_, err = fmt.Fprintf(c.stdout, "%s\n", b)
+		return err
+	}
+	w := tabwriter.NewWriter(c.stdout, 0, 4, 2, ' ', 0)
+	for _, t := range ts {
+		fmt.Fprintf(w, "%s\t%d\t%s\n", t.Name, t.Port, t.Path)
+	}
+	return w.Flush()
 }
 
 // ctlRun starts a terminal; without --bg it waits for it like a shell does.
