@@ -26,6 +26,7 @@ Layers, from the top: `cmd/aval` may import anything; `ui/cli` sits on `ui`, `ui
 | `internal/core/agentcfg/contract` | core | The contract suite every adapter passes: deterministic, projected or reported, confined to its target, idempotent. |
 | `internal/core/agentcfg/fake` | core | The reference adapter the contract is proven against. |
 | `internal/core/agentcfg/claude` | core | The Claude Code adapter: renders ~/.claude/settings.json (hooks, permissions, Windows exec form) and merges it into the live file with the personal keys and the private overlay; `aval sync` goes through it. |
+| `internal/core/agentcfg/codex` | core | The Codex adapter: renders a Codex home (AGENTS.md, config.toml with the MCP servers, hooks.json, role files, skills) and reports what Codex cannot express. |
 | `internal/core/agentcfg/pi` | core | The Pi coding agent adapter: renders an isolated Pi agent directory (AGENTS.md with the shared rules, settings, mcp.json, skills, prompts), reports what Pi cannot express, and refuses any API key. |
 | `internal/core/generation` | core | Immutable, content-addressed generations: every adapter's rendering stored read-only under ~/.aval/generations/<id>/ (id gen-<16 hex> of the content hash), listed and diffed. |
 | `internal/core/secrets` | core | Keeps tokens in the OS keychain behind a Store port; values are never printed. |
