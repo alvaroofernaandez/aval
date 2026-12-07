@@ -5,6 +5,7 @@ package jobs
 import (
 	"errors"
 	"os/exec"
+	"strconv"
 	"syscall"
 )
 
@@ -40,4 +41,9 @@ func processAlive(pid int) bool {
 	defer syscall.CloseHandle(h)
 	var code uint32
 	return syscall.GetExitCodeProcess(h, &code) == nil && code == stillActive
+}
+
+// killTree ends the supervisor and what it started with taskkill /T.
+func killTree(pid int) error {
+	return exec.Command("taskkill", "/T", "/F", "/PID", strconv.Itoa(pid)).Run()
 }
