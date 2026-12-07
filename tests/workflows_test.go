@@ -256,7 +256,8 @@ func TestCIRunsOnPullRequestsWithoutSecrets(t *testing.T) {
 // Empty today: the only gate is `!windows` (tmux e2e), which runs on Linux and
 // macOS. Add `"e2e": "needs a real X; run locally with go test -tags e2e ./pkg"`.
 var ciExemptTags = map[string]string{
-	"browser": "needs an installed Chromium browser whose version CI runners do not pin; run locally with go test -tags browser ./internal/design/shot",
+	"browser":  "needs an installed Chromium browser whose version CI runners do not pin; run locally with go test -tags browser ./internal/design/shot",
+	"ptybench": "a latency bench against tmux and Herdr, not a test; run locally with go test -tags ptybench -run TestPTYBench -v ./internal/term/pty",
 }
 
 // ciExemptRunners: path globs (slash form, relative to the repo root) of
