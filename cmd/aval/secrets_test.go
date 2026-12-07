@@ -130,6 +130,7 @@ func TestSecretsListAndRm(t *testing.T) {
 
 func TestSecretsExecPutsTheValueOnlyInTheChildEnv(t *testing.T) {
 	r := newRig()
+	r.tty = true // both streams are terminals: the process is replaced
 	_ = r.store.Set("A", "1")
 	_ = r.store.Set("B", "2")
 	if err := r.run("", "exec", "A,B", "--", "echo", "hi"); err != nil {
@@ -189,6 +190,7 @@ func TestSecretsHeadersErrors(t *testing.T) {
 
 func TestSecretsExecExpandsPlaceholdersInTheChildArgv(t *testing.T) {
 	r := newRig()
+	r.tty = true
 	_ = r.store.Set("srv.token", sentinel)
 	if err := r.run("", "exec", "--", "echo", "--token={{secret:srv.token}}", "plain"); err != nil {
 		t.Fatal(err)
