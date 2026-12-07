@@ -1,0 +1,79 @@
+//go:build unix
+
+package api
+
+import (
+	"encoding/json"
+	"slices"
+)
+
+// subscriber is a connection that asked for events.
+type subscriber struct {
+	q    *queue
+	only map[string]bool // the terminals it wants; nil is every one
+}
+
+func (s *Server) subscribe(c *conn, params json.RawMessage) (any, *Error) {
+	var p SubscribeParams
+	if len(params) > 0 {
+		if e := decode(params, &p); e != nil {
+			return nil, e
+		}
+	}
+	if c.sub != nil {
+		return nil, errorf(ErrBadRequest, "already subscribed")
+	}
+	sub := &subscriber{q: newQueue()}
+	if len(p.Terminals) > 0 {
+		sub.only = map[string]bool{}
+		for _, t := range p.Terminals {
+			sub.only[t] = true
+		}
+	}
+	s.mu.Lock()
+	s.subs[c] = sub
+	s.mu.Unlock()
+	c.sub = sub // handle starts the writer once this answer is sent
+	return struct{}{}, nil
+}
+
+// publish queues e for every subscriber that wants it. It never waits on a
+// socket; a subscriber whose queue refuses e is closed. Hold s.mu: one
+// publish at a time keeps the order of each terminal's events.
+func (s *Server) publish(e Event) {
+	for c, sub := range s.subs {
+		if e.Terminal != "" && sub.only != nil && !sub.only[e.Terminal] {
+			continue
+		}
+		if !sub.q.push(e) {
+			delete(s.subs, c)
+			c.c.Close()
+		}
+	}
+}
+
+// write sends c's queued events until the connection ends.
+func (s *Server) write(c *conn, done <-chan struct{}) {
+	for {
+		select {
+		case <-c.sub.q.ready:
+		case <-done:
+			return
+		}
+		for _, e := range c.sub.q.pop() {
+			if c.send(e) != nil {
+				return
+			}
+		}
+	}
+}
+
+// output and agentState publish what terminal id reported, while it lives.
+// Hold s.mu.
+func (s *Server) output(id string, p []byte) {
+	s.publish(Event{Event: EvOutput, Terminal: id, Data: slices.Clone(p)})
+}
+
+func (s *Server) agentState(id, state string) {
+	s.publish(Event{Event: EvAgentState, Terminal: id, State: state})
+}

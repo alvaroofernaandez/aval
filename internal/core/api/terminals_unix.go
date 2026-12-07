@@ -36,6 +36,7 @@ func (s *Server) apply(e model.Event) error {
 		return err
 	}
 	s.model = m
+	s.publish(Event{Event: EvModel, Change: &e})
 	return nil
 }
 
@@ -255,9 +256,16 @@ func (k sink) Output(p []byte) {
 	if l := k.s.live[k.id]; l != nil {
 		l.tail = append(l.tail, p...)
 		l.tail = l.tail[max(0, len(l.tail)-model.TailMax):]
+		k.s.output(string(k.id), p)
 	}
 }
 
-func (k sink) AgentState(string) {} // reaches clients through the event stream
+func (k sink) AgentState(state string) {
+	k.s.mu.Lock()
+	defer k.s.mu.Unlock()
+	if k.s.live[k.id] != nil {
+		k.s.agentState(string(k.id), state)
+	}
+}
 
 func (k sink) Exit(code int) { k.s.exited(k.id, code) }
