@@ -268,7 +268,7 @@ func dispatch(argv []string, c cmdIO) error {
 	case "budget":
 		return runBudget(home, sub, c.stdout)
 	case "sync":
-		return runSync(repo, home, sub, *dryRun, c.stdout, i18n.New(uiCfg.Lang))
+		return runSyncMCP(repo, home, sub, *dryRun, c, i18n.New(uiCfg.Lang))
 	case "rules":
 		return runRules(repo, sub, c.stdout)
 	case "restore":

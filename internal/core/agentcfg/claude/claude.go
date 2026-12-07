@@ -78,7 +78,7 @@ func (a *Adapter) Render(cfg agentcfg.Config) (agentcfg.Rendered, error) {
 			r.Linked = append(r.Linked, *linkOf(cfg, e))
 		case e.Capability == agentcfg.CapMCP:
 			r.Warnings = append(r.Warnings, agentcfg.Warning{ID: e.ID, Capability: e.Capability,
-				Reason: "Claude Code reads MCP servers from ~/.claude.json, which aval does not write"})
+				Reason: "Claude Code reads MCP servers from ~/.claude.json, which aval never writes; aval sync registers them with claude mcp add-json"})
 		}
 	}
 	return r, nil
