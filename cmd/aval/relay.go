@@ -17,7 +17,7 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/relay/adapter/statefs"
 )
 
-const relayUsage = "usage: aval relay status|log|doctor [--json] | pause|resume [--print]|enable|disable | mcp | compact|commit|notify|boundary"
+const relayUsage = "usage: aval relay status|log|doctor [--json] | pause|resume [--print]|enable|disable | mcp | run [--task <text>] [--approve] -- <agent...> | compact|commit|notify|boundary"
 
 // Reasons only the command gives (the core's are in package relay).
 const (
@@ -37,6 +37,9 @@ const relayLockTTL = 30 * time.Second
 
 // runRelay runs `aval relay <sub>`.
 func runRelay(sub []string, flags uiFlags, c cmdIO) error {
+	if len(sub) > 0 && sub[0] == "run" {
+		return relayRun(sub[1:], c)
+	}
 	if len(sub) == 2 {
 		return relayFlagged(sub, flags, c)
 	}
