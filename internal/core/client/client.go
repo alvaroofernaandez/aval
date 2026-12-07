@@ -86,6 +86,13 @@ func (c *Conn) Subscribe(terminals ...string) error {
 	return c.Call("subscribe", api.SubscribeParams{Terminals: terminals}, nil)
 }
 
+// SubscribeReplay is Subscribe with a lossless stream: each terminal's recent
+// bytes first, every output numbered, and a terminal.resync instead of a
+// terminal.gap when this client falls behind.
+func (c *Conn) SubscribeReplay(terminals ...string) error {
+	return c.Call("subscribe", api.SubscribeParams{Terminals: terminals, Replay: true}, nil)
+}
+
 // Next blocks for the next event of a subscription.
 func (c *Conn) Next() (api.Event, error) {
 	var e api.Event

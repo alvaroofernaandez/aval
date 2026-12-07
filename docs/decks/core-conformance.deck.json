@@ -1,0 +1,33 @@
+{
+  "title": "Protocol conformance suite",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · core conformance", "title": "Any client can prove it speaks the core protocol", "lede": "One command, run in the client's own CI, says pass or fail, whatever language the client is written in."},
+    {"layout": "statement", "eyebrow": "First, one word", "title": "Conformance is passing the same script", "lede": "A recorded conversation: what the client must send, what the core answers, and what the client must then do."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "The Rust app and the Go core can drift apart", "items": [
+      {"title": "Two languages", "text": "No shared code to keep them honest.", "tone": "warn"},
+      {"title": "Silent mistakes", "text": "A client that ignores a version error looks fine until it breaks.", "tone": "warn"},
+      {"title": "No shared test", "text": "Each side tests only its own reading of the doc.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "How it works", "title": "The suite plays the core, the client plays itself", "items": [
+      {"title": "Start", "text": "The runner opens a temporary socket."},
+      {"title": "Launch", "text": "It starts the client command for one case."},
+      {"title": "Play", "text": "It checks each request and sends the scripted answer."},
+      {"title": "Compare", "text": "It checks what the client reported.", "tone": "good"}
+    ]},
+    {"layout": "checklist", "eyebrow": "What is covered", "title": "Only what the protocol doc defines today", "items": [
+      {"title": "Handshake", "text": "Hello first, version refused, peer refused."},
+      {"title": "Request ids", "text": "Distinct, positive, echoed back."},
+      {"title": "Error shapes", "text": "Code and message reach the caller."},
+      {"title": "Events", "text": "Delivered in the order they arrived."}
+    ]},
+    {"layout": "section", "eyebrow": "Part two", "title": "Inside: how it is built", "lede": "Files, runner and the contract a client adapter follows."},
+    {"layout": "table", "eyebrow": "Decisions taken", "title": "Why it is built this way", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["JSON case files, embedded", "Any language reads them", "Go test tables"],
+      ["The runner plays the core", "A client is what is under test", "A client driving a real core"],
+      ["Version pinned by flag", "A client states what it targets", "Always the latest"],
+      ["Lives in internal/core/api", "No new package, no allowlist change", "A new conformance package"]
+    ]},
+    {"layout": "closing", "eyebrow": "Next step", "title": "Write the failing double first", "lede": "A client that skips the version check must fail a named case."}
+  ]
+}

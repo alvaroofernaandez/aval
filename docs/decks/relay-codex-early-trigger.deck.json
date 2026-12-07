@@ -1,0 +1,24 @@
+{
+  "title": "Codex compacts earlier with the relay",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · relay codex early trigger", "title": "Codex hands over its context before it is full", "lede": "While the relay is on, aval asks Codex to compact at the relay's own threshold, so the capsule is delivered in time.", "note": "What changes for the person: Codex compacts sooner, only with the relay on."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "Codex compacts on its own schedule", "items": [
+      {"title": "Too late", "text": "Codex compacts near its window, past the relay threshold.", "tone": "warn"},
+      {"title": "No way to ask", "text": "aval said it had no early trigger for Codex.", "tone": "warn"},
+      {"title": "Now there is one", "text": "Spike C1 proved a token limit moves the compaction.", "tone": "good"}
+    ]},
+    {"layout": "steps", "eyebrow": "How it works", "title": "One line in config.toml, on and off with the relay", "items": [
+      {"title": "Relay on", "text": "Sync or relay enable writes the limit with a marker comment."},
+      {"title": "Value", "text": "The relay's hard threshold for the default window: 155040."},
+      {"title": "Relay off", "text": "Only the marked line is removed."},
+      {"title": "Your own value", "text": "Left alone; the doctor says so.", "tone": "good"}
+    ]},
+    {"layout": "table", "eyebrow": "Decisions taken", "title": "Why it is built this way", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["A marker comment on the line", "Self-contained, visible, no state to lose", "A state file of what aval wrote"],
+      ["Window 258400 as default", "The window is not known at sync time (C1)", "A magic limit"],
+      ["Never overwrite a user value", "It is their file", "Forcing the relay value"]
+    ]},
+    {"layout": "closing", "eyebrow": "Next step", "title": "Pure limit editing first, then the wiring", "lede": "Unverified: the 258400 window on models other than the default."}
+  ]
+}

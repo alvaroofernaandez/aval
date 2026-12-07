@@ -60,3 +60,18 @@ func TestDecide(t *testing.T) {
 		})
 	}
 }
+
+// Hard is the relay's own threshold for a window: the cap Decide uses, so a
+// runtime's early trigger is set from it and not from a magic number.
+func TestPolicy_HardCapsByWindow(t *testing.T) {
+	p := DefaultPolicy()
+	for _, c := range []struct{ window, want int }{
+		{0, 200_000},       // unknown window keeps the tokens
+		{258_400, 155_040}, // 60% of the Codex default window
+		{1_000_000, 200_000},
+	} {
+		if got := p.Hard(c.window); got != c.want {
+			t.Errorf("Hard(%d) = %d, want %d", c.window, got, c.want)
+		}
+	}
+}
