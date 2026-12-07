@@ -66,6 +66,9 @@ func relaySetEnabled(on bool, flags uiFlags, c cmdIO) error {
 	if err := relayDialectConfig(on, home, runtime.GOOS); err != nil {
 		return err
 	}
+	if err := relayEarlyTrigger(on, home, relayPolicy(c.env)); err != nil {
+		return err
+	}
 	tr := i18n.New(ui.Lang)
 	switch {
 	case on && claude:
