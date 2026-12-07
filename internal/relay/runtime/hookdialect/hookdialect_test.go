@@ -1,0 +1,31 @@
+package hookdialect
+
+import (
+	"testing"
+
+	"github.com/alvaroofernaandez/aval/internal/relay"
+)
+
+// A spike that did not pass downgrades the tier to the floor; passing it
+// restores the documented one.
+func TestDialect_TierFollowsTheSpike(t *testing.T) {
+	d := All["codex"]
+	if got := d.Tier(); got != relay.T3 {
+		t.Errorf("unverified: got %v, want T3", got)
+	}
+	d.Verified = true
+	if got := d.Tier(); got != relay.T1 {
+		t.Errorf("verified: got %v, want T1", got)
+	}
+}
+
+func TestDecode_ReadsTheRuntimeKeys(t *testing.T) {
+	d := Dialect{Keys: Keys{Session: []string{"conversationId", "session_id"}, CWD: []string{"cwd"}}}
+	in, err := Decode(d, []byte(`{"session_id":"a","conversationId":"b","cwd":"/w"}`))
+	if err != nil || in.Session != "b" || in.CWD != "/w" {
+		t.Fatalf("got %+v, %v; want the first key present", in, err)
+	}
+	if _, err := Decode(d, []byte(`[1]`)); err == nil {
+		t.Fatal("a payload that is not an object must be an error")
+	}
+}

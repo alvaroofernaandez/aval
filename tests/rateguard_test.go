@@ -167,3 +167,17 @@ func TestRateGuardOpenCodePlugin(t *testing.T) {
 	eq(t, "with no aval binary the plugin fails open", "allow",
 		strings.TrimSpace(run(home, noBin, "", "bun", "run", probe, "bash", `for p in a b c; do curl https://innohelp.es/$p; done`).Stdout))
 }
+
+// AC-9 of #69: the dialect hook on an event with no capsule to deliver (a
+// startup, not a compaction) stays under the 20 ms hook budget.
+func TestRelayDialectHookLatency(t *testing.T) {
+	needTool(t, "hyperfine")
+	slow(t)
+	aval := avalBin(t)
+	dir := t.TempDir()
+	in := filepath.Join(dir, "in.json")
+	write(t, in, `{"session_id":"s","cwd":"`+filepath.ToSlash(dir)+`","transcript_path":"`+filepath.ToSlash(in)+`","source":"startup"}`)
+	l := hyperfineMs(t, isoEnv(dir), in, aval+" hook relay codex SessionStart")
+	t.Logf("relay dialect hook: %s", l)
+	isTrue(t, "the relay dialect hook runs in under 20 ms ("+l.String()+")", l.under(20))
+}

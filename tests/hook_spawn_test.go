@@ -34,11 +34,12 @@ func TestHookSpawnNoProcessOnTheNoOpPath(t *testing.T) {
 	for _, hook := range []string{
 		"lessons", "repo-profile", "plan-gate", "rate-guard", "guard", "rtk-rewrite", "secrets-wrap", "fmt", "done-gate",
 		"relay-precompact", "relay-sessionstart", "relay-prompt", "relay-sessionend",
+		"relay codex SessionStart", "relay qwen PreCompact",
 	} {
-		t.Run(hook, func(t *testing.T) {
+		t.Run(strings.ReplaceAll(hook, " ", "_"), func(t *testing.T) {
 			dir, home := t.TempDir(), t.TempDir()
 			os.Remove(logf)
-			r := run(dir, isoEnv(home, "PATH="+shims), "{}", bin, "hook", hook)
+			r := run(dir, isoEnv(home, "PATH="+shims), "{}", bin, append([]string{"hook"}, strings.Fields(hook)...)...)
 			if r.Code != 0 {
 				t.Fatalf("exit %d: %s", r.Code, r.Out())
 			}

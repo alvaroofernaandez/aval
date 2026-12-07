@@ -14,7 +14,7 @@ import (
 // hookNames is every `aval hook <name>` runHook dispatches; the hook-commands
 // lint rule checks settings files against it.
 var hookNames = []string{
-	"lessons", "repo-profile", "relay-precompact", "relay-sessionstart", "relay-prompt", "relay-sessionend",
+	"lessons", "repo-profile", "relay-precompact", "relay-sessionstart", "relay-prompt", "relay-sessionend", "relay",
 	"plan-gate", "rate-guard", "guard", "rtk-rewrite", "secrets-wrap", "pre-push", "fmt", "done-gate",
 }
 

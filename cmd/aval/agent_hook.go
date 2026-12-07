@@ -64,6 +64,8 @@ func runHook(args []string, c cmdIO) error {
 		fmthook.Run(in, c.stderr, fmthook.DefaultOptions())
 	case "relay-precompact", "relay-sessionstart", "relay-prompt", "relay-sessionend":
 		relayHook(name, c)
+	case "relay":
+		relayDialect(args[1:], c)
 	case "done-gate":
 		doneGate(args[1:], c)
 	case "lessons":
