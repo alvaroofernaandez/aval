@@ -35,11 +35,20 @@ type relayLimit struct {
 // limitNoEarlyTrigger: aval cannot compact before the runtime's own threshold.
 const limitNoEarlyTrigger = "no-early-trigger"
 
+// limitUserEarlyTrigger: the user set the runtime's own compaction limit, so
+// aval did not write its own and the relay compacts where the user said.
+const limitUserEarlyTrigger = "early-trigger-user"
+
+var limitKeys = map[string]string{
+	limitNoEarlyTrigger:   i18n.Key("cli.relay.doctor.limit"),
+	limitUserEarlyTrigger: i18n.Key("cli.relay.doctor.limit.user"),
+}
+
 // dialectDoctor reads the runtimes whose relay hooks are installed under home.
-// A runtime with no early trigger is a limit; one whose early-trigger key is
-// the user's, not aval's, is a conflict (aval left it as it is).
-func dialectDoctor(home string) ([]relayLimit, []relay.Finding) {
-	limits, conflicts := []relayLimit{}, []relay.Finding{}
+// A runtime with no early trigger is a limit; so is one whose early-trigger
+// key is the user's, not aval's: aval left it as it is. Both are information.
+func dialectDoctor(home string) []relayLimit {
+	limits := []relayLimit{}
 	names := make([]string, 0, len(hookdialect.All))
 	for n := range hookdialect.All {
 		names = append(names, n)
@@ -61,10 +70,10 @@ func dialectDoctor(home string) ([]relayLimit, []relay.Finding) {
 		}
 		cfg, _ := os.ReadFile(filepath.Join(dir, filepath.FromSlash(d.Config.Limit)))
 		if d.LimitOf(cfg) == hookdialect.LimitUser {
-			conflicts = append(conflicts, relay.Finding{Code: relay.FindEarlyTriggerConflict, Detail: n})
+			limits = append(limits, relayLimit{Code: limitUserEarlyTrigger, Runtime: n})
 		}
 	}
-	return limits, conflicts
+	return limits
 }
 
 // readRelayDoctor reads the live settings and the mod directory, nothing else:
@@ -95,9 +104,10 @@ func readRelayDoctor(c cmdIO) (relayDoctorReport, error) {
 	if w, ok := env[envWindow].(string); ok {
 		facts.Window, _ = strconv.Atoi(w)
 	}
-	var conflicts []relay.Finding
-	rep.Limits, conflicts = dialectDoctor(home)
-	rep.Findings = append(append(rep.Findings, relay.Diagnose(facts)...), conflicts...)
+	rep.Limits = dialectDoctor(home)
+	if found := relay.Diagnose(facts); found != nil {
+		rep.Findings = found
+	}
 	return rep, nil
 }
 
@@ -153,10 +163,9 @@ func relayDoctorCmd(asJSON bool, flags uiFlags, c cmdIO) error {
 }
 
 var doctorKeys = map[string]string{
-	relay.FindModNotLoaded:         i18n.Key("cli.relay.doctor.mod"),
-	relay.FindWindowMismatch:       i18n.Key("cli.relay.doctor.window"),
-	relay.FindSlowSessionHook:      i18n.Key("cli.relay.doctor.slow"),
-	relay.FindEarlyTriggerConflict: i18n.Key("cli.relay.doctor.conflict"),
+	relay.FindModNotLoaded:    i18n.Key("cli.relay.doctor.mod"),
+	relay.FindWindowMismatch:  i18n.Key("cli.relay.doctor.window"),
+	relay.FindSlowSessionHook: i18n.Key("cli.relay.doctor.slow"),
 }
 
 func printRelayDoctor(rep relayDoctorReport, flags uiFlags, c cmdIO) error {
@@ -173,7 +182,7 @@ func printRelayDoctor(rep relayDoctorReport, flags uiFlags, c cmdIO) error {
 		rows = append(rows, [2]string{tr.T("cli.relay.doctor.label", nil), tr.T(doctorKeys[f.Code], i18n.Args{"detail": f.Detail, "mod": rep.mod})})
 	}
 	for _, l := range rep.Limits {
-		rows = append(rows, [2]string{tr.T("cli.relay.doctor.limit.label", nil), tr.T("cli.relay.doctor.limit", i18n.Args{"runtime": l.Runtime})})
+		rows = append(rows, [2]string{tr.T("cli.relay.doctor.limit.label", nil), tr.T(limitKeys[l.Code], i18n.Args{"runtime": l.Runtime})})
 	}
 	if err := writeRows(c.stdout, rows); err != nil {
 		return fmt.Errorf("relay doctor: %w", err)

@@ -4,9 +4,8 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
-
-	"github.com/alvaroofernaandez/aval/internal/relay"
 )
 
 // The honest limit: these runtimes give aval no way to compact before their
@@ -41,8 +40,8 @@ func TestDoctor_NoEarlyTrigger(t *testing.T) {
 }
 
 // A compaction limit the user set is theirs: aval leaves it, and the doctor
-// reports the conflict, because the relay cannot compact early there.
-func TestDoctor_EarlyTriggerConflict(t *testing.T) {
+// says so as an informational line (a limit, exit 0), not as a problem.
+func TestDoctor_EarlyTriggerUserValueIsInformation(t *testing.T) {
 	home := relayDoctorHome(t, "{}", true)
 	mkdirHome(t, home, ".codex")
 	if err := os.WriteFile(filepath.Join(home, ".codex", "config.toml"), []byte("model_auto_compact_token_limit = 99000\n"), 0o600); err != nil {
@@ -53,22 +52,26 @@ func TestDoctor_EarlyTriggerConflict(t *testing.T) {
 	}
 	r, d := runRelayDoctor(t, home)
 	found := false
-	for _, f := range d.Findings {
-		found = found || (f.Code == relay.FindEarlyTriggerConflict && f.Detail == "codex")
+	for _, l := range d.Limits {
+		found = found || (l.Code == "early-trigger-user" && l.Runtime == "codex")
 	}
-	if !found || r.code != 1 {
-		t.Errorf("findings %+v, exit %d; want an early-trigger-conflict for codex, exit 1", d.Findings, r.code)
+	if !found || len(d.Findings) != 0 || r.code != 0 {
+		t.Errorf("limits %+v, findings %+v, exit %d; want an early-trigger-user limit for codex, no findings, exit 0", d.Limits, d.Findings, r.code)
+	}
+	text := runIn(t, map[string]string{"HOME": home, "USERPROFILE": home, "XDG_STATE_HOME": filepath.Join(home, "state"), "AVAL_NO_UPDATE_CHECK": "1", "AVAL_LANG": "en"}, "", "relay", "doctor")
+	if !strings.Contains(text.stdout, "model_auto_compact_token_limit") || text.code != 0 {
+		t.Errorf("text output %q, exit %d; want a line naming the user's limit, exit 0", text.stdout, text.code)
 	}
 }
 
-// With the relay off the user's key is not a conflict.
+// With the relay off the user's key is not reported.
 func TestDoctor_EarlyTriggerNoConflictWhileRelayIsOff(t *testing.T) {
 	home := relayDoctorHome(t, "{}", true)
 	mkdirHome(t, home, ".codex")
 	if err := os.WriteFile(filepath.Join(home, ".codex", "config.toml"), []byte("model_auto_compact_token_limit = 99000\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, d := runRelayDoctor(t, home); len(d.Findings) != 0 {
-		t.Errorf("findings %+v with the relay off, want none", d.Findings)
+	if _, d := runRelayDoctor(t, home); len(d.Findings) != 0 || len(d.Limits) != 0 {
+		t.Errorf("findings %+v, limits %+v with the relay off, want none", d.Findings, d.Limits)
 	}
 }

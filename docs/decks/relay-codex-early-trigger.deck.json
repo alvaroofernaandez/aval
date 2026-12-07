@@ -12,7 +12,7 @@
       {"title": "Relay on", "text": "Sync or relay enable writes the limit with a marker comment."},
       {"title": "Value", "text": "The relay's hard threshold for the default window: 155040."},
       {"title": "Relay off", "text": "Only the marked line is removed."},
-      {"title": "Your own value", "text": "Left alone; the doctor reports a conflict.", "tone": "good"}
+      {"title": "Your own value", "text": "Left alone; the doctor says so.", "tone": "good"}
     ]},
     {"layout": "table", "eyebrow": "Decisions taken", "title": "Why it is built this way", "columns": ["We decided", "Because", "Instead of"], "rows": [
       ["A marker comment on the line", "Self-contained, visible, no state to lose", "A state file of what aval wrote"],

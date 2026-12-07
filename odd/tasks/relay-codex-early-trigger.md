@@ -14,7 +14,7 @@ Owner decision 2026-12-07: while the relay is on, aval writes
 - Ownership: a trailing marker comment `# aval-relay` on the line aval writes.
   Self-contained, survives a reinstall, visible to the user, needs no state file.
   A top-level key without the marker is the user's: never touched, doctor reports
-  `early-trigger-conflict`. Relay off removes only the marked line.
+  `early-trigger-user` information, exit 0. Relay off removes only the marked line.
 - Where it runs: `aval relay enable|disable` (immediate) and `aval sync` (all
   three txsync call sites, via one cmd-layer wrapper, not on dry-run).
 - Idempotent: same input, same bytes.
@@ -24,5 +24,5 @@ Owner decision 2026-12-07: while the relay is on, aval writes
 
 1. `Policy.Hard` + hookdialect limit editing (pure) tests, then code.
 2. Wire enable/disable and sync; sync tests with temp HOME.
-3. Doctor conflict finding + i18n; update doctor test.
+3. Doctor information line + i18n; update doctor test.
 4. Docs.

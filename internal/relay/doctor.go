@@ -5,9 +5,6 @@ const (
 	FindModNotLoaded    = "mod-not-loaded"
 	FindWindowMismatch  = "window-mismatch"
 	FindSlowSessionHook = "slow-session-start"
-	// FindEarlyTriggerConflict: the user set the runtime's own compaction
-	// limit, so aval left it and the relay cannot compact early there.
-	FindEarlyTriggerConflict = "early-trigger-conflict"
 )
 
 // SlowHookSeconds is the declared timeout above which a third-party

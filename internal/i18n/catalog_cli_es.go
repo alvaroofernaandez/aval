@@ -120,7 +120,7 @@ var spanishCLI = catalog{
 	"cli.relay.doctor.limit":         {other: "{runtime}: aval no puede compactar antes que el runtime; el relay solo sigue su propia compactacion"},
 	"cli.relay.doctor.limit.label":   {other: "limite"},
 	"cli.relay.doctor.slow":          {other: "un hook de SessionStart se ejecuta tras cada relay y puede ser lento: {detail}"},
-	"cli.relay.doctor.conflict":      {other: "{detail}: model_auto_compact_token_limit esta definido en su config y no es de aval, asi que aval lo dejo y el relay no puede compactar antes ahi"},
+	"cli.relay.doctor.limit.user":    {other: "{runtime}: model_auto_compact_token_limit es tuyo, asi que aval lo dejo; el relay compacta donde lo fijaste"},
 	"cli.relay.log.row":              {other: "{at}  {trigger}  {action}  {before} a {after}"},
 	"cli.usage.cmd.review":           {other: "nivel de riesgo según git y lentes de revisión"},
 	"cli.usage.cmd.config":           {other: "muestra o cambia los ajustes de aval (tema, glifos, animación)"},

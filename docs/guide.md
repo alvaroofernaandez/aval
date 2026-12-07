@@ -1255,7 +1255,7 @@ aval relay doctor    # mod loaded, window matches, slow SessionStart hooks; exit
   `AVAL_RELAY_HARD_TOKENS` moves it) and the capsule follows each compaction. The line carries an
   `# aval-relay` comment: that comment is how aval knows the value is its own. `aval relay disable`, or a
   sync with the relay off, removes only a line that has it. A `model_auto_compact_token_limit` you wrote
-  yourself is never touched, and `aval relay doctor` reports an `early-trigger-conflict` for it.
+  yourself is never touched, and `aval relay doctor` lists it as information (exit 0).
 - Agents that speak the Agent Client Protocol (opencode, Gemini CLI, Zed) relay through a new
   session instead of a mod:
   - `aval relay run [--task <text>] [--approve] -- <agent command...>` drives the agent
