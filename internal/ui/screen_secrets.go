@@ -35,6 +35,16 @@ type secretsView struct {
 	names   []string
 	listErr error
 	rules   []GuardRule
+
+	// cursor is the rule row; pick the level ←→ chose for it, "" for none.
+	cursor int
+	pick   string
+	// asking is the confirm of a level change; setRule, setLevel and setErr
+	// are the last write and how it went.
+	asking            bool
+	conf              confirm
+	setRule, setLevel string
+	setErr            error
 }
 
 func newSecretsView(svc Services) secretsView {
@@ -58,17 +68,23 @@ func (s *secretsView) loadRules() {
 func (s secretsView) init() tea.Cmd { return nil }
 
 func (s secretsView) update(msg tea.Msg) (screen, tea.Cmd) {
-	if m, ok := msg.(chromeMsg); ok {
+	switch m := msg.(type) {
+	case chromeMsg:
 		s.c = m.c
+	case tea.KeyMsg:
+		return s.key(m)
 	}
 	return s, nil
 }
 
-func (s secretsView) keys() keyMap   { return nil }
 func (s secretsView) busy() busyKind { return busyIdle }
 
 func (s secretsView) view() view {
-	return view{body: s.body, status: s.c.tr.T("secrets.status", nil)}
+	status := s.c.tr.T("secrets.status", nil)
+	if s.asking {
+		status = s.conf.status()
+	}
+	return view{body: s.body, status: status}
 }
 
 // state is an entry's state: pending (requested, no value yet), ok (the
@@ -134,11 +150,21 @@ func (s secretsView) body(l layout, h int) []string {
 	for _, r := range s.rules {
 		lw = max(lw, lipgloss.Width(r.Level))
 	}
-	for _, r := range s.rules {
-		out = append(out, cell(r.Rule)+t.Text.Render(c.pad(r.Level, lw))+"  "+t.Muted.Render(c.fit(r.Layer, max(l.width-hubCursorW-nw-lw-4, 1))))
+	at := len(out) + s.cursor
+	for i, r := range s.rules {
+		row := cell(r.Rule) + t.Text.Render(c.pad(s.shown(i), lw))
+		if i == s.cursor {
+			// The confirm below holds the cursor while it asks.
+			marker := strings.Repeat(" ", hubCursorW)
+			if !s.asking {
+				marker = t.Marker.Render(c.pad(t.Glyphs.Cursor, hubCursorW))
+			}
+			row = marker + t.Selected.Render(c.pad(r.Rule, nw)) + "  " + t.Selected.Render(c.pad(s.shown(i), lw))
+		}
+		out = append(out, row+"  "+t.Muted.Render(c.fit(r.Layer, max(l.width-hubCursorW-nw-lw-4, 1))))
 	}
-	if len(out) > h {
-		out = out[:max(h, 0)]
-	}
-	return out
+	out = append(out, s.editLines(l)...)
+	// Scroll to the end, as far as keeps the cursor rule in view.
+	top := min(max(len(out)-h, 0), at)
+	return out[top:min(top+max(h, 0), len(out))]
 }
