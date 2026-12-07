@@ -1,0 +1,33 @@
+{
+  "title": "In-place relay on five runtimes",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · in-place relay, five runtimes", "title": "Relay without a restart, only where it is proven", "lede": "Five agents could let aval answer compaction itself. None has been run, so this slice builds the gate and keeps every claim honest.", "note": "Say clearly that nothing here was run against the real agents."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "Documentation is not proof", "items": [
+      {"title": "Claims, not runs", "text": "Every hook in the issue comes from docs.", "tone": "warn"},
+      {"title": "Agents not installed", "text": "Pi, OpenCode, Kilo, Hermes and OpenClaw are missing here.", "tone": "warn"},
+      {"title": "A wrong claim breaks a session", "text": "Replacing a context on a hook that does not work loses work.", "tone": "warn"}
+    ]},
+    {"layout": "compare", "eyebrow": "The rule", "title": "No passed spike, no top tier", "items": [
+      {"tag": "spike passed", "title": "Top tier, shim ships", "text": "The documented vector is committed.", "tone": "good"},
+      {"tag": "spike not run", "title": "One tier lower, no shim", "text": "The runtime keeps the floor from #67.", "tone": "muted"}
+    ]},
+    {"layout": "section", "eyebrow": "Part two", "title": "Inside: how it is built", "lede": "One table of profiles in Go, wired into the MCP server."},
+    {"layout": "flow", "eyebrow": "The pieces", "title": "A profile table feeds the server", "items": [
+      {"title": "Profiles", "text": "Name, documented vector, spike status."},
+      {"title": "Gate", "text": "Turns status and shim into the vector in force.", "tone": "good"},
+      {"title": "MCP server", "text": "Reports the tier of the connected agent."}
+    ]},
+    {"layout": "table", "eyebrow": "Decisions taken", "title": "Why it is built this way", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["One Go package", "Five runtimes share one shape", "Five packages"],
+      ["No shims yet", "The issue puts spikes first", "Shims written from docs"],
+      ["Conflict check is pure", "Config formats are unverified", "Reading unknown files"]
+    ]},
+    {"layout": "steps", "eyebrow": "The road", "title": "What happens next", "items": [
+      {"title": "This slice", "text": "Profiles, gate, conflicts, tests.", "tone": "good"},
+      {"title": "Owner runs spikes", "text": "Install the agents, follow the runbook."},
+      {"title": "Shim per runtime", "text": "Written once its spike passes."}
+    ]},
+    {"layout": "closing", "eyebrow": "Next step", "title": "Write the failing gate test", "lede": "Then the profile table that satisfies it."}
+  ]
+}

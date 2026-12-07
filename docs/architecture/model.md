@@ -36,6 +36,7 @@ flowchart TD
     relay_adapter_rulesgen["relay/adapter/rulesgen"]
     relay_adapter_statefs["relay/adapter/statefs"]
     relay_adapter_workfacts["relay/adapter/workfacts"]
+    relay_runtime["relay/runtime"]
     release["release"]
     term["term/*"]
     testenv["testenv"]
@@ -63,6 +64,7 @@ flowchart TD
   cmd_aval --> relay_adapter_rulesgen
   cmd_aval --> relay_adapter_statefs
   cmd_aval --> relay_adapter_workfacts
+  cmd_aval --> relay_runtime
   cmd_aval --> release
   cmd_aval --> term
   cmd_aval --> ui
@@ -79,6 +81,7 @@ flowchart TD
   relay_adapter_rulesgen --> relay
   relay_adapter_statefs --> relay
   relay_adapter_workfacts --> relay
+  relay_runtime --> relay
   ui --> core
   ui --> devmode
   ui --> i18n
