@@ -36,6 +36,7 @@ type Server struct {
 	model  model.Model
 	store  *model.Store
 	conns  map[*conn]bool
+	subs   map[*conn]*subscriber
 	live   map[model.ID]*live
 	next   int   // the number of the next terminal id
 	failed error // the first change that could not be recorded
@@ -56,7 +57,7 @@ func Listen(o Options) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Server{o: o, lock: lock, conns: map[*conn]bool{}, live: map[model.ID]*live{}}
+	s := &Server{o: o, lock: lock, conns: map[*conn]bool{}, subs: map[*conn]*subscriber{}, live: map[model.ID]*live{}}
 	if err := s.open(); err != nil {
 		return nil, errors.Join(err, lock.Close())
 	}
@@ -162,8 +163,9 @@ func (s *Server) Close() error {
 
 // conn is one client. Writes are serialised: responses and events share it.
 type conn struct {
-	c  net.Conn
-	mu sync.Mutex
+	c   net.Conn
+	mu  sync.Mutex
+	sub *subscriber // set by subscribe, on the handle goroutine
 }
 
 func (c *conn) send(v any) error {
@@ -197,6 +199,8 @@ var methods = map[string]method{
 	"send": (*Server).send,
 	"wait": (*Server).wait,
 	"kill": (*Server).kill,
+
+	"subscribe": (*Server).subscribe,
 }
 
 // handle serves one connection: a hello with this Version first, then any
@@ -214,6 +218,7 @@ func (s *Server) handle(nc *net.UnixConn) {
 	defer func() {
 		s.mu.Lock()
 		delete(s.conns, c)
+		delete(s.subs, c)
 		s.mu.Unlock()
 		nc.Close()
 	}()
@@ -222,6 +227,7 @@ func (s *Server) handle(nc *net.UnixConn) {
 	r := bufio.NewScanner(nc)
 	r.Buffer(nil, MaxLine)
 	hello := false
+	var writer chan struct{} // closed when the connection ends
 	for r.Scan() {
 		var req Request
 		var result any
@@ -242,6 +248,11 @@ func (s *Server) handle(nc *net.UnixConn) {
 			result, e = methods[req.Method](s, c, req.Params)
 		}
 		c.reply(req.ID, result, e)
+		if c.sub != nil && writer == nil {
+			writer = make(chan struct{})
+			defer close(writer)
+			go s.write(c, writer)
+		}
 		if !hello {
 			return
 		}
