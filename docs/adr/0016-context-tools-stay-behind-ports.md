@@ -83,14 +83,16 @@ Rules that follow:
 
 ## Consequences
 
-- Hook cost. `aval hook rtk-rewrite` asks `rtk --version` and then
-  `rtk rewrite`. On the busy machine a median of 33.6 ms (fastest 25.8 ms) with
-  real rtk against 10.1 ms without it, measured over 20 runs each. So the 20 ms
-  budget of the issue is met by the passthrough adapter and, in
-  `TestRunHookRtkRewriteStaysUnder20ms`, by the hook with a trivial stand-in
-  for rtk. It is not demonstrated with the real rtk, on a busy or an idle
-  machine; the idle figure is unverified. Dropping the version call (about
-  5 ms of `rtk --version`) is the first lever, and is not done here.
+- Hook cost. `aval hook rtk-rewrite` starts one rtk process per call, `rtk
+  rewrite`; there is no version probe. An rtk too old for `rewrite`, or one
+  that prints nothing, is passthrough, silently. Measured with real rtk over 30
+  runs each, load average next to each run: at load 4.1 a median of 14.8 ms
+  (fastest 14.5 ms, p95 15.8 ms) and at load 4.6 14.8 ms (fastest 14.4 ms, p95
+  15.4 ms), against 4.9 ms without rtk. That meets the 20 ms budget. It is not
+  an idle figure: a later run at load 3.6 hit a noisy p50 of 21.3 ms (p95
+  36.0 ms) while the passthrough stayed at 5.5 ms, so the margin is real but
+  thin and load-sensitive. Before the probe was dropped the same hook measured
+  33.6 ms (fastest 25.8 ms) at load 17.
 - `aval bench context` is on demand and prints bytes and latency per command;
   it has no budget and always exits 0.
 - A native filter, if one is ever written, is a third `OutputFilter` adapter

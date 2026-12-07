@@ -30,7 +30,7 @@ issue says `docs/decisions/`; ADRs live in `docs/adr/`.
 ## Slice 3 — `aval bench context`, ADR
 - [x] fixed corpus in a seeded temp repo, bytes and ms with and without rtk
 - [x] table and `--json`, tested with simulated adapters
-- [x] ADR 0015, measured on this machine; docs/cli.md regenerated
+- [x] ADR 0016, measured on this machine; docs/cli.md regenerated
 
 Not done: native rewrite of RTK or the graph; "reference queries" of the graph
 (crg exposes them only through MCP, not its CLI); agent answer quality.
