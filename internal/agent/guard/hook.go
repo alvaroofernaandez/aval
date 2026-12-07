@@ -87,7 +87,8 @@ func Run(in io.Reader, out io.Writer, o RunOptions) {
 	}
 	pl := &policyLoader{o: o, cwd: p.Cwd}
 	ctx := Context{Cwd: p.Cwd, Home: o.Home, Tmp: tmpRoots(o), Real: realPath,
-		Level: func(rule string) string { return pl.get().level(rule) },
+		Level:     func(rule string) string { return pl.get().level(rule) },
+		Protected: func(abs string) bool { return pl.get().paths.protects(abs) },
 	}
 	d := Decide(p.ToolInput.Command, Options{Ctx: ctx, ReadAllow: readAllow(o), Note: pl.note})
 	decision := "deny"

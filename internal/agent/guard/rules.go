@@ -30,6 +30,8 @@ type Context struct {
 	// Level gives the level of a rule; nil means every rule is deny. A rule at
 	// allow is skipped, so it cannot hide another rule in the same command.
 	Level func(rule string) string
+	// Protected reports a path the policy adds to the secret-read rule.
+	Protected func(abs string) bool
 }
 
 func (c Context) skip(rule string) bool { return c.Level != nil && c.Level(rule) == LevelAllow }
