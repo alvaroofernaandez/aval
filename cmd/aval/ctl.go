@@ -13,10 +13,11 @@ import (
 
 	"github.com/alvaroofernaandez/aval/internal/core/api"
 	"github.com/alvaroofernaandez/aval/internal/core/client"
+	"github.com/alvaroofernaandez/aval/internal/core/genui"
 	"github.com/alvaroofernaandez/aval/internal/i18n"
 )
 
-const ctlHelp = "usage: aval ctl [--socket path] serve | run [--bg] <cmd...> | send <id> <text> | wait [--timeout d] <id> | ls [--json] | kill <id>"
+const ctlHelp = "usage: aval ctl [--socket path] serve | ui-mcp | run [--bg] <cmd...> | send <id> <text> | wait [--timeout d] <id> | ls [--json] | kill <id>"
 
 // The exit codes of aval ctl besides 0, 1 and wait's own: a usage error, no
 // core to talk to, and wait --timeout running out (timeout(1)'s code).
@@ -44,6 +45,12 @@ func runCtl(args []string, c cmdIO) error {
 			return ctlUsageErr(c)
 		}
 		return serveCore(dir, *sock, c.stderr, tr)
+	}
+	if name == "ui-mcp" { // the generative UI MCP server: an agent runtime starts it
+		if len(rest) > 0 {
+			return ctlUsageErr(c)
+		}
+		return genui.Serve(c.stdin, c.stdout, *sock)
 	}
 	cmd, ok := ctlCommands[name]
 	if !ok {

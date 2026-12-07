@@ -59,6 +59,15 @@ func TestCtlExitCodes(t *testing.T) {
 	}
 }
 
+func TestCtlUIMCPServesTheToolOverStdio(t *testing.T) {
+	startCore(t)
+	env := map[string]string{"HOME": t.TempDir(), "AVAL_LANG": "en"}
+	r := runIn(t, env, `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`+"\n", "ctl", "--socket", "core.sock", "ui-mcp")
+	if r.code != 0 || !strings.Contains(r.stdout, `"aval_ui"`) {
+		t.Errorf("ctl ui-mcp: exit %d, stdout %q, stderr %q; want exit 0 listing aval_ui", r.code, r.stdout, r.stderr)
+	}
+}
+
 func TestCtlWithNoCoreExits3(t *testing.T) {
 	t.Chdir(t.TempDir())
 	r := runIn(t, map[string]string{"HOME": t.TempDir(), "AVAL_LANG": "en"}, "", "ctl", "--socket", "none.sock", "ls")
