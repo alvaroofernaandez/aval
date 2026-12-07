@@ -87,7 +87,7 @@ func (d Dialect) Tier() relay.Tier { return relay.TierOf(d.Capabilities(), relay
 // All is every runtime with a dialect, by name.
 var All = map[string]Dialect{
 	"codex": {
-		Name: "codex", Format: "codex", Weak: true,
+		Name: "codex", Format: "codex", Weak: true, Verified: true, // spike C1 passed on 0.155.1 (#323)
 		Caps: relay.Capabilities{Compaction: relay.CompactionSteer, Inject: true, MCP: true, Rules: true},
 		Keys: Keys{Session: []string{"session_id"}, CWD: []string{"cwd"}, Transcript: []string{"transcript_path"}, Source: []string{"source"}},
 		Events: map[string]Event{
