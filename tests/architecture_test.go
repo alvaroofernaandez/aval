@@ -53,6 +53,7 @@ var archRules = []archRule{
 	{pkg: "internal/docs/*", why: "leaf: document renderers"},
 	{pkg: "internal/herdr/*", why: "leaf: herdr mods"},
 	{pkg: "internal/deck", why: "leaf"},
+	{pkg: "internal/lint", why: "leaf: offline rules over agent configuration, behind aval lint (ADR 0002, 2026-12-07)"},
 	{pkg: "internal/release", why: "leaf"},
 	{pkg: "internal/devmode", why: "leaf"},
 	{pkg: "internal/devmode/*", why: "leaf: the step table and runner behind aval dev check (ADR 0002, 2026-11-28)"},

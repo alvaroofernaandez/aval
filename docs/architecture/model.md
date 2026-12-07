@@ -25,6 +25,7 @@ flowchart TD
     docs["docs/*"]
     herdr["herdr/*"]
     i18n["i18n"]
+    lint["lint"]
     relay["relay"]
     relay_adapter_claudehook["relay/adapter/claudehook"]
     relay_adapter_claudemod["relay/adapter/claudemod"]
@@ -48,6 +49,7 @@ flowchart TD
   cmd_aval --> devops
   cmd_aval --> docs
   cmd_aval --> i18n
+  cmd_aval --> lint
   cmd_aval --> relay
   cmd_aval --> relay_adapter_claudehook
   cmd_aval --> relay_adapter_claudemod
@@ -94,6 +96,7 @@ flowchart TD
 | `internal/docs/*` | nothing internal | - | leaf: document renderers |
 | `internal/herdr/*` | nothing internal | - | leaf: herdr mods |
 | `internal/deck` | nothing internal | - | leaf |
+| `internal/lint` | nothing internal | - | leaf: offline rules over agent configuration, behind aval lint (ADR 0002, 2026-12-07) |
 | `internal/release` | nothing internal | - | leaf |
 | `internal/devmode` | nothing internal | - | leaf |
 | `internal/devmode/*` | nothing internal | - | leaf: the step table and runner behind aval dev check (ADR 0002, 2026-11-28) |

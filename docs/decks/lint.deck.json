@@ -1,0 +1,43 @@
+{
+  "title": "aval lint",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · aval lint", "title": "Validating the harness needs no Node and never skips", "lede": "A native linter replaces agnix: same job, one Go binary, and a check that cannot be silently skipped."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "Today the check can quietly not run", "items": [
+      {"title": "Needs Node and the network", "text": "npx fetches agnix every time.", "tone": "warn"},
+      {"title": "Skipped when offline", "text": "A skipped check looks like a green one.", "tone": "warn"},
+      {"title": "A generic tool", "text": "It knows nothing of aval hooks or skills.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "How it works", "title": "One command reads the config and reports", "items": [
+      {"title": "Walk the folder", "text": "Skills, settings, MCP files, Markdown."},
+      {"title": "Run small rules", "text": "Each rule has an id and a severity."},
+      {"title": "Print findings", "text": "By file and line, or as JSON."},
+      {"title": "Exit 1 on errors", "text": "Warnings are shown but do not fail.", "tone": "good"}
+    ]},
+    {"layout": "checklist", "eyebrow": "What it checks", "title": "Five rules to start", "items": [
+      {"title": "Skill frontmatter", "text": "Name and description; name equals the folder."},
+      {"title": "Broken links", "text": "Relative Markdown links must resolve."},
+      {"title": "Hooks", "text": "aval hooks and commands must exist."},
+      {"title": "MCP JSON", "text": "Valid JSON, each server has a command or url."},
+      {"title": "Duplicated sections", "text": "Agent rule files, as a warning."}
+    ]},
+    {"layout": "section", "eyebrow": "Part two", "title": "Inside: how it is built", "lede": "A leaf package, the wiring and the repo test."},
+    {"layout": "flow", "eyebrow": "The pieces", "title": "Rules in a leaf, wiring in the command", "items": [
+      {"title": "internal/lint", "text": "Rules and runner; imports nothing internal."},
+      {"title": "aval lint", "text": "Passes the real hook and command names in.", "tone": "good"},
+      {"title": "TestRepoLintClean", "text": "Runs the binary on this repo inside go test."}
+    ]},
+    {"layout": "table", "eyebrow": "Decisions taken", "title": "Why it is built this way", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["Unreadable file is a finding", "A check must never skip silently", "Ignoring it"],
+      ["Names come from cmd/aval", "The leaf stays import-free", "Importing the command table"],
+      ["Count files per rule", "A walk bug cannot look green", "Trusting zero findings"],
+      ["Delete the agnix test", "One source of truth", "Running both"]
+    ]},
+    {"layout": "checklist", "eyebrow": "Safety", "title": "Limits and what stays unverified", "items": [
+      {"title": "Parity is partial", "text": "agnix has far more rules; this is the aval contract.", "tone": "warn"},
+      {"title": "Differential run", "text": "Compared against agnix 0.61.0 on this repo."},
+      {"title": "Read only", "text": "The linter never writes."}
+    ]},
+    {"layout": "closing", "eyebrow": "Next step", "title": "Write the first failing rule test", "lede": "Skill frontmatter first, then the rest, then the wiring."}
+  ]
+}
