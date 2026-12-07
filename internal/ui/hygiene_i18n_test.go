@@ -48,7 +48,7 @@ var (
 // that is compared or switched on, never shown (==, !=, case), the argument
 // of os.Getenv and regexp.MustCompile, paths, URLs and aval commands, colour
 // values, key label tokens, the rows of settingRows (config keys and values),
-// and strings with no word in them.
+// view ids, and strings with no word in them.
 func uiLiterals(dir string) ([]uiLiteral, error) {
 	paths, err := filepath.Glob(filepath.Join(dir, "*.go"))
 	if err != nil {
@@ -81,6 +81,13 @@ func uiLiterals(dir string) ([]uiLiteral, error) {
 			case *ast.Field:
 				if x.Tag != nil {
 					skip[x.Tag] = true
+				}
+			case *ast.ValueSpec:
+				// viewDoctor = "doctor": a view id is an identifier.
+				if len(x.Names) == 1 && strings.HasPrefix(x.Names[0].Name, "view") {
+					for _, v := range x.Values {
+						mark(v)
+					}
 				}
 			case *ast.KeyValueExpr:
 				if id, ok := x.Key.(*ast.Ident); ok && (id.Name == "keys" || id.Name == "label") {
@@ -194,7 +201,7 @@ func matchException(exc map[string]string, l uiLiteral) (string, bool) {
 
 // uiMaxExceptions caps uiLiteralExceptions. It may go down, never up: a new
 // string a person reads is a catalog key, not an exception.
-const uiMaxExceptions = 30
+const uiMaxExceptions = 23
 
 // uiLiteralExceptions are the literals that are words but not user text.
 var uiLiteralExceptions = map[string]string{
@@ -209,15 +216,8 @@ var uiLiteralExceptions = map[string]string{
 	"Windows": "an operating system's proper name (PlatformLabel)",
 	"space":   "a key cap, like enter and esc, is the same in every language",
 	// Identifiers and commands that programs read.
-	"install":       "a view id and a backup run origin",
-	"update":        "a view id",
-	"sync":          "a view id and a backup run origin",
-	"doctor":        "a view id",
-	"backups":       "a view id",
-	"uninstall":     "a view id",
-	"settings":      "a view id",
-	"dev":           "a view id",
-	"about":         "a view id",
+	"install":       "a backup run origin",
+	"sync":          "a backup run origin",
 	"reset":         "the `aval dev reset` subcommand",
 	"exec ":         "the shell command that reloads the shell, shown verbatim",
 	"git clone ":    "the command the clone runs, shown verbatim",
