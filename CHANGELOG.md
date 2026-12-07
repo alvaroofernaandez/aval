@@ -24,6 +24,8 @@ This file keeps a short, dated summary per release and links the notes; the sect
 
 ### Fixes
 
+- **guard:** new rule `env-dump` denies `printenv`, a bare `env` or `set`, and `echo`/`printf` of a variable; `secret-read` now covers `python -c`, `node -e`, `awk`, `sed`, `xxd`, `source` and `.`, and `aval secrets get --show` and `aval secrets headers` in Bash
+- **secrets:** `aval secrets get --show` and `aval secrets headers` refuse when stdout is not a terminal; `headers` also runs for the Claude Code `headersHelper`, which sets `CLAUDE_CODE_MCP_SERVER_NAME`
 - **plan-gate:** in a linked git worktree, such as an agent's, the gate takes the active plan and its deck from the main checkout; a fresh checkout gave every plan the same mtime, so it blamed an unrelated plan (#165)
 - **hooks:** `rtk-rewrite` and `done-gate` start no process on their no-op path; `tests/hook_spawn_test.go` guards every hook
 - **docs:** `tests/docs_paths_test.go` fails on a path named in AGENTS.md, DESIGN.md, ARCHITECTURE.md or README.md that does not exist

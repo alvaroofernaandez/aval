@@ -7,9 +7,10 @@ import (
 )
 
 var (
-	secretReaders = set("cat", "head", "tail", "less", "more", "bat", "batcat", "cp", "tac", "nl", "grep", "egrep", "fgrep", "rg")
-	envFile       = regexp.MustCompile(`^\.env(rc)?([.\-_].*)?$`)
-	envExample    = set(".env.example", ".env.sample", ".env.template", ".env.dist")
+	secretReaders = set("cat", "head", "tail", "less", "more", "bat", "batcat", "cp", "tac", "nl", "grep", "egrep", "fgrep", "rg",
+		"awk", "gawk", "mawk", "sed", "xxd", "source", ".")
+	envFile    = regexp.MustCompile(`^\.env(rc)?([.\-_].*)?$`)
+	envExample = set(".env.example", ".env.sample", ".env.template", ".env.dist")
 )
 
 func secretPath(w string, c Context) bool {

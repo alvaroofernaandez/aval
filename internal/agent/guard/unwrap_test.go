@@ -41,7 +41,7 @@ func TestWrappersDoNotEvadeTheRules(t *testing.T) {
 		{`sudo ls`, ""},
 		{`sh -c "ls -la"`, ""},
 		{`bash script.sh`, ""},
-		{`env`, ""},
+		{`env`, rEnv}, // a bare env prints the environment (#174)
 	})
 }
 
