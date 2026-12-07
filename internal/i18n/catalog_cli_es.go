@@ -153,6 +153,10 @@ var spanishCLI = catalog{
 	"cli.doctor.secret.moved":   {other: "movido al llavero: {server} {key} como {name} (para leerlo: aval secrets get {name} --show)"},
 	"cli.doctor.secret.recover": {other: "los archivos ya no tienen token; copias redactadas de los originales en {dir}"},
 
+	// secrets
+	"cli.secrets.requested": {other: "aval: secreto {name} pedido y pendiente en .aval/secrets.manifest; guárdelo con aval secrets set {name}"},
+	"cli.secrets.pending":   {other: "el secreto {name} está pendiente: se pidió y aún no tiene valor; guárdelo con aval secrets set {name}"},
+
 	// deps
 	"cli.deps.usage":          {other: "uso: aval deps [--json] [--layer harness|agent|env]"},
 	"cli.deps.unknown_layer":  {other: "capa desconocida {layer}; use harness, agent o env"},

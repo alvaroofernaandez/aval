@@ -14,9 +14,10 @@ import (
 	"time"
 
 	"github.com/alvaroofernaandez/aval/internal/core/secrets"
+	"github.com/alvaroofernaandez/aval/internal/i18n"
 )
 
-const secretsUsage = "usage: aval secrets set NAME | get NAME [--show] | list | rm NAME | import [FILE] | exec [NAME[,NAME2]] -- cmd [args] | headers Header=NAME[,Header2=NAME2]"
+const secretsUsage = "usage: aval secrets set NAME | get NAME [--show] | list | rm NAME | import [FILE] | exec [NAME[,NAME2]] -- cmd [args] | headers Header=NAME[,Header2=NAME2] | request NAME \"<why>\""
 
 // secretsDeps is what the command needs from the machine: the keychain and the
 // way a child process starts.
@@ -29,13 +30,17 @@ type secretsDeps struct {
 	spawn func(path string, argv, env []string, in io.Reader, out, errw io.Writer) error
 	// tty reports whether a writer is an interactive terminal.
 	tty func(io.Writer) bool
+	// langFlag is --lang; the language is resolved only to print a message.
+	langFlag string
 }
 
-func realSecretsDeps() secretsDeps {
+func realSecretsDeps(langFlag string) secretsDeps {
 	dir, _ := os.Getwd()
 	home, _ := userHomeDir(os.Getenv)
-	return secretsDeps{dir: dir, home: home, store: secrets.Default(), exec: execReplace, spawn: runChild, tty: isTerminal}
+	return secretsDeps{dir: dir, home: home, store: secrets.Default(), exec: execReplace, spawn: runChild, tty: isTerminal, langFlag: langFlag}
 }
+
+func (d secretsDeps) tr(c cmdIO) i18n.Translator { return i18n.New(usageLang(c.env, d.langFlag)) }
 
 // errNotTerminal is a command that prints a secret, run with stdout captured.
 var errNotTerminal = errors.New("refusing to print a secret: stdout is not a terminal")
@@ -87,9 +92,15 @@ func runSecrets(sub []string, c cmdIO, d secretsDeps) error {
 	case "import":
 		return secretsImport(sub[1:], c, d)
 	case "exec":
-		return secretsExec(sub[1:], c, d)
+		err := secretsExec(sub[1:], c, d)
+		if pe := (*secrets.PendingError)(nil); errors.As(err, &pe) {
+			return localizedError{err: err, text: d.tr(c).T("cli.secrets.pending", i18n.Args{"name": pe.Name})}
+		}
+		return err
 	case "headers":
 		return secretsHeaders(sub[1:], c, d)
+	case "request":
+		return secretsRequest(sub[1:], c, d)
 	}
 	return newUsage(secretsUsage)
 }
@@ -102,7 +113,34 @@ func secretsSet(args []string, c cmdIO, d secretsDeps) error {
 	if err != nil && !errors.Is(err, io.EOF) {
 		return err
 	}
-	return d.store.Set(args[0], strings.TrimRight(v, "\r\n"))
+	if err := d.store.Set(args[0], strings.TrimRight(v, "\r\n")); err != nil {
+		return err
+	}
+	return clearPending(d, args[0])
+}
+
+// clearPending drops the pending mark of name once it has a value. A manifest
+// that does not mark it, or cannot be read, is left alone.
+func clearPending(d secretsDeps, name string) error {
+	root := secrets.ProjectRoot(d.dir)
+	es, err := secrets.LoadManifest(root)
+	if err != nil || !slices.ContainsFunc(es, func(e secrets.Entry) bool { return e.Name == name && e.Pending != "" }) {
+		return nil
+	}
+	return secrets.Record(root, name, "")
+}
+
+// secretsRequest marks NAME pending in the project manifest, with the reason,
+// and tells the person on stderr how to store it. It stores no value.
+func secretsRequest(args []string, c cmdIO, d secretsDeps) error {
+	if len(args) != 2 || !secrets.ValidName(args[0]) || strings.TrimSpace(args[1]) == "" {
+		return newUsage(secretsUsage)
+	}
+	if err := secrets.Record(secrets.ProjectRoot(d.dir), args[0], args[1]); err != nil {
+		return err
+	}
+	fmt.Fprintln(c.stderr, d.tr(c).T("cli.secrets.requested", i18n.Args{"name": args[0]}))
+	return nil
 }
 
 func secretsGet(args []string, c cmdIO, d secretsDeps) error {
@@ -134,27 +172,23 @@ func secretsExec(args []string, c cmdIO, d secretsDeps) error {
 	if i < 0 || i > 1 || i == len(args)-1 {
 		return newUsage(secretsUsage)
 	}
-	var names []string
-	if i == 1 {
-		names = strings.Split(args[0], ",")
-	} else if es, err := secrets.LoadManifest(secrets.ProjectRoot(d.dir)); err != nil {
+	store, names, err := execNames(args[:i], d)
+	if err != nil {
 		return err
-	} else {
-		names = secrets.Exprs(es)
 	}
-	env, err := secrets.ChildEnv(d.store, names, os.Environ())
+	env, err := secrets.ChildEnv(store, names, os.Environ())
 	if err != nil {
 		return err
 	}
 	// A {{secret-file:NAME}} file must be removed after the child exits, so
 	// aval stays the parent whenever one exists. Files go first: a value that
 	// happens to hold placeholder text is then never expanded again.
-	argv, cleanup, err := secrets.ExpandFiles(d.store, args[i+1:])
+	argv, cleanup, err := secrets.ExpandFiles(store, args[i+1:])
 	if err != nil {
 		return err
 	}
 	defer cleanup()
-	if argv, err = secrets.ExpandArgs(d.store, argv); err != nil {
+	if argv, err = secrets.ExpandArgs(store, argv); err != nil {
 		return err
 	}
 	path, err := exec.LookPath(argv[0])
@@ -165,11 +199,26 @@ func secretsExec(args []string, c cmdIO, d secretsDeps) error {
 	if isTTY(c.stdout) && isTTY(c.stderr) && !slices.ContainsFunc(args[i+1:], hasFilePlaceholder) {
 		return d.exec(path, argv, env)
 	}
-	vs, err := secrets.Injected(d.store, names, args[i+1:])
+	vs, err := secrets.Injected(store, names, args[i+1:])
 	if err != nil {
 		return err
 	}
 	return spawnScrubbed(path, argv, env, vs, c, d)
+}
+
+// execNames returns the names exec injects, the given list or else the
+// manifest's, and the store that refuses every name the manifest marks
+// pending. The manifest is required only when it supplies the names.
+func execNames(list []string, d secretsDeps) (secrets.Store, []string, error) {
+	es, err := secrets.LoadManifest(secrets.ProjectRoot(d.dir))
+	if err != nil && len(list) == 0 {
+		return nil, nil, err
+	}
+	names := secrets.Exprs(es)
+	if len(list) == 1 {
+		names = strings.Split(list[0], ",")
+	}
+	return secrets.RefusePending(d.store, es), names, nil
 }
 
 func hasFilePlaceholder(a string) bool { return strings.Contains(a, "{{secret-file:") }
