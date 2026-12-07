@@ -17,21 +17,16 @@ package rtkhook
 
 import (
 	"bytes"
-	"context"
 	"encoding/json"
 	"fmt"
 	"io"
-	"os/exec"
-	"regexp"
-	"strconv"
 	"strings"
-	"time"
 )
 
-// Rtk is the part of the rtk binary the hook needs.
+// Rtk is the part of the rtk binary the hook needs. contextport.OutputFilter
+// satisfies it, and cmd/aval hands the hook the adapter that port selects.
 type Rtk interface {
 	Available() bool
-	Version() string
 	Rewrite(cmd string) (rewritten string, exitCode int)
 }
 
@@ -124,22 +119,15 @@ func rtkRewrite(r Rtk, errw io.Writer, cmd string) (string, int, bool) {
 		fmt.Fprintln(errw, "[rtk] WARNING: rtk is not installed or not in PATH. Hook cannot rewrite commands. Install: https://github.com/rtk-ai/rtk#installation")
 		return "", 0, false
 	}
-	// rtk rewrite was added in 0.23.0; older binaries warn and pass through.
-	if v := r.Version(); v != "" {
-		if m := versionRe.FindStringSubmatch(v); m != nil {
-			major, _ := strconv.Atoi(m[1])
-			minor, _ := strconv.Atoi(m[2])
-			if major == 0 && minor < 23 {
-				fmt.Fprintf(errw, "[rtk] WARNING: rtk %s.%s.%s is too old (need >= 0.23.0). Upgrade: cargo install rtk\n", m[1], m[2], m[3])
-				return "", 0, false
-			}
-		}
-	}
+	// No version probe: it is a second process on the hot path. An rtk too old
+	// for `rewrite` exits non-zero or prints nothing, which is passthrough.
 	rewritten, code := r.Rewrite(cmd)
-	return strings.TrimRight(rewritten, "\n"), code, true // $(...) semantics of the shell hook
+	rewritten = strings.TrimRight(rewritten, "\n") // $(...) semantics of the shell hook
+	if (code == 0 || code == 3) && strings.TrimSpace(rewritten) == "" {
+		return "", 0, false // not a usable rewrite
+	}
+	return rewritten, code, true
 }
-
-var versionRe = regexp.MustCompile(`(\d+)\.(\d+)\.(\d+)`)
 
 // ordered is a JSON object that keeps the key order it was read with, so the
 // rewritten tool_input differs from the original only in .command.
@@ -191,36 +179,3 @@ func orderedObject(raw json.RawMessage) (keys []string, vals []json.RawMessage, 
 	}
 	return keys, vals, true
 }
-
-// Binary is the real rtk on PATH.
-type Binary struct{ Path string }
-
-func Lookup() Binary {
-	p, _ := exec.LookPath("rtk")
-	return Binary{Path: p}
-}
-
-func (b Binary) Available() bool { return b.Path != "" }
-
-func (b Binary) run(timeout time.Duration, args ...string) (string, int) {
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
-	var out bytes.Buffer
-	c := exec.CommandContext(ctx, b.Path, args...)
-	c.Stdout = &out
-	err := c.Run()
-	if err == nil {
-		return out.String(), 0
-	}
-	if ee, ok := err.(*exec.ExitError); ok {
-		return out.String(), ee.ExitCode()
-	}
-	return "", -1
-}
-
-func (b Binary) Version() string {
-	s, _ := b.run(5*time.Second, "--version")
-	return s
-}
-
-func (b Binary) Rewrite(cmd string) (string, int) { return b.run(5*time.Second, "rewrite", cmd) }
