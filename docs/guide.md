@@ -503,6 +503,21 @@ nothing to find out. To allow one command, add it as a full line (whitespace is 
 `~/.config/aval/private/guard.allow` (`$AVAL_PRIVATE_DIR/guard.allow`); it matches that command and no other.
 The file is read only after a rule matched (ADR 0009), so every other command does no read, no exec and no
 network, and `aval budget` holds the hook to 10 ms.
+
+*Policy* (ADR 0012). A `guard.policy` file changes what a rule does. The built-in rules are all `deny`; the
+private file `~/.config/aval/private/guard.policy` (`$AVAL_PRIVATE_DIR/guard.policy`) may tighten or relax
+them. One directive per line:
+
+```
+# deny | ask | allow, per rule id: rm-outside-roots git-force-push sql-destructive
+# docker-prune kubectl-delete pipe-to-shell secret-read
+level docker-prune ask
+```
+
+`ask` asks you in Claude Code and blocks in OpenCode, whose plugins cannot ask (the reason says so). A file that
+is unreadable or invalid is ignored whole, never partly applied, and the reason names it. Without a file nothing
+changes. The policy is read only when a rule matched; `ls` or `go test` read nothing. `guard.allow` is unchanged.
+
 OpenCode runs the same binary from `config/opencode/plugin/guard.ts` before every `bash` call: it only
 builds the PreToolUse JSON and throws the deny reason, so the rules, `guard.allow` and the temp-dir rule
 stay in Go. A missing binary, a timeout (5 s) or output that is not JSON lets the command through.

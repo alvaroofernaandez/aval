@@ -118,3 +118,17 @@ func TestOpenCodeGuardFailsOpen(t *testing.T) {
 		eq(t, "a timeout allows", "allow", g.fire(withEnv(isoEnv(g.home), "PATH="+noAvalPath), "bash", "rm -rf /"))
 	}
 }
+
+// OpenCode's tool.execute.before can only throw or pass; a plugin cannot ask.
+// So a policy level of ask must block there, and the reason must say why.
+func TestOpenCodeGuardTreatsAskAsADeny(t *testing.T) {
+	g := newOCGuard(t)
+	priv := filepath.Join(g.home, "private")
+	write(t, filepath.Join(priv, "guard.policy"), "level docker-prune ask\n")
+	env := g.env("AVAL_PRIVATE_DIR=" + priv)
+	got := g.fire(env, "bash", "docker system prune -af")
+	isTrue(t, "an ask level blocks the call: "+got, strings.HasPrefix(got, "deny "))
+	isTrue(t, "the reason says the level is ask: "+got, strings.Contains(got, "level is ask"))
+	write(t, filepath.Join(priv, "guard.policy"), "level docker-prune allow\n")
+	eq(t, "an allow level passes", "allow", g.fire(env, "bash", "docker system prune -af"))
+}

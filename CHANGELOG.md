@@ -13,6 +13,7 @@ This file keeps a short, dated summary per release and links the notes; the sect
 
 ### Features
 
+- **guard:** a private policy file (`guard.policy`, next to `guard.allow`) sets `deny|ask|allow` per rule; `ask` is `permissionDecision: "ask"` on Claude Code and a block with a reason on OpenCode; an invalid file never relaxes (ADR 0012)
 - **guard:** `config/opencode/plugin/guard.ts` runs `aval hook guard` before every OpenCode `bash` call and throws the deny reason; no rule logic in TypeScript, fail-open without the binary
 - **bench:** `aval bench [--runs N] [--only hooks|statusline] [--json]` runs guard, rate-guard, plan-gate, lessons, fmt, done-gate and the status line in a temporary HOME and exits 1 when a p95 is over its budget; zsh startup, `doctor` and `sync` follow in a later change (#31)
 - **notes:** `aval notes` keeps short per-repo notes (`next`, `gotcha`, `decision`) in `.aval/notes.md`, git-ignored; the session start shows the live ones, and a note whose evidence file is gone, older than 60 days or past 25 entries or 2 KB is dropped; text that looks like a secret is refused

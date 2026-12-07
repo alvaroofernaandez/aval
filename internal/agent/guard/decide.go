@@ -9,11 +9,14 @@ import (
 type Options struct {
 	Ctx       Context
 	ReadAllow func() ([]string, error)
+	// Note is appended to a deny or ask reason, e.g. to say a policy was ignored.
+	Note func() string
 }
 
-// Decision is the outcome for one Bash command.
+// Decision is the outcome for one Bash command. Deny and Ask are exclusive;
+// neither set means the command passes.
 type Decision struct {
-	Deny         bool
+	Deny, Ask    bool
 	Rule, Reason string
 }
 
@@ -51,15 +54,41 @@ func Decide(cmd string, o Options) (d Decision) {
 			return Decision{}
 		}
 	}
-	return Decision{Deny: true, Rule: f.Rule, Reason: reason(f.Rule, cmd)}
+	note := ""
+	if o.Note != nil {
+		note = o.Note()
+	}
+	if o.Ctx.Level != nil && o.Ctx.Level(f.Rule) == LevelAsk {
+		// A deny elsewhere in the same command outranks an ask.
+		strict := o.Ctx
+		strict.Level = func(r string) string {
+			if o.Ctx.Level(r) == LevelDeny {
+				return LevelDeny
+			}
+			return LevelAllow
+		}
+		if g, ok := Check(cmd, strict); ok {
+			return Decision{Deny: true, Rule: g.Rule, Reason: reason(g.Rule, cmd) + note}
+		}
+		return Decision{Ask: true, Rule: f.Rule, Reason: askReason(f.Rule, cmd) + note}
+	}
+	return Decision{Deny: true, Rule: f.Rule, Reason: reason(f.Rule, cmd) + note}
+}
+
+func shown(cmd string) string {
+	r := []rune(strings.Join(strings.Fields(cmd), " "))
+	if len(r) > maxShown {
+		return string(r[:maxShown]) + "..."
+	}
+	return string(r)
+}
+
+func askReason(rule, cmd string) string {
+	return "aval guard asks before this command (" + rule + ": " + ruleText[rule] + "). Command: " + shown(cmd) + "."
 }
 
 func reason(rule, cmd string) string {
-	shown := []rune(strings.Join(strings.Fields(cmd), " "))
-	text := string(shown)
-	if len(shown) > maxShown {
-		text = string(shown[:maxShown]) + "..."
-	}
+	text := shown(cmd)
 	return "aval guard blocked this command (" + rule + ": " + ruleText[rule] + "). Command: " + text +
 		". If you really mean it, add the full command as one line to " + allowFile + " (a private file, never committed)."
 }
