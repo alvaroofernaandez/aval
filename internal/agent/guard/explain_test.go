@@ -35,3 +35,27 @@ func TestExplainReportsAnAllowListedCommand(t *testing.T) {
 		t.Errorf("Explain = %+v, %v; want %+v", got, ok, want)
 	}
 }
+
+func TestLevelsAreTheEffectiveLevelOfEveryRule(t *testing.T) {
+	o := polOpts(map[string]string{
+		globalPolicy:  "level docker-prune allow\nlevel kubectl-delete ask\n",
+		projectPolicy: "level kubectl-delete deny\nlevel git-force-push allow\n",
+	})
+	got := map[string]RuleLevel{}
+	for _, l := range Levels("/work/proj/sub", o) {
+		got[l.Rule] = l
+	}
+	if len(got) != len(Rules()) {
+		t.Errorf("%d rules, want %d: %v", len(got), len(Rules()), got)
+	}
+	for _, want := range []RuleLevel{
+		{ruleDocker, LevelAllow, "global"},
+		{ruleKubectl, LevelDeny, "project"},
+		{rulePush, LevelDeny, "built-in"}, // a project policy never relaxes
+		{ruleSecretsPush, LevelAsk, "built-in"},
+	} {
+		if got[want.Rule] != want {
+			t.Errorf("%s = %+v, want %+v", want.Rule, got[want.Rule], want)
+		}
+	}
+}

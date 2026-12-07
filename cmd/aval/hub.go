@@ -22,6 +22,7 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/core/install"
 	"github.com/alvaroofernaandez/aval/internal/core/manifest"
 	"github.com/alvaroofernaandez/aval/internal/core/repoloc"
+	"github.com/alvaroofernaandez/aval/internal/core/secrets"
 	avalsync "github.com/alvaroofernaandez/aval/internal/core/sync"
 	"github.com/alvaroofernaandez/aval/internal/core/txsync"
 	"github.com/alvaroofernaandez/aval/internal/core/uninstall"
@@ -45,6 +46,8 @@ type hubEnv struct {
 	// (a test's buffer) is not one. Nil means the process's own.
 	stdin  io.Reader
 	stdout io.Writer
+	// secrets is the keychain the secrets view lists names from.
+	secrets func() secrets.Store
 }
 
 func realHubEnv() hubEnv {
@@ -57,6 +60,7 @@ func realHubEnv() hubEnv {
 		lookPath: exec.LookPath,
 		exe:      os.Executable,
 		stderr:   os.Stderr,
+		secrets:  secrets.Default,
 	}
 }
 
@@ -107,7 +111,7 @@ func runBare(out io.Writer, repoFlag string, flags uiFlags, e hubEnv) error {
 	if err != nil {
 		return err
 	}
-	svc, closeFn := newHubServices(e, home, repoFlag, us)
+	svc, closeFn := hubServices(e, home, repoFlag, us)
 	_, err = e.run(ui.NewHub(theme, ui.PlatformLabel(runtime.GOOS, runtime.GOARCH), svc, c.Motion, us.Lang))
 	if cerr := closeFn(); err == nil {
 		err = cerr

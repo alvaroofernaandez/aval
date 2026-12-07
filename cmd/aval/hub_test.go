@@ -245,7 +245,7 @@ func TestHubServicesAreAllWiredWithARepo(t *testing.T) {
 	home, _ := hubFixture(t)
 	e := fakeEnv(true, "xterm", nil)
 	e.lookPath = func(string) (string, error) { return "/usr/bin/go", nil }
-	svc, closeFn := newHubServices(e, home, "", uiSettings{UpdateCheck: true})
+	svc, closeFn := hubServices(e, home, "", uiSettings{UpdateCheck: true})
 	defer closeFn()
 
 	if svc.Repo == "" || svc.RepoErr != nil {
@@ -267,7 +267,7 @@ func TestHubDevCommandIsNilWithoutGo(t *testing.T) {
 	home, _ := hubFixture(t)
 	e := fakeEnv(true, "xterm", nil)
 	e.lookPath = func(string) (string, error) { return "", exec.ErrNotFound }
-	svc, closeFn := newHubServices(e, home, "", uiSettings{})
+	svc, closeFn := hubServices(e, home, "", uiSettings{})
 	defer closeFn()
 	if svc.DevCommand != nil {
 		t.Error("DevCommand must be nil when go is not on PATH")

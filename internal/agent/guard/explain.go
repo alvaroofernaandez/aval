@@ -29,3 +29,18 @@ func Explain(cmd, cwd string, o RunOptions) (Explanation, bool) {
 	}
 	return Explanation{Rule: rule, Level: level, Layer: pl.get().layer(rule), Allowed: allowed}, true
 }
+
+// RuleLevel is one rule's effective level and the layer that set it:
+// built-in, global or project.
+type RuleLevel struct{ Rule, Level, Layer string }
+
+// Levels is every rule's effective level from the directory cwd, read as the
+// hook reads the policy layers. It only reads.
+func Levels(cwd string, o RunOptions) []RuleLevel {
+	e := (&policyLoader{o: o, cwd: cwd}).get()
+	out := make([]RuleLevel, 0, len(ruleText))
+	for _, r := range Rules() {
+		out = append(out, RuleLevel{r, e.level(r), e.layer(r)})
+	}
+	return out
+}

@@ -6,6 +6,7 @@ import (
 
 	"github.com/alvaroofernaandez/aval/internal/core/backup"
 	"github.com/alvaroofernaandez/aval/internal/core/doctor"
+	"github.com/alvaroofernaandez/aval/internal/core/secrets"
 	"github.com/alvaroofernaandez/aval/internal/core/txsync"
 	"github.com/alvaroofernaandez/aval/internal/core/uninstall"
 	coreupdate "github.com/alvaroofernaandez/aval/internal/core/update"
@@ -97,7 +98,23 @@ type Services struct {
 	// fetched upstream and whether its tree has uncommitted changes. known is
 	// false without an upstream. It never fetches and never writes.
 	RepoStatus func() (behind int, known bool, dirty bool)
+
+	// SecretsManifest reads the project's .aval/secrets.manifest and
+	// SecretNames the names in the keychain (Store.List, never a value).
+	SecretsManifest func() ([]secrets.Entry, error)
+	SecretNames     func() ([]string, error)
+	// GuardRules is every guard rule's effective level for the project, read
+	// as the hook reads the policy layers. SetGuardLevel writes one level to
+	// the private global policy, as `aval guard level` does. GuardLevels are
+	// the levels a rule takes, strictest first.
+	GuardRules    func() []GuardRule
+	SetGuardLevel func(rule, level string) error
+	GuardLevels   []string
 }
+
+// GuardRule is one guard rule's effective level and the layer that set it:
+// built-in, global or project.
+type GuardRule struct{ Rule, Level, Layer string }
 
 // BuildInfo is the build block of `aval version`.
 type BuildInfo struct {
