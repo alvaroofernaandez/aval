@@ -17,6 +17,9 @@ import (
 // ClaudeCode is the adapter name of Claude Code, the key of its native settings.
 const ClaudeCode = "claude-code"
 
+// OpenCode is the adapter name of OpenCode, the key of its native settings.
+const OpenCode = "opencode"
+
 const (
 	rulesBegin = "<!-- shared:agent-rules -->"
 	rulesEnd   = "<!-- /shared:agent-rules -->"
@@ -33,7 +36,9 @@ var ErrNoSharedRules = errors.New("agentcfg: no shared agent-rules block")
 //   - skills: skills/<name>/SKILL.md and the files beside it;
 //   - commands and agents: config/claude/commands/*.md, config/claude/agents/*.md;
 //   - hooks, permissions and denied MCP servers: config/claude/settings.json,
-//     which is also kept whole as Native["claude-code"].
+//     which is also kept whole as Native["claude-code"];
+//   - config/opencode/opencode.json, when present, kept whole as
+//     Native["opencode"].
 func Load(repo string) (Config, error) {
 	var c Config
 	var err error
@@ -53,7 +58,17 @@ func Load(repo string) (Config, error) {
 	c.Hooks, c.Permissions, c.MCP.Denied, c.Native = s.Hooks, s.Permissions, s.MCP.Denied, s.Native
 	// The generative UI tool (docs/core-protocol.md) is served to every runtime.
 	c.MCP.Servers = append(c.MCP.Servers, MCPServer{Name: "aval-ui", Command: "aval", Args: []string{"ctl", "ui-mcp"}})
-	return c, err
+	if err != nil {
+		return c, err
+	}
+	oc, err := readSettings(filepath.Join(repo, "config", "opencode", "opencode.json"))
+	switch {
+	case err == nil:
+		c.Native[OpenCode] = oc
+	case !errors.Is(err, fs.ErrNotExist):
+		return c, err
+	}
+	return c, nil
 }
 
 // LoadSettings reads only the settings part of the model from a Claude Code
