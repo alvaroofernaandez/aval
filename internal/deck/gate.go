@@ -201,19 +201,39 @@ func readAcks(path string) map[string]string {
 	return acks
 }
 
+// checkoutSlack is how long after a worktree's .git file a plan must change to
+// count as written there: git writes the .git file, then the checked-out files.
+const checkoutSlack = time.Minute
+
 // activePlan is the newest odd/tasks/*.md with an open item, changed within the
-// active window, in the main checkout of root, which it returns too.
+// active window. In a linked worktree a plan written there after its checkout
+// wins; otherwise the plan comes from the main checkout. It returns the main
+// checkout too: acks are always keyed on it.
 func activePlan(root string, now time.Time) (mainRoot, rel string, content []byte, ok bool) {
-	root = mainCheckout(root)
+	mainRoot = mainCheckout(root)
+	if mainRoot != root {
+		if st, err := os.Stat(filepath.Join(root, ".git")); err == nil {
+			if rel, content, ok = newestOpenPlan(root, now, st.ModTime().Add(checkoutSlack)); ok {
+				return mainRoot, rel, content, true
+			}
+		}
+	}
+	rel, content, ok = newestOpenPlan(mainRoot, now, time.Time{})
+	return mainRoot, rel, content, ok
+}
+
+// newestOpenPlan is the newest odd/tasks/*.md of root with an open item,
+// changed within the active window and after since (zero: any time).
+func newestOpenPlan(root string, now, since time.Time) (rel string, content []byte, ok bool) {
 	matches, err := filepath.Glob(filepath.Join(root, "odd", "tasks", "*.md"))
 	if err != nil {
-		return "", "", nil, false
+		return "", nil, false
 	}
 	var best string
 	var bestTime time.Time
 	for _, m := range matches {
 		st, err := os.Stat(m)
-		if err != nil || !st.Mode().IsRegular() || now.Sub(st.ModTime()) > activeWindow {
+		if err != nil || !st.Mode().IsRegular() || now.Sub(st.ModTime()) > activeWindow || !st.ModTime().After(since) {
 			continue
 		}
 		if st.ModTime().After(bestTime) {
@@ -225,13 +245,13 @@ func activePlan(root string, now time.Time) (mainRoot, rel string, content []byt
 		}
 	}
 	if best == "" {
-		return "", "", nil, false
+		return "", nil, false
 	}
 	r, err := filepath.Rel(root, best)
 	if err != nil {
-		return "", "", nil, false
+		return "", nil, false
 	}
-	return root, filepath.ToSlash(r), content, true
+	return filepath.ToSlash(r), content, true
 }
 
 // headingsHash identifies a plan by its Markdown headings only.
@@ -260,7 +280,8 @@ func physical(p string) string {
 
 // mainCheckout is the main working tree of the linked worktree at root, or root
 // itself. A fresh checkout gives every plan the same mtime, so a linked worktree
-// takes its active plan and its acks from the main one.
+// takes its active plan and its acks from the main one, unless a plan was
+// written there after the checkout (see activePlan).
 func mainCheckout(root string) string {
 	b, err := os.ReadFile(filepath.Join(root, ".git"))
 	if err != nil {
