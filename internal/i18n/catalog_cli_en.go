@@ -154,8 +154,8 @@ var englishCLI = catalog{
 	"cli.doctor.secret.recover": {other: "the files hold no token now; redacted copies of the originals are in {dir}"},
 
 	// secrets
-	"cli.secrets.requested": {other: "aval: secret {name} requested and pending in .aval/secrets.manifest; store it with aval secrets set {name}"},
-	"cli.secrets.pending":   {other: "secret {name} is pending: it was requested and has no value yet; store it with aval secrets set {name}"},
+	"cli.secrets.requested": {other: "aval: secret {name} requested and pending in .aval/secrets.manifest; store it with aval secrets set {name} (or gen, or capture)"},
+	"cli.secrets.pending":   {other: "secret {name} is pending: it was requested and has no value yet; store it with aval secrets set {name} (or gen, or capture)"},
 
 	// deps
 	"cli.deps.usage":          {other: "usage: aval deps [--json] [--layer harness|agent|env]"},

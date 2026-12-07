@@ -685,12 +685,12 @@ func TestMessagesSecrets(t *testing.T) {
 	}
 	runMessages(t, []msgCase{
 		{name: "request", setup: repo, args: []string{"secrets", "request", "GH", "the release needs it"}, env: []string{"AVAL_LANG=en"},
-			stderr: "aval: secret GH requested and pending in .aval/secrets.manifest; store it with aval secrets set GH\n"},
+			stderr: "aval: secret GH requested and pending in .aval/secrets.manifest; store it with aval secrets set GH (or gen, or capture)\n"},
 		{name: "request in Spanish", setup: repo, args: []string{"secrets", "request", "GH", "the release needs it"}, env: []string{"AVAL_LANG=es"},
-			stderr: "aval: secreto GH pedido y pendiente en .aval/secrets.manifest; guárdelo con aval secrets set GH\n"},
+			stderr: "aval: secreto GH pedido y pendiente en .aval/secrets.manifest; guárdelo con aval secrets set GH (o gen, o capture)\n"},
 		{name: "exec of a pending secret", setup: pending, args: []string{"secrets", "exec", "--", "echo"}, env: []string{"AVAL_LANG=en"}, code: 1,
-			stderr: "error: secret gh.token is pending: it was requested and has no value yet; store it with aval secrets set gh.token\n"},
+			stderr: "error: secret gh.token is pending: it was requested and has no value yet; store it with aval secrets set gh.token (or gen, or capture)\n"},
 		{name: "exec of a pending secret in Spanish", setup: pending, args: []string{"secrets", "exec", "--", "echo"}, env: []string{"AVAL_LANG=es"}, code: 1,
-			stderr: "error: el secreto gh.token está pendiente: se pidió y aún no tiene valor; guárdelo con aval secrets set gh.token\n"},
+			stderr: "error: el secreto gh.token está pendiente: se pidió y aún no tiene valor; guárdelo con aval secrets set gh.token (o gen, o capture)\n"},
 	})
 }

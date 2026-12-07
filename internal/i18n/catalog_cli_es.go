@@ -154,8 +154,8 @@ var spanishCLI = catalog{
 	"cli.doctor.secret.recover": {other: "los archivos ya no tienen token; copias redactadas de los originales en {dir}"},
 
 	// secrets
-	"cli.secrets.requested": {other: "aval: secreto {name} pedido y pendiente en .aval/secrets.manifest; guárdelo con aval secrets set {name}"},
-	"cli.secrets.pending":   {other: "el secreto {name} está pendiente: se pidió y aún no tiene valor; guárdelo con aval secrets set {name}"},
+	"cli.secrets.requested": {other: "aval: secreto {name} pedido y pendiente en .aval/secrets.manifest; guárdelo con aval secrets set {name} (o gen, o capture)"},
+	"cli.secrets.pending":   {other: "el secreto {name} está pendiente: se pidió y aún no tiene valor; guárdelo con aval secrets set {name} (o gen, o capture)"},
 
 	// deps
 	"cli.deps.usage":          {other: "uso: aval deps [--json] [--layer harness|agent|env]"},

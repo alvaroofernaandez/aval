@@ -19,6 +19,7 @@ type manifestRig struct {
 	out, errb  bytes.Buffer
 	execEnv    []string
 	execArgv   []string
+	spawn      func(path string, argv, env []string, in io.Reader, out, errw io.Writer) error
 }
 
 func newManifestRig(t *testing.T) *manifestRig {
@@ -35,6 +36,7 @@ func (r *manifestRig) run(args ...string) error {
 		store: r.store,
 		dir:   r.root,
 		home:  r.home,
+		spawn: r.spawn,
 		tty:   func(io.Writer) bool { return true },
 		exec: func(_ string, argv, env []string) error {
 			r.execArgv, r.execEnv = argv, env

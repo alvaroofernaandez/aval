@@ -382,9 +382,17 @@ the variable names, never a value; a key that is not a valid name aborts before 
 
 **Requesting a secret.** An agent that needs a secret it does not have runs `aval secrets request NAME "<why>"`. It
 stores no value: it adds `NAME=NAME # pending: <why>` to the manifest (or marks the entry that already names `NAME`)
-and prints one line on stderr telling the person to store it with `aval secrets set NAME`. While the mark is there,
-`aval secrets exec` refuses the name, from the manifest, a `NAME` list or a placeholder, with an error naming it, and
-the command does not start. Storing the value with `set` drops the mark. A manifest without marks reads as before.
+and prints one line on stderr telling the person to store it with `aval secrets set NAME` (or `gen`, or `capture`).
+While the mark is there, `aval secrets exec` refuses the name, from the manifest, a `NAME` list or a placeholder, with
+an error naming it, and the command does not start. Storing the value with `set`, `gen` or `capture` drops the mark. A
+manifest without marks reads as before.
+
+**Generating and capturing.** Neither prints the value, and both add `NAME=NAME` to the manifest (or clear the pending
+mark of the entry that already names `NAME`). `aval secrets gen NAME [--length N]` stores a random value drawn with
+`crypto/rand` from `[A-Za-z0-9]` (safe unquoted in an env var, a shell argument and a URL), 32 characters by default;
+a length under 16 or over 4096 is a usage error. `aval secrets capture NAME -- cmd [args]` runs `cmd` and stores its
+stdout, minus one trailing newline; stdout never reaches the terminal, stderr passes through so errors show. A command
+that exits non-zero, or writes more than 1 MiB, stores nothing and leaves the manifest as it was.
 
 The real stores are tested in CI on Ubuntu (Secret Service through `gnome-keyring` and `secret-tool`, in a private
 `dbus-run-session`) and on Windows (Credential Manager) with `go test -tags integration ./internal/core/secrets/...`;
