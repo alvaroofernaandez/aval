@@ -47,6 +47,7 @@ var spanishCLI = catalog{
 	"cli.usage.cmd.usage":            {other: "tokens, coste o cuota del plan por proyecto, sesión, día y consumidor"},
 	"cli.usage.cmd.deps":             {other: "herramientas externas de las que depende aval, y cuáles faltan"},
 	"cli.usage.cmd.relay":            {other: "relay de contexto: status, log, pause, enable"},
+	"cli.usage.cmd.job":              {other: "trabajos en segundo plano que sobreviven a un chat"},
 	"cli.usage.cmd.secrets":          {other: "secretos en el llavero: set, get, list, rm, exec"},
 	"cli.usage.cmd.ctl":              {other: "maneja los terminales de aval core: serve, run, send, wait, ls, kill"},
 	"cli.usage.cmd.notes":            {other: "notas del repo que el agente ve al empezar la sesión"},

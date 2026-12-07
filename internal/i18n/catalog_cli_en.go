@@ -47,6 +47,7 @@ var englishCLI = catalog{
 	"cli.usage.cmd.usage":            {other: "tokens, cost or plan share per project, session, day and consumer"},
 	"cli.usage.cmd.deps":             {other: "external tools aval relies on, and which are missing"},
 	"cli.usage.cmd.relay":            {other: "context relay: status, log, pause, enable"},
+	"cli.usage.cmd.job":              {other: "durable background jobs that outlive a chat"},
 	"cli.usage.cmd.secrets":          {other: "keychain secrets: set, get, list, rm, exec"},
 	"cli.usage.cmd.ctl":              {other: "drive aval core's terminals: serve, run, send, wait, ls, kill"},
 	"cli.usage.cmd.notes":            {other: "per-repo notes the agent sees at session start"},
