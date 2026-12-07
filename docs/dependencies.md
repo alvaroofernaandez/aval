@@ -14,6 +14,7 @@ To add a dependency, add its row with its reason in the same PR. Indirect Go mod
 | `github.com/charmbracelet/lipgloss` | v1.1.0 | Styling, borders and width-aware layout of every hub screen. | Raw ANSI escapes, which break on wide characters and themes. |
 | `github.com/muesli/termenv` | v0.16.0 | The colour profile (true colour, 256, 16, none) that `internal/ui/caps` detects and the themes degrade to. | Reading `COLORTERM` and `TERM` by hand, which misses the common terminals' quirks. |
 | `github.com/charmbracelet/x/term` | v0.2.2 | `IsTerminal` and `GetSize` in `cmd/aval`, to decide between the hub and plain output and to size the hub. | `golang.org/x/term`, an equivalent module; this one already comes with bubbletea. |
+| `github.com/creack/pty` | v1.1.24 | Opens a PTY and starts a program on it with a controlling terminal, for the persistent sessions in `internal/term/pty` (darwin and linux). | Raw `openpty` ioctls through `golang.org/x/sys/unix`, which differ per OS and would reimplement this module. |
 | `github.com/mattn/go-runewidth` | v0.0.19 | Test only: `internal/ui/screen_hub_v2_test.go` checks that the hub uses no ambiguous-width or wide characters. | A hand-made width table, which would drift from what lipgloss measures. |
 
 ## npm package (npm/cli)
