@@ -88,6 +88,7 @@ var spanishCLI = catalog{
 	"cli.relay.paused":               {other: "relay en pausa en {repo}"},
 	"cli.relay.resumed":              {other: "relay reanudado en {repo}"},
 	"cli.relay.enabled":              {other: "relay activado: ventana de compactación de {window} tokens, mod {mod}. Reinicie Claude Code para cargarlo."},
+	"cli.relay.enabled.hooks":        {other: "relay activado: hooks instalados para los agentes encontrados."},
 	"cli.relay.disabled":             {other: "relay desactivado. Reinicie Claude Code para descargarlo."},
 	"cli.relay.status.label.relay":   {other: "relay"},
 	"cli.relay.status.label.tier":    {other: "nivel"},

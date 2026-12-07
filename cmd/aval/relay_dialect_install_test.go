@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -80,5 +81,33 @@ func TestSync_HookConfig_EnableTwiceChangesNothing(t *testing.T) {
 	}
 	if second := readHome(t, home, ".cursor/hooks.json"); first == "" || second != first {
 		t.Errorf("second enable changed the file:\n%s\n--\n%s", first, second)
+	}
+}
+
+// v0.6.1 is the relay on every runtime: with only Codex installed, enable
+// succeeds and writes Codex's hooks and nothing else.
+func TestEnable_OnlyCodexPresent(t *testing.T) {
+	home := t.TempDir()
+	mkdirHome(t, home, ".codex")
+	if err := relayCmd(home, nil, "enable"); err != nil {
+		t.Fatalf("enable with only Codex: %v", err)
+	}
+	if got := readHome(t, home, ".codex/hooks.json"); !strings.Contains(got, "hook relay codex SessionStart") {
+		t.Errorf("codex hooks after enable:\n%s", got)
+	}
+	if _, err := os.Stat(filepath.Join(home, ".claude")); err == nil {
+		t.Error("enable created ~/.claude although Claude Code is not present")
+	}
+	if err := relayCmd(home, nil, "disable"); err != nil {
+		t.Fatalf("disable with only Codex: %v", err)
+	}
+	if got := readHome(t, home, ".codex/hooks.json"); got != "" {
+		t.Errorf("codex hooks after disable:\n%s", got)
+	}
+}
+
+func TestEnable_NoSupportedRuntimeFails(t *testing.T) {
+	if err := relayCmd(t.TempDir(), nil, "enable"); !errors.Is(err, errRelayNoRuntime) {
+		t.Fatalf("got %v, want errRelayNoRuntime", err)
 	}
 }

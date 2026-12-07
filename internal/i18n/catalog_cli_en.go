@@ -88,6 +88,7 @@ var englishCLI = catalog{
 	"cli.relay.paused":               {other: "relay paused in {repo}"},
 	"cli.relay.resumed":              {other: "relay resumed in {repo}"},
 	"cli.relay.enabled":              {other: "relay enabled: compaction window {window} tokens, mod {mod}. Restart Claude Code to load it."},
+	"cli.relay.enabled.hooks":        {other: "relay enabled: hooks installed for the agents found."},
 	"cli.relay.disabled":             {other: "relay disabled. Restart Claude Code to unload it."},
 	"cli.relay.status.label.relay":   {other: "relay"},
 	"cli.relay.status.label.tier":    {other: "tier"},

@@ -666,6 +666,9 @@ func TestMessagesRelay(t *testing.T) {
 	mod := func(t *testing.T, _, home string) {
 		write(t, filepath.Join(home, ".claude", "aval-relay", "hooks", "hooks.json"), "{}\n")
 	}
+	claudeOnly := func(t *testing.T, _, home string) {
+		write(t, filepath.Join(home, ".claude", "settings.json"), "{}\n")
+	}
 	metrics := func(t *testing.T, _, home string) {
 		write(t, filepath.Join(home, ".state", "aval", "relay", "metrics.jsonl"),
 			`{"at":"2026-11-24T10:12:00Z","trigger":"auto","action":"replace","tokens_before":201480,"tokens_after":38210}`+"\n"+
@@ -680,7 +683,9 @@ func TestMessagesRelay(t *testing.T) {
 			stdout: "relay enabled: compaction window 233000 tokens, mod HOME/.claude/aval-relay. Restart Claude Code to load it.\n"},
 		{name: "enable in Spanish", setup: mod, args: []string{"relay", "enable"}, env: []string{"AVAL_LANG=es"},
 			stdout: "relay activado: ventana de compactación de 233000 tokens, mod HOME/.claude/aval-relay. Reinicie Claude Code para cargarlo.\n"},
-		{name: "enable without the mod", args: []string{"relay", "enable"}, env: []string{"AVAL_LANG=en"}, code: 1,
+		{name: "enable with no supported runtime", args: []string{"relay", "enable"}, env: []string{"AVAL_LANG=en"}, code: 1,
+			stderr: "error: relay: no supported runtime is installed\n"},
+		{name: "enable without the mod", setup: claudeOnly, args: []string{"relay", "enable"}, env: []string{"AVAL_LANG=en"}, code: 1,
 			stderr: "error: relay: the relay mod is not installed at HOME/.claude/aval-relay: run aval install first\n"},
 		{name: "enable under the minimum window", setup: mod, args: []string{"relay", "enable"}, env: []string{"AVAL_LANG=en", "AVAL_RELAY_HARD_TOKENS=40000"}, code: 1,
 			stderr: "error: relay: the compaction window is under Claude Code's minimum: 73000 tokens is under 100000; set AVAL_RELAY_HARD_TOKENS to 67000 or more\n"},
