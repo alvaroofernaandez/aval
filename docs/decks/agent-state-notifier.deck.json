@@ -1,0 +1,37 @@
+{
+  "title": "Agent state and notifier",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · agent state and notifier", "title": "Know which agent needs you, without looking", "lede": "The core tells the desktop what each agent just did and what it cost, and taps your shoulder when one is blocked or done.", "note": "Issue 215."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "Agents wait on you in silence", "items": [
+      {"title": "Blocked unseen", "text": "An agent asks for permission and nobody notices.", "tone": "warn"},
+      {"title": "No order", "text": "With many agents, which one matters first?", "tone": "warn"},
+      {"title": "Cost is invisible", "text": "Spend only shows in a separate report.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "How it works", "title": "Four steps from agent to tap", "items": [
+      {"title": "Agent reports a state", "text": "working, blocked, done or idle."},
+      {"title": "Core stamps it", "text": "Adds the change, the time and the spend."},
+      {"title": "Core orders the list", "text": "Blocked agents come first."},
+      {"title": "Core notifies", "text": "Only if no window is focused.", "tone": "good"}
+    ]},
+    {"layout": "checklist", "eyebrow": "What is guaranteed", "title": "Quiet unless it matters", "items": [
+      {"title": "Only blocked or done", "text": "No noise for working or idle."},
+      {"title": "Sounds off by default", "text": "You opt in in notify.toml."},
+      {"title": "Never blocks the core", "text": "Asynchronous, 200 ms limit."},
+      {"title": "Missing tools are fine", "text": "No notifier available means silence, not an error."}
+    ]},
+    {"layout": "section", "eyebrow": "Part two", "title": "Inside: how it is built", "lede": "One new package, small adapters, two protocol methods."},
+    {"layout": "flow", "eyebrow": "The pieces", "title": "Tracker, Dispatcher, adapters", "items": [
+      {"title": "Tracker", "text": "Remembers states and orders agents."},
+      {"title": "Dispatcher", "text": "Decides whether to notify.", "tone": "good"},
+      {"title": "Adapters", "text": "macOS, Linux D-Bus, OSC 9."}
+    ]},
+    {"layout": "table", "eyebrow": "Decisions taken", "title": "Why it is built this way", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["Reuse the run.Notifier port", "The issue asks for one port", "A second notifier"],
+      ["Extend agent.state", "Clients already subscribe to it", "A parallel event"],
+      ["Adapters in cmd/aval", "core cannot import relay adapters", "Copying the code into core"],
+      ["Spend read through an injected func", "core cannot import the usage leaf", "Importing it"]
+    ]},
+    {"layout": "closing", "eyebrow": "Next step", "title": "Start with the failing ordering test", "lede": "Blocked first is the first behaviour to pin."}
+  ]
+}

@@ -1267,6 +1267,11 @@ aval relay doctor    # mod loaded, window matches, slow SessionStart hooks; exit
   - `aval acp -- <agent command...>` is a proxy for an editor: the editor keeps one session
     id and the agent's session is replaced between two turns, with the capsule in front of the
     next request. Unverified against a real editor (spike A1 not run).
+- Codex: `aval relay appserver [--sock <path>] [--thread <id>] [--text <capsule>] [--compact]`
+  is a second client of a `codex app-server --listen unix://<path>`. With `--thread` it acts on
+  the thread a `codex --remote` TUI owns: `--text` injects the capsule as a user message
+  (`thread/inject_items`) and `--compact` starts a compaction (`thread/compact/start`). Without
+  `--thread` it opens a new thread in the working directory.
   - An agent that sends no `usage_update` is measured from the text it streams.
 - Each applied relay is one line of `~/.local/state/aval/relay/metrics.jsonl` (mode 0600),
   written when the mod first measures the new context; `status` and `log` read it.
