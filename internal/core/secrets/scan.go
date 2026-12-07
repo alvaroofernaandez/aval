@@ -82,21 +82,10 @@ func Scan(root string) ([]Need, error) {
 			return err
 		}
 		rel, err := filepath.Rel(root, p)
-		if err != nil {
-			return err
+		if err == nil {
+			collect(found, re, string(b), filepath.ToSlash(rel))
 		}
-		for i, line := range strings.Split(string(b), "\n") {
-			for _, m := range re.FindAllStringSubmatch(line, -1) {
-				v := m[1]
-				if len(m) > 2 && v == "" {
-					v = m[2]
-				}
-				if _, seen := found[v]; !seen && ValidName(v) && !notSecret[v] {
-					found[v] = Need{v, filepath.ToSlash(rel), i + 1}
-				}
-			}
-		}
-		return nil
+		return err
 	})
 	needs := make([]Need, 0, len(found))
 	for _, n := range found {
@@ -104,6 +93,22 @@ func Scan(root string) ([]Need, error) {
 	}
 	slices.SortFunc(needs, func(a, b Need) int { return strings.Compare(a.Name, b.Name) })
 	return needs, err
+}
+
+// collect adds to found the first hit of each variable re finds in text, the
+// content of the file at rel. A pattern with two groups (compose) fills one.
+func collect(found map[string]Need, re *regexp.Regexp, text, rel string) {
+	for i, line := range strings.Split(text, "\n") {
+		for _, m := range re.FindAllStringSubmatch(line, -1) {
+			v := m[1]
+			if len(m) > 2 && v == "" {
+				v = m[2]
+			}
+			if _, seen := found[v]; !seen && ValidName(v) && !notSecret[v] {
+				found[v] = Need{v, rel, i + 1}
+			}
+		}
+	}
 }
 
 // readSmall reads a text file of at most maxScanSize bytes; nil for a bigger
