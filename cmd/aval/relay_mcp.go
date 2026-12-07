@@ -42,10 +42,15 @@ func relayMCP(c cmdIO) error {
 	if err != nil {
 		return err
 	}
+	jm, err := jobManager(c.env)
+	if err != nil {
+		return err
+	}
 	started := time.Now()
 	return mcpserver.Serve(context.Background(), c.stdin, c.stdout, mcpserver.Options{
 		Handoffs: store, Chain: relayChain(c.env, root), Adopter: fmt.Sprintf("pid-%d", os.Getpid()),
 		Policy: relayPolicy(c.env),
+		Jobs:   jobTools{jm}, Ledger: jm.Ledger,
 		Facts: func() relay.Capsule {
 			wd, _ := os.Getwd()
 			return relay.Capsule{Repo: facts.Repo(wd), Tree: workfacts.Tree(wd, started)}

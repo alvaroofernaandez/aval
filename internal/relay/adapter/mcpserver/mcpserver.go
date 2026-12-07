@@ -28,9 +28,28 @@ type Runtime struct {
 	Caps relay.Capabilities
 }
 
+// JobStatus is one durable job as the job tools report it.
+type JobStatus struct {
+	ID      string `json:"id"`
+	State   string `json:"state"` // running, finished or lost
+	Exit    *int   `json:"exit_code"`
+	Command string `json:"command"`
+}
+
+// Jobs is the durable jobs the job tools drive (aval job).
+type Jobs interface {
+	Run(argv []string) (id string, err error)
+	Status(id string) (JobStatus, error)
+	// Tail returns the output chain has not read yet.
+	Tail(id, chain string) (string, error)
+	Kill(id string) error
+	List() ([]JobStatus, error)
+}
+
 // Options is everything the server needs from its caller.
 type Options struct {
 	Handoffs Handoffs
+	Jobs     Jobs   // nil: the job tools answer that jobs are unavailable
 	Chain    string // the chain of the working tree
 	Adopter  string // names this server to Handoffs
 	Policy   relay.Policy
