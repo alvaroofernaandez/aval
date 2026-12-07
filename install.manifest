@@ -63,6 +63,9 @@ config/claude/MCP-PER-PROJECT.md   .claude/MCP-PER-PROJECT.md
 config/claude/agents               .claude/agents
 config/claude/commands             .claude/commands
 config/claude/lessons              .claude/lessons
+# Per file, not the directory: the user's own styles live in the same directory.
+config/claude/output-styles/review.md   .claude/output-styles/review.md
+config/claude/output-styles/explica.md  .claude/output-styles/explica.md
 config/claude/themes               .claude/themes
 # The relay mod, loaded only when `aval relay enable` adds it to the plugin
 # dirs in the live settings (odd/tasks/relay.md, T10).
