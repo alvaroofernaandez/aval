@@ -59,6 +59,7 @@ type Conn struct {
 	next int
 	wait map[string]chan Message
 	done chan struct{}
+	busy sync.WaitGroup // requests of the peer being answered
 }
 
 // New starts reading r; messages are written to w.
@@ -77,6 +78,7 @@ func (c *Conn) read(r io.Reader) {
 		}
 		switch {
 		case m.Method != "" && len(m.ID) > 0:
+			c.busy.Add(1)
 			go c.answer(m)
 		case m.Method != "":
 			if c.opt.Notify != nil {
@@ -97,6 +99,7 @@ func (c *Conn) read(r io.Reader) {
 
 // answer replies to a request of the peer.
 func (c *Conn) answer(m Message) {
+	defer c.busy.Done()
 	reply := Message{ID: m.ID}
 	var res any
 	err := ErrMethodNotFound
@@ -119,7 +122,7 @@ func (c *Conn) answer(m Message) {
 			reply.Result = raw
 		}
 	}
-	_ = c.send(reply)
+	_ = c.write(reply) // the peer may have closed its side only: its answer still goes
 }
 
 func (c *Conn) send(m Message) error {
@@ -128,6 +131,10 @@ func (c *Conn) send(m Message) error {
 		return ErrClosed
 	default:
 	}
+	return c.write(m)
+}
+
+func (c *Conn) write(m Message) error {
 	if !c.opt.OmitVersion {
 		m.JSONRPC = "2.0"
 	}
@@ -204,3 +211,10 @@ func (c *Conn) Notify(method string, params any) error {
 
 // Done is closed when the peer's stream ends.
 func (c *Conn) Done() <-chan struct{} { return c.done }
+
+// Drain waits for the stream to end and for every request it carried to be
+// answered: what a peer that sends its requests and closes still gets back.
+func (c *Conn) Drain() {
+	<-c.done
+	c.busy.Wait()
+}

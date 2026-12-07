@@ -289,21 +289,26 @@ func (d *Driver) swap(ctx context.Context, task string) (string, error) {
 	return capsule, nil
 }
 
-// capsule is the first prompt of the next session: the capsule of the work
-// and, verbatim, the agent's latest messages. The caller holds d.mu.
+// capsule is the first prompt of the next session. The caller holds d.mu.
 func (d *Driver) capsule(task string, tokens int) string {
+	note := fmt.Sprintf("The previous session was relayed at about %dk tokens; its last turn was cancelled at a boundary. Continue the task from the state above.", tokens/1000)
+	return capsuleText(d.cfg.Facts, d.cfg.Work, d.cfg.Policy, d.track, task, task, note)
+}
+
+// capsuleText is the capsule of the work and, verbatim, the agent's latest
+// messages: what a new session starts from.
+func capsuleText(facts func() relay.Capsule, work func() []string, pol relay.Policy, t *tracker, first, last, note string) string {
 	var c relay.Capsule
-	if d.cfg.Facts != nil {
-		c = d.cfg.Facts()
+	if facts != nil {
+		c = facts()
 	}
-	c.FirstPrompt, c.LastPrompt = task, task
-	c.Files = d.track.files()
-	if d.cfg.Work != nil {
-		c.Work = d.cfg.Work()
+	c.FirstPrompt, c.LastPrompt, c.Note = first, last, note
+	c.Files = t.files()
+	if work != nil {
+		c.Work = work()
 	}
-	c.Note = fmt.Sprintf("The previous session was relayed at about %dk tokens; its last turn was cancelled at a boundary. Continue the task from the state above.", tokens/1000)
-	text := relay.Render(c, d.cfg.Policy.CapsuleTokens)
-	if tail := d.track.tail(d.cfg.Policy.TailTokens); len(tail) > 0 {
+	text := relay.Render(c, pol.CapsuleTokens)
+	if tail := t.tail(pol.TailTokens); len(tail) > 0 {
 		text += "\n## Latest messages (verbatim)\n" + relay.Redact(strings.Join(tail, "\n\n")) + "\n"
 	}
 	return text
