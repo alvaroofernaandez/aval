@@ -1,0 +1,50 @@
+{
+  "title": "Relay over ACP",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · relay over ACP", "title": "Long agent runs keep going when their context fills", "lede": "For unattended runs and editors, aval swaps the agent's session for a fresh one that starts from a short capsule of the work.", "note": "What changes: nobody has to click new chat."},
+    {"layout": "statement", "eyebrow": "First, one word", "title": "A capsule is the work, in a few lines", "lede": "The goal, the files touched, what is still running and the last messages, written by aval, not by the model."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "Nobody is there to start a new chat", "items": [
+      {"title": "Overnight runs stall", "text": "The context fills and the agent slows down or forgets.", "tone": "warn"},
+      {"title": "Editors have no button", "text": "ACP gives aval no way to compact an agent's context.", "tone": "warn"},
+      {"title": "Work in flight is at risk", "text": "A restart must not lose running jobs.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "How it works", "title": "Five steps, no human", "items": [
+      {"title": "Watch", "text": "Read the agent's usage, or estimate it from the stream."},
+      {"title": "Stop at a boundary", "text": "Cancel the turn and wait until the agent confirms."},
+      {"title": "Write the capsule", "text": "Goal, files, running work, last messages."},
+      {"title": "Open a new session", "text": "The first prompt is the capsule; close the old one."},
+      {"title": "Keep working", "text": "Jobs run on, they never depended on the session.", "tone": "good"}
+    ]},
+    {"layout": "compare", "eyebrow": "Two ways in", "title": "A driver for batches, a proxy for editors", "items": [
+      {"tag": "aval relay run", "title": "Headless driver", "text": "aval starts the agent and owns the session.", "tone": "good"},
+      {"tag": "aval acp", "title": "Proxy", "text": "The editor keeps one session id; aval swaps what is behind it. Unverified: spike A1 is not run.", "tone": "warn"}
+    ]},
+    {"layout": "checklist", "eyebrow": "What is guaranteed", "title": "Safe by construction", "items": [
+      {"title": "No overlap", "text": "The old turn has ended before the new session starts."},
+      {"title": "Brakes", "text": "Max chain, no progress and thrash stop a loop."},
+      {"title": "Permissions untouched", "text": "The proxy forwards them; the driver rejects unless told."},
+      {"title": "Separate chains", "text": "One per runtime and session, never shared."}
+    ]},
+    {"layout": "section", "eyebrow": "Part two", "title": "Inside: how it is built", "lede": "Pieces, decisions and what was not verified."},
+    {"layout": "flow", "eyebrow": "The pieces", "title": "One transport, three users", "items": [
+      {"title": "JSON-RPC transport", "text": "Newline framing and id matching, shared."},
+      {"title": "ACP driver and proxy", "text": "Usage tracker, capsule, swap.", "tone": "good"},
+      {"title": "Codex app-server client", "text": "Injects the capsule, asks for compaction."}
+    ]},
+    {"layout": "table", "eyebrow": "Decisions taken", "title": "Why it is built this way", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["Hand-rolled JSON-RPC", "About ten methods; no new dependency", "A third-party Go SDK"],
+      ["Cancel at the threshold", "A headless task is one long prompt", "Waiting for a turn end that never comes"],
+      ["Reject permissions by default", "Unattended runs must opt in", "Approving silently"],
+      ["Ship the proxy unverified", "Zed and opencode are not installed here", "Dropping it untested"]
+    ]},
+    {"layout": "steps", "eyebrow": "The road", "title": "Five chained pull requests", "items": [
+      {"title": "Transport", "text": "JSON-RPC plus this plan.", "tone": "good"},
+      {"title": "Driver", "text": "Tracker, swap, brakes."},
+      {"title": "aval relay run", "text": "The command."},
+      {"title": "Proxy", "text": "aval acp."},
+      {"title": "Codex and ADR", "text": "App-server client, decision, spike record."}
+    ]},
+    {"layout": "closing", "eyebrow": "Next step", "title": "Start with the transport", "lede": "Everything else talks through it."}
+  ]
+}
