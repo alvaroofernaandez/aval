@@ -203,7 +203,9 @@ func TestHookReceivesRepresentativeStdin(t *testing.T) {
 	write(t, probe, fmt.Sprintf("#!/bin/sh\ncat > %s\n", out))
 	write(t, filepath.Join(home, ".claude", "settings.json"),
 		fmt.Sprintf(`{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":%q}]}]}}`, probe))
-	if _, err := Run(Options{Home: home, Runs: 1, Timeout: 2 * time.Second, HookBudget: time.Second}); err != nil {
+	// A timeout kills the hook before it writes the payload, so it is a ceiling
+	// no load reaches; the test checks stdin, not time (#125).
+	if _, err := Run(Options{Home: home, Runs: 1, Timeout: time.Minute, HookBudget: time.Minute}); err != nil {
 		t.Fatal(err)
 	}
 	b, err := os.ReadFile(out)
