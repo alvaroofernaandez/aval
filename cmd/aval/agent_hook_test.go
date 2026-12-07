@@ -273,6 +273,11 @@ func TestLessonsInjectionAgainstTheRealLessons(t *testing.T) {
 		{"editing Go code injects the strict-TDD lesson", `{"session_id":"g1","tool_name":"Edit","tool_input":{"file_path":"/p/main.go"}}`, `tdd-gate`},
 		{"committing injects the attribution lesson", `{"session_id":"c1","tool_name":"Bash","tool_input":{"command":"git commit -m \"feat: x\""}}`, `Co-Authored-By`},
 		{"editing Markdown injects the docs lesson", `{"session_id":"m1","tool_name":"Edit","tool_input":{"file_path":"/p/docs/guide.md"}}`, `Lead with the answer`},
+		{"editing a .env file injects the secrets-by-name lesson", `{"session_id":"s1","tool_name":"Edit","tool_input":{"file_path":"/p/api/.env.local"}}`, `aval secrets request`},
+		{"editing a private key injects the secrets-by-name lesson", `{"session_id":"s2","tool_name":"Write","tool_input":{"file_path":"/p/deploy/server.pem"}}`, `aval secrets exec`},
+		{"cat .env injects the secrets-by-name lesson", `{"session_id":"s3","tool_name":"Bash","tool_input":{"command":"cat .env"}}`, `aval secrets scan`},
+		{"echoing a token variable injects the secrets-by-name lesson", `{"session_id":"s4","tool_name":"Bash","tool_input":{"command":"echo $GITHUB_TOKEN"}}`, `NAME`},
+		{"exporting an API key injects the secrets-by-name lesson", `{"session_id":"s5","tool_name":"Bash","tool_input":{"command":"export STRIPE_API_KEY=abc"}}`, `never`},
 		{"editing a .tsx file injects the accessibility essentials", `{"session_id":"u3","tool_name":"Edit","tool_input":{"file_path":"/p/web/src/Card.tsx"}}`, `focus-visible`},
 	}
 	for _, c := range cases {
@@ -282,6 +287,9 @@ func TestLessonsInjectionAgainstTheRealLessons(t *testing.T) {
 	}
 	if got := fire(`{"session_id":"n1","tool_name":"Edit","tool_input":{"file_path":"/p/notes.txt"}}`); got != "" {
 		t.Errorf("editing plain text injects nothing: got %q", got)
+	}
+	if got := fire(`{"session_id":"s6","tool_name":"Bash","tool_input":{"command":"ls -la"}}`); got != "" {
+		t.Errorf("a plain command injects nothing: got %q", got)
 	}
 	if got := fire(`{"session_id":"d1","tool_name":"Edit","tool_input":{"file_path":"/p/api/Dockerfile"}}`); got != "" {
 		t.Errorf("a lesson shows once per session: got %q", got)
