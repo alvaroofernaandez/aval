@@ -171,9 +171,9 @@ SHA256 of every archive of a stable release. A prerelease (`-rc.N`, `-beta.N`) n
 cask removes the quarantine flag after installing. A cask has no `brew test`; `verify` is what checks the
 tap.
 
-The token that writes to the tap is the most valuable secret of the pipeline, so it has one place:
-`HOMEBREW_TAP_TOKEN`, a secret of the `release` environment, read by the `goreleaser release --clean`
-step of `publish` and nothing else. `tests/homebrew_tap_test.go` fails if any other job or workflow
+The token that writes to the tap is the most valuable secret of the pipeline, so it is read in one place:
+`HOMEBREW_TAP_TOKEN`, a secret of the `release` and `release-patch` environments, read by the
+`goreleaser release --clean` step of `publish` and nothing else. `tests/homebrew_tap_test.go` fails if any other job or workflow
 mentions it, or if a secret is read at workflow level.
 
 ### Create the token
@@ -181,16 +181,19 @@ mentions it, or if a secret is read at workflow level.
 1. On GitHub: *Settings, Developer settings, Fine-grained personal access tokens, Generate new token*.
 2. Resource owner `alvaroofernaandez`; *Only select repositories* = `homebrew-tap` and nothing else.
 3. Repository permissions: *Contents: Read and write*. Leave everything else at *No access*. Set an
-   expiry (90 days or less) and put it in your calendar.
-4. In the aval repository: *Settings, Environments, release, Add environment secret*, name
-   `HOMEBREW_TAP_TOKEN`. Not a repository or organization secret.
-5. A stable patch publishes from `release-patch`, which cannot read the `release` secret. Decide whether
-   patches should update the tap; if so, add the same secret to `release-patch` as well (it has no
-   approval, so that widens who can trigger a write to the tap).
+   expiry of at most one year and put the renewal in your calendar.
+4. In the aval repository, add it as an environment secret named `HOMEBREW_TAP_TOKEN` to both
+   `release` and `release-patch` (*Settings, Environments, Add environment secret*). Not a repository
+   or organization secret. From the clipboard, without printing it:
+   `pbpaste | gh secret set HOMEBREW_TAP_TOKEN --env release` (then `--env release-patch`).
+
+Stable patches publish from `release-patch`, which has no approval, so they update the tap too
+(decided 2026-12-07). The cost: any `v*` patch tag pushed can write to the tap without the owner
+approving it.
 
 ### Rotate or revoke
 
-Generate a new token as above, replace the environment secret, then delete the old token in
+Generate a new token as above, replace the secret in both environments, then delete the old token in
 *Developer settings*. To revoke without a replacement, delete the token and the secret: the next
 stable release fails in `publish` at the tap step, after the GitHub release exists, so re-run it
 once the secret is back.
@@ -199,6 +202,6 @@ once the secret is back.
 
 A `release` environment with owner approval and a `release-patch` environment without it, both
 limited to `v*` tags and both holding the `NPM_TOKEN` secret (an automation token with publish
-permission on `@alvaroofernaandez`). `release` also holds `HOMEBREW_TAP_TOKEN` (see
+permission on `@alvaroofernaandez`). Both also hold `HOMEBREW_TAP_TOKEN` (see
 [Homebrew tap](#homebrew-tap)), and the public `homebrew-tap` repository must exist. The moving `latest` tag and its "Latest build"
 release from before this system were deleted when v0.1.0 shipped.
