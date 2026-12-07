@@ -296,6 +296,7 @@ Full reference. `aval help` prints the usage, and so does a bare `aval` without 
 | `aval budget [--json] [--skip-hooks] [--runs N]` | Always-on context and hook latency | no |
 | `aval bench [--runs N] [--only hooks\|statusline] [--json]` | p50, p95 and max latency of the hooks and the status line against their budget (guard 10 ms, the rest 20 ms), in a temporary HOME; exits 1 when a p95 is over | no |
 | `aval usage [--by project\|session\|day\|consumer] [--window 5h\|7d] [--json] [--check] [--rate-limits <file\|->]` | Tokens, cost or plan share from the local agent transcripts; `--check` exits 1 when a budget is over | no |
+| `aval lint [path] [--json]` | Validates the agent configuration offline: `SKILL.md` frontmatter, relative Markdown links, `aval` hooks and commands in `settings.json`, MCP files and duplicated sections in `AGENTS.md` and `CLAUDE.md`; exits 1 on an error, warnings do not fail. It replaced `npx agnix`; `go test ./...` runs it on this repository | no |
 | `aval deps [--json] [--layer harness\|agent\|env]` | External tool inventory: layer, users, effect if missing, native substitute, and whether each is installed; exits 1 when a blocking tool is missing | no |
 | `aval guard list \| why <command> \| protect <path> \| level <rule> deny\|ask\|allow \| allow <command>\|--last \| preset strict\|balanced\|relaxed` | Reads or edits the private guard policy and allow-list (atomic write, only from an interactive terminal; the guard denies these writes from an agent's Bash, `list` and `why` stay open). `why` prints the rule, level and layer that decide a command; `allow --last` allows the last denied command | no |
 | `aval notes [add next\|gotcha\|decision <text> [--evidence <path>]]` | Per-repo notes the agent sees at session start, in `.aval/notes.md` (git-ignored) | no |
@@ -310,7 +311,7 @@ Full reference. `aval help` prints the usage, and so does a bare `aval` without 
 | `aval pdf init <dir>` · `aval pdf assets [dir]` | PDF report project · `assets/brand.css` | no |
 | `aval reap-orphan-tests [--min-age s] [--dry-run]` | Terminates orphaned test processes (launched by a LaunchAgent) | no |
 | `aval dev [shell\|run\|diff\|project\|ls\|reset\|rm]` | Tries aval in a sandbox without touching your machine ([dev mode](devmode.md)) | yes |
-| `aval dev check [--fast] [--only NAME] [--list] [--keep-going]` | Runs the quality steps CI runs (gofmt, vet, tests, npm tests, actionlint, agents lint, gitleaks) and prints one verdict ([dev mode](devmode.md#aval-dev-check-what-ci-runs-locally)) | no |
+| `aval dev check [--fast] [--only NAME] [--list] [--keep-going]` | Runs the quality steps CI runs (gofmt, vet, tests, npm tests, actionlint, gitleaks) and prints one verdict ([dev mode](devmode.md#aval-dev-check-what-ci-runs-locally)) | no |
 
 ### 🩺 Doctor, sync and the private layer
 

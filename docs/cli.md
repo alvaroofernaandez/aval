@@ -7,7 +7,7 @@ Run `aval <command> --help` for the same text in the terminal.
 ## Index
 
 - Setup: [install](#aval-install), [update](#aval-update), [sync](#aval-sync), [config](#aval-config), [dev](#aval-dev)
-- Health: [doctor](#aval-doctor), [budget](#aval-budget), [bench](#aval-bench), [usage](#aval-usage), [deps](#aval-deps), [context](#aval-context), [version](#aval-version), [help](#aval-help)
+- Health: [doctor](#aval-doctor), [budget](#aval-budget), [bench](#aval-bench), [usage](#aval-usage), [deps](#aval-deps), [lint](#aval-lint), [context](#aval-context), [version](#aval-version), [help](#aval-help)
 - Undo: [restore](#aval-restore), [generations](#aval-generations), [uninstall](#aval-uninstall)
 - Agent tooling: [rules](#aval-rules), [skills](#aval-skills), [mcp](#aval-mcp), [shot](#aval-shot), [review](#aval-review), [guard](#aval-guard), [notes](#aval-notes), [deck](#aval-deck), [pdf](#aval-pdf), [release](#aval-release)
 - Plumbing: [hook](#aval-hook), [statusline](#aval-statusline), [relay](#aval-relay), [secrets](#aval-secrets), [ctl](#aval-ctl), [tmux](#aval-tmux), [macos](#aval-macos), [reap-orphan-tests](#aval-reap-orphan-tests), [kiri](#aval-kiri), [docker](#aval-docker)
@@ -100,6 +100,14 @@ usage: aval usage [--by project|session|day|consumer] [--window 5h|7d] [--json] 
 aval deps: external tools aval relies on, and which are missing
 
 usage: aval deps [--json] [--layer harness|agent|env]
+```
+
+### aval lint
+
+```text
+aval lint: validate skills, links, hooks, MCP files and agent rules, offline
+
+usage: aval lint [path] [--json]
 ```
 
 ### aval context
