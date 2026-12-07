@@ -21,9 +21,16 @@ const secretsUsage = "usage: aval secrets set NAME | get NAME [--show] | list | 
 type secretsDeps struct {
 	store secrets.Store
 	exec  func(path string, argv, env []string) error
+	// tty reports whether a writer is an interactive terminal.
+	tty func(io.Writer) bool
 }
 
-func realSecretsDeps() secretsDeps { return secretsDeps{store: secrets.Default(), exec: execReplace} }
+func realSecretsDeps() secretsDeps {
+	return secretsDeps{store: secrets.Default(), exec: execReplace, tty: isTerminal}
+}
+
+// errNotTerminal is a command that prints a secret, run with stdout captured.
+var errNotTerminal = errors.New("refusing to print a secret: stdout is not a terminal")
 
 // runSecrets runs `aval secrets <sub>`. It never writes a value except for
 // `get --show`.
@@ -72,6 +79,9 @@ func secretsGet(args []string, c cmdIO, d secretsDeps) error {
 	if len(args) != 1 {
 		return newUsage(secretsUsage)
 	}
+	if show && !(d.tty != nil && d.tty(c.stdout)) {
+		return errNotTerminal
+	}
 	v, err := d.store.Get(args[0])
 	if err == nil && show {
 		fmt.Fprintln(c.stdout, v)
@@ -107,10 +117,15 @@ func secretsExec(args []string, d secretsDeps) error {
 }
 
 // secretsHeaders is the headersHelper of an http/sse MCP server: it prints the
-// JSON object Claude Code reads, one header per Header=NAME mapping.
+// JSON object Claude Code reads, one header per Header=NAME mapping. Claude
+// Code runs it with stdout on a pipe and sets CLAUDE_CODE_MCP_SERVER_NAME, so
+// that variable is accepted in place of a terminal. Anything else is refused.
 func secretsHeaders(args []string, c cmdIO, d secretsDeps) error {
 	if len(args) != 1 {
 		return newUsage(secretsUsage)
+	}
+	if c.env("CLAUDE_CODE_MCP_SERVER_NAME") == "" && !(d.tty != nil && d.tty(c.stdout)) {
+		return errNotTerminal
 	}
 	headers := map[string]string{}
 	for _, m := range strings.Split(args[0], ",") {

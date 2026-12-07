@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"io"
 	"slices"
 	"strings"
 	"testing"
@@ -18,6 +19,8 @@ type secretsRig struct {
 	execArgv   []string
 	execEnv    []string
 	execCalled bool
+	tty        bool
+	env        map[string]string
 }
 
 func (r *secretsRig) run(stdin string, args ...string) error {
@@ -27,8 +30,9 @@ func (r *secretsRig) run(stdin string, args ...string) error {
 			r.execCalled, r.execPath, r.execArgv, r.execEnv = true, path, argv, env
 			return nil
 		},
+		tty: func(io.Writer) bool { return r.tty },
 	}
-	c := cmdIO{stdin: strings.NewReader(stdin), stdout: &r.out, stderr: &r.errb, env: func(string) string { return "" }}
+	c := cmdIO{stdin: strings.NewReader(stdin), stdout: &r.out, stderr: &r.errb, env: func(k string) string { return r.env[k] }}
 	return runSecrets(args, c, d)
 }
 
@@ -61,8 +65,51 @@ func TestSecretsGetWithoutShowPrintsNothing(t *testing.T) {
 	if err := r.run("", "get", "MISSING"); !errors.Is(err, secrets.ErrNotFound) {
 		t.Errorf("missing: err = %v, want ErrNotFound", err)
 	}
+	r.tty = true
 	if err := r.run("", "get", "K", "--show"); err != nil || r.out.String() != sentinel+"\n" {
 		t.Errorf("--show: %q, %v", r.out.String(), err)
+	}
+}
+
+// A secret never goes to a pipe or a file, whatever the caller: only a person
+// at a terminal reads one. The Claude Code headersHelper is the one exception
+// (it is not a terminal, it sets CLAUDE_CODE_MCP_SERVER_NAME), for headers only.
+func TestSecretsPrintingRefusesWithoutATerminal(t *testing.T) {
+	cases := []struct {
+		name string
+		args []string
+		env  map[string]string
+	}{
+		{"get --show", []string{"get", "K", "--show"}, nil},
+		{"headers", []string{"headers", "Authorization=K"}, nil},
+		{"headers with an empty server name", []string{"headers", "Authorization=K"}, map[string]string{"CLAUDE_CODE_MCP_SERVER_NAME": ""}},
+		{"get --show is no helper", []string{"get", "K", "--show"}, map[string]string{"CLAUDE_CODE_MCP_SERVER_NAME": "github"}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			r := newRig()
+			r.env = c.env
+			_ = r.store.Set("K", sentinel)
+			if err := r.run("", c.args...); !errors.Is(err, errNotTerminal) {
+				t.Errorf("err = %v, want errNotTerminal", err)
+			}
+			if r.out.Len() != 0 {
+				t.Errorf("a refused command wrote %q", r.out.String())
+			}
+		})
+	}
+}
+
+func TestSecretsHeadersWorksForTheClaudeCodeHelper(t *testing.T) {
+	r := newRig()
+	r.env = map[string]string{"CLAUDE_CODE_MCP_SERVER_NAME": "github"} // stdout is a pipe, as Claude Code runs it
+	_ = r.store.Set("api.Authorization", "Bearer "+sentinel)
+	if err := r.run("", "headers", "Authorization=api.Authorization"); err != nil {
+		t.Fatal(err)
+	}
+	var got map[string]string
+	if err := json.Unmarshal(r.out.Bytes(), &got); err != nil || got["Authorization"] != "Bearer "+sentinel {
+		t.Errorf("helper output = %q, %v", r.out.String(), err)
 	}
 }
 
@@ -110,6 +157,7 @@ func TestSecretsUsageErrors(t *testing.T) {
 
 func TestSecretsHeadersPrintsAJSONObjectFromTheKeychain(t *testing.T) {
 	r := newRig()
+	r.tty = true
 	_ = r.store.Set("api.Authorization", "Bearer "+sentinel)
 	_ = r.store.Set("api.X-Key", "k")
 	if err := r.run("", "headers", "Authorization=api.Authorization,X-Key=api.X-Key"); err != nil {
@@ -126,11 +174,14 @@ func TestSecretsHeadersPrintsAJSONObjectFromTheKeychain(t *testing.T) {
 
 func TestSecretsHeadersErrors(t *testing.T) {
 	r := newRig()
+	r.tty = true
 	if err := r.run("", "headers", "Authorization=missing"); !errors.Is(err, secrets.ErrNotFound) || r.out.Len() != 0 {
 		t.Errorf("missing secret: err = %v, out = %q; want ErrNotFound and no output", err, r.out.String())
 	}
 	for _, args := range [][]string{{"headers"}, {"headers", "NoEquals"}, {"headers", "=x"}, {"headers", "bad name=x"}} {
-		if err := newRig().run("", args...); err == nil {
+		r := newRig()
+		r.tty = true
+		if err := r.run("", args...); err == nil {
 			t.Errorf("%v: want an error", args)
 		}
 	}

@@ -512,7 +512,7 @@ the folder with `.git`; it can only tighten, so a clone cannot switch a rule off
 
 ```
 # deny | ask | allow, per rule id: rm-outside-roots git-force-push sql-destructive
-# docker-prune kubectl-delete pipe-to-shell secret-read
+# docker-prune kubectl-delete pipe-to-shell secret-read env-dump
 level docker-prune ask
 # extra paths for secret-read: a folder protects what is below it; no slash = base name
 protect ~/.kube

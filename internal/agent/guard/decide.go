@@ -29,7 +29,8 @@ var ruleText = map[string]string{
 	ruleDocker:  "docker volume or system prune",
 	ruleKubectl: "kubectl delete",
 	rulePipe:    "a download piped into a shell",
-	ruleSecret:  "reading SSH keys, AWS credentials or an .env file",
+	ruleSecret:  "reading SSH keys, AWS credentials, an .env file or a keychain value",
+	ruleEnv:     "printing the environment: printenv, env, set, or echo of a variable",
 	ruleGuard:   "changing the guard policy or allow-list with aval guard protect, level or allow",
 }
 

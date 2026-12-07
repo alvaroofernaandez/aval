@@ -94,6 +94,9 @@ var rules = []struct {
 	{ruleSecret, func(s scene) bool { return secretReaders[s.name] && readsSecret(s.name, s.args, s.c) }},
 	{ruleSecret, func(s scene) bool { return readsKeychain(s.name, s.args) }},
 	{ruleGuard, func(s scene) bool { return s.name == "aval" && editsGuard(s.args) }},
+	{ruleEnv, func(s scene) bool { return dumpsEnv(s.name, s.args) }},
+	{ruleSecret, func(s scene) bool { return scriptReadsSecret(s.name, s.args, s.c) }},
+	{ruleSecret, func(s scene) bool { return s.name == "aval" && printsAvalSecret(s.args) }},
 }
 
 func checkCommand(cs []command, i int, c Context, depth int, lenient bool) (Finding, bool) {
@@ -105,7 +108,7 @@ func checkCommand(cs []command, i int, c Context, depth int, lenient bool) (Find
 	}
 	words, env := peel(cs[i].Words)
 	if len(words) == 0 {
-		return Finding{}, false
+		return Finding{ruleEnv, text}, bareEnv(cs[i].Words) && !c.skip(ruleEnv)
 	}
 	if script, ok := inlineScript(words, lenient); ok {
 		if downloadsInto(script) && !c.skip(rulePipe) {
@@ -133,6 +136,7 @@ const (
 	rulePipe    = "pipe-to-shell"
 	ruleSecret  = "secret-read"
 	ruleGuard   = "guard-write"
+	ruleEnv     = "env-dump"
 )
 
 // --- rm ----------------------------------------------------------------

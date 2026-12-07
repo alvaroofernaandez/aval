@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"io"
 	"strings"
 	"testing"
 
@@ -15,7 +16,7 @@ import (
 func benchSecrets(b *testing.B, args ...string) {
 	store := secrets.NewMemory()
 	_ = store.Set("GH_TOKEN", "tok-bench")
-	d := secretsDeps{store: store, exec: func(string, []string, []string) error { return nil }}
+	d := secretsDeps{store: store, exec: func(string, []string, []string) error { return nil }, tty: func(io.Writer) bool { return true }}
 	for b.Loop() {
 		var out, errb bytes.Buffer
 		c := cmdIO{stdin: strings.NewReader(""), stdout: &out, stderr: &errb, env: func(string) string { return "" }}
