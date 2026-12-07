@@ -355,6 +355,16 @@ prints the JSON object Claude Code reads. The value of a secret flag (`--token=V
 and the argument becomes `{{secret:NAME}}`, which `aval secrets exec` expands in the child's argv (every placeholder in
 the argv of a command it runs, not only the ones aval wrote).
 
+**Project manifest** (`.aval/secrets.manifest`). A project lists the secrets it needs in `.aval/secrets.manifest`, at
+the folder holding `.git` (found by walking up from where you run the command): one `VAR=NAME` per line, where `VAR` is
+the environment variable and `NAME` the keychain secret, and `#` starts a comment. It holds names only, never a value.
+`aval secrets exec -- cmd args` with no names injects every entry of the manifest into `cmd`'s environment; a name that
+is not in the keychain stops it before `cmd` starts. `aval secrets import [FILE]` (default `./.env`) moves each
+`KEY=value` of a `.env` file into the keychain under the name `KEY`, adds `KEY=KEY` to the manifest (an existing entry
+for the same variable is replaced, the others stay), saves a copy with every value replaced by `<keychain:KEY>`
+in `~/.aval-backup/secrets/<UTC timestamp>/` (mode 0600, outside the repository) and then removes the `.env`. It prints
+the variable names, never a value; a key that is not a valid name aborts before anything changes.
+
 The real stores are tested in CI on Ubuntu (Secret Service through `gnome-keyring` and `secret-tool`, in a private
 `dbus-run-session`) and on Windows (Credential Manager) with `go test -tags integration ./internal/core/secrets/...`;
 macOS keeps the login keychain, which a runner cannot unlock, so run that command locally there. Latency: with the
