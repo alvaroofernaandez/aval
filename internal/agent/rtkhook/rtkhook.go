@@ -40,7 +40,7 @@ type Rtk interface {
 // wrap, when not nil, is asked first with the payload's cwd and the command: a
 // command it wraps (aval secrets exec, ADR 0013) is written with no decision
 // and rtk is not consulted, so the two rewrites share one hook output and
-// never race on updatedInput.
+// never race on updatedInput. A nil r never asks rtk: the secrets-only hook.
 func Run(in io.Reader, out, errw io.Writer, r Rtk, wrap func(cwd, cmd string) (string, bool)) {
 	raw, err := io.ReadAll(in)
 	if err != nil {
@@ -117,6 +117,9 @@ func wrapCmd(wrap func(cwd, cmd string) (string, bool), cwd, cmd string) (string
 
 // rtkRewrite asks rtk for its rewrite; ok is false when rtk is unusable.
 func rtkRewrite(r Rtk, errw io.Writer, cmd string) (string, int, bool) {
+	if r == nil {
+		return "", 0, false // the secrets-only hook: rtk is never asked
+	}
 	if !r.Available() {
 		fmt.Fprintln(errw, "[rtk] WARNING: rtk is not installed or not in PATH. Hook cannot rewrite commands. Install: https://github.com/rtk-ai/rtk#installation")
 		return "", 0, false

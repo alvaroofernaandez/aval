@@ -34,11 +34,12 @@ func (p Profile) String() string {
 
 // minimum is the lowest profile under which each gated hook runs.
 var minimum = map[string]Profile{
-	"guard":       Minimal,
-	"lessons":     Minimal,
-	"rtk-rewrite": Standard,
-	"fmt":         Standard,
-	"done-gate":   Strict,
+	"guard":        Minimal,
+	"lessons":      Minimal,
+	"rtk-rewrite":  Standard,
+	"secrets-wrap": Standard,
+	"fmt":          Standard,
+	"done-gate":    Strict,
 }
 
 // Active reads the profile from the environment. An unset variable is strict;

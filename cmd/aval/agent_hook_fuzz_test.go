@@ -10,7 +10,7 @@ import (
 
 // fuzzHooks are the JSON hooks that do pure work on their input. rtk-rewrite
 // and pre-push are left out: they start processes.
-var fuzzHooks = []string{"lessons", "plan-gate", "rate-guard", "repo-profile", "relay-precompact", "relay-sessionstart"}
+var fuzzHooks = []string{"lessons", "plan-gate", "rate-guard", "repo-profile", "relay-precompact", "relay-sessionstart", "secrets-wrap"}
 
 // FuzzHookInput feeds arbitrary bytes to every JSON hook. A hook must never
 // panic or fail, must print nothing or one JSON value, and must never block

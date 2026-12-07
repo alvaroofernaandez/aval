@@ -44,6 +44,7 @@ func TestEnabled_Table(t *testing.T) {
 		{"guard", map[Profile]bool{Minimal: true, Standard: true, Strict: true}},
 		{"lessons", map[Profile]bool{Minimal: true, Standard: true, Strict: true}},
 		{"rtk-rewrite", map[Profile]bool{Minimal: false, Standard: true, Strict: true}},
+		{"secrets-wrap", map[Profile]bool{Minimal: false, Standard: true, Strict: true}},
 		{"fmt", map[Profile]bool{Minimal: false, Standard: true, Strict: true}},
 		{"done-gate", map[Profile]bool{Minimal: false, Standard: false, Strict: true}},
 		{"rate-guard", map[Profile]bool{Minimal: true, Standard: true, Strict: true}},

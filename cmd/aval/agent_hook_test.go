@@ -7,6 +7,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -95,15 +96,18 @@ func secretsRepo(t *testing.T, manifest string) string {
 	return sub
 }
 
-func rewriteHook(t *testing.T, cwd, cmd string) string {
+func rewriteHook(t *testing.T, hook, cwd, cmd string) string {
 	t.Helper()
 	in, _ := json.Marshal(map[string]any{"cwd": cwd, "tool_input": map[string]string{"command": cmd}})
 	var out bytes.Buffer
-	if err := runHook([]string{"rtk-rewrite"}, procIO(bytes.NewReader(in), &out)); err != nil {
+	if err := runHook([]string{hook}, procIO(bytes.NewReader(in), &out)); err != nil {
 		t.Fatal(err)
 	}
 	return out.String()
 }
+
+// Both rewriting hooks wrap: secrets-wrap alone, rtk-rewrite before asking rtk.
+var wrapHooks = []string{"secrets-wrap", "rtk-rewrite"}
 
 func TestRunHookRewriteWrapsADeclaredCommand(t *testing.T) {
 	t.Setenv("PATH", t.TempDir()) // no rtk: the wrap does not need it
@@ -114,23 +118,50 @@ func TestRunHookRewriteWrapsADeclaredCommand(t *testing.T) {
 		{"npm test", ""},
 		{"aval secrets exec -- npm run deploy", ""},
 	}
-	for _, c := range cases {
-		got := rewriteHook(t, cwd, c.cmd)
-		if c.want == "" && got != "" || !strings.Contains(got, c.want) {
-			t.Errorf("%q: output %q, want it to contain %q", c.cmd, got, c.want)
+	for _, hook := range wrapHooks {
+		for _, c := range cases {
+			got := rewriteHook(t, hook, cwd, c.cmd)
+			if c.want == "" && got != "" || !strings.Contains(got, c.want) {
+				t.Errorf("%s %q: output %q, want it to contain %q", hook, c.cmd, got, c.want)
+			}
 		}
 	}
 }
 
 func TestRunHookRewriteFailsSafe(t *testing.T) {
 	t.Setenv("PATH", t.TempDir())
-	for name, cwd := range map[string]string{
-		"no manifest":      t.TempDir(),
-		"invalid manifest": secretsRepo(t, "run npm run deploy\nNOT A LINE\n"),
-	} {
-		if got := rewriteHook(t, cwd, "npm run deploy"); got != "" {
-			t.Errorf("%s: output %q, want no rewrite", name, got)
+	for _, hook := range wrapHooks {
+		for name, cwd := range map[string]string{
+			"no manifest":      t.TempDir(),
+			"invalid manifest": secretsRepo(t, "run npm run deploy\nNOT A LINE\n"),
+		} {
+			if got := rewriteHook(t, hook, cwd, "npm run deploy"); got != "" {
+				t.Errorf("%s, %s: output %q, want no rewrite", hook, name, got)
+			}
 		}
+	}
+}
+
+// secrets-wrap never starts rtk: a fake rtk on PATH records any call.
+func TestRunHookSecretsWrapNeverCallsRtk(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the fake rtk is a shell script")
+	}
+	bin, called := t.TempDir(), filepath.Join(t.TempDir(), "rtk-called")
+	fake := "#!/bin/sh\necho \"$@\" >> " + called + "\necho rtk-rewritten\n"
+	if err := os.WriteFile(filepath.Join(bin, "rtk"), []byte(fake), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin)
+	cwd := secretsRepo(t, "run npm run deploy\n")
+	if got := rewriteHook(t, "secrets-wrap", cwd, "npm run deploy"); !strings.Contains(got, `"command": "aval secrets exec -- npm run deploy"`) {
+		t.Errorf("declared command: output %q, want the wrap", got)
+	}
+	if got := rewriteHook(t, "secrets-wrap", cwd, "git status"); got != "" {
+		t.Errorf("undeclared command: output %q, want no-op", got)
+	}
+	if b, err := os.ReadFile(called); err == nil {
+		t.Errorf("secrets-wrap started rtk: %q", b)
 	}
 }
 

@@ -108,7 +108,7 @@ func Bench(opt BenchOptions) (*BenchReport, error) {
 var benchHooks = []hookSpec{
 	{event: "PreToolUse", matcher: "Bash", command: "hook guard"},
 	{event: "PreToolUse", matcher: "Bash", command: "hook rate-guard"},
-	{event: "PreToolUse", matcher: "Bash", command: "hook rtk-rewrite"},
+	{event: "PreToolUse", matcher: "Bash", command: "hook secrets-wrap"},
 	{event: "PreToolUse", matcher: "Edit", command: "hook plan-gate"},
 	{event: "PreToolUse", matcher: "Edit", command: "hook lessons"},
 	{event: "PostToolUse", matcher: "Edit", command: "hook fmt"},
@@ -135,8 +135,8 @@ func BenchTargets(home string, hookBudget time.Duration) []Target {
 		"cwd": benchRepo(home), "tool_input": map[string]string{"command": benchDeclared},
 	})
 	return append(out, Target{
-		Group: "hooks", Name: "hook rtk-rewrite (declared)",
-		Args: []string{"hook", "rtk-rewrite"}, Stdin: declared,
+		Group: "hooks", Name: "hook secrets-wrap (declared)",
+		Args: []string{"hook", "secrets-wrap"}, Stdin: declared,
 		Budget: min(guardBudget, hookBudget), // ADR 0013: the guard's budget
 	}, Target{
 		Group: "statusline", Name: "statusline", Args: []string{"statusline"},

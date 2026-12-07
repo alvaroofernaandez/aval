@@ -79,10 +79,13 @@ func TestBenchTargetsMeasureTheDeclaredRewrite(t *testing.T) {
 	for _, tg := range BenchTargets(home, 20*time.Millisecond) {
 		got[tg.Name] = tg
 	}
-	if g := got["hook rtk-rewrite"].Budget; g != 20*time.Millisecond {
-		t.Errorf("rtk-rewrite budget = %s, want 20ms", g)
+	if _, ok := got["hook rtk-rewrite"]; ok {
+		t.Error("rtk-rewrite is not installed, so the bench must not measure it")
 	}
-	d, ok := got["hook rtk-rewrite (declared)"]
+	if g := got["hook secrets-wrap"].Budget; g != guardBudget {
+		t.Errorf("secrets-wrap budget = %s, want %s", g, guardBudget)
+	}
+	d, ok := got["hook secrets-wrap (declared)"]
 	if !ok || d.Budget != guardBudget {
 		t.Fatalf("declared target = %+v, want budget %s", d, guardBudget)
 	}

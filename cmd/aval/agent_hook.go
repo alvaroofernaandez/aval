@@ -52,6 +52,9 @@ func runHook(args []string, c cmdIO) error {
 	case "rtk-rewrite":
 		// One hook owns updatedInput for Bash: the secrets wrap first, else rtk.
 		rtkhook.Run(in, out, c.stderr, rtkhook.Lookup(), wrapDeclared)
+	case "secrets-wrap":
+		// The wrap alone, never rtk; register this or rtk-rewrite, not both (ADR 0013).
+		rtkhook.Run(in, out, c.stderr, nil, wrapDeclared)
 	case "pre-push":
 		return runPrePush(args[1:], in, out, c.stderr, getenv)
 	case "fmt":
@@ -67,7 +70,7 @@ func runHook(args []string, c cmdIO) error {
 		// can be mistaken for a block.
 		_ = lessons.Run(in, out, lessonsOptions(getenv))
 	default:
-		return newUsage("usage: aval hook lessons|repo-profile|relay-precompact|relay-sessionstart|relay-prompt|relay-sessionend|plan-gate|rate-guard|guard|rtk-rewrite|pre-push|fmt|done-gate (reads hook JSON on stdin)")
+		return newUsage("usage: aval hook lessons|repo-profile|relay-precompact|relay-sessionstart|relay-prompt|relay-sessionend|plan-gate|rate-guard|guard|rtk-rewrite|secrets-wrap|pre-push|fmt|done-gate (reads hook JSON on stdin)")
 	}
 	return nil
 }

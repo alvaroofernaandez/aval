@@ -298,7 +298,7 @@ Full reference. `aval help` prints the usage, and so does a bare `aval` without 
 | `aval guard list \| why <command> \| protect <path> \| level <rule> deny\|ask\|allow \| allow <command>\|--last \| preset strict\|balanced\|relaxed` | Reads or edits the private guard policy and allow-list (atomic write, only from an interactive terminal; the guard denies these writes from an agent's Bash, `list` and `why` stay open). `why` prints the rule, level and layer that decide a command; `allow --last` allows the last denied command | no |
 | `aval notes [add next\|gotcha\|decision <text> [--evidence <path>]]` | Per-repo notes the agent sees at session start, in `.aval/notes.md` (git-ignored) | no |
 | `aval review assess [--base <ref>] [--json]` | Risk level of the diff and reviewers | no |
-| `aval hook <name>` | Agent hooks (JSON on stdin): `lessons`, `guard`, `rate-guard`, `plan-gate`, `rtk-rewrite`, `repo-profile`, `pre-push`, `fmt` | no |
+| `aval hook <name>` | Agent hooks (JSON on stdin): `lessons`, `guard`, `rate-guard`, `plan-gate`, `rtk-rewrite`, `secrets-wrap`, `repo-profile`, `pre-push`, `fmt` | no |
 | `aval statusline` | Claude Code status line | no |
 | `aval tmux <name>` | `sidebar-toggle` · `sidebar-follow` · `sidebar-watch` · `open-file` · `close-file` · `paste-router` · `statusbar` · `launch` | no |
 | `aval macos <…>` | `defaults` · `screenshot-clipboard install` · `screenshot-clipboard copy` | no |
@@ -388,9 +388,10 @@ an error naming it, and the command does not start. Storing the value with `set`
 manifest without marks reads as before.
 
 **Declared commands** ([ADR 0013](adr/0013-rewrite-reads-the-secrets-manifest.md)). A `run <command prefix>` line in
-the manifest declares a command that needs the secrets, for example `run npm run deploy`. In Claude Code the Bash
-rewrite hook (`aval hook rtk-rewrite`) runs a declared command as `aval secrets exec -- <command>`, so the agent does
-not have to remember the wrapper. A command matches when its leading words equal the prefix word for word: `run npm run
+the manifest declares a command that needs the secrets, for example `run npm run deploy`. In Claude Code the Bash hook
+`aval hook secrets-wrap`, which aval registers, runs a declared command as `aval secrets exec -- <command>`, so the agent
+does not have to remember the wrapper. `aval hook rtk-rewrite` does the same wrap before asking rtk; register only one of
+the two, because Claude Code does not merge two hooks that rewrite the same command. A command matches when its leading words equal the prefix word for word: `run npm run
 deploy` matches `npm run deploy --prod`, not `npm run deployment`. A command holding `;`, `&`, `|`, `$`, a backtick,
 `>`, `<` or a line break is never rewritten (`aval secrets exec` runs argv, not a shell), nor is one that already starts
 with `aval secrets exec`; a prefix holding one of them makes the manifest invalid. A missing, unreadable or invalid
@@ -1239,7 +1240,7 @@ reads the switch-off list at start: restart it after `off` or `on`.
 | Profile | Hooks that run |
 | :--- | :--- |
 | `minimal` | `guard`, `lessons` |
-| `standard` | adds `rtk-rewrite`, `fmt` |
+| `standard` | adds `rtk-rewrite`, `secrets-wrap`, `fmt` |
 | `strict` (default) | adds `done-gate` |
 
 The guard runs under every profile. Safety gates outside this table (`rate-guard`, `plan-gate`, `pre-push`) and
