@@ -1,7 +1,10 @@
 package budget
 
 import (
+	"encoding/json"
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -62,6 +65,45 @@ func TestBenchTargetsReuseTheHookBudgets(t *testing.T) {
 		} else if tg.Budget != 20*time.Millisecond {
 			t.Errorf("%s budget = %s, want 20ms", name, tg.Budget)
 		}
+	}
+}
+
+// The secrets wrap (ADR 0013) shares the guard's 10 ms budget; its target runs
+// in a seeded repository whose manifest declares the payload's command.
+func TestBenchTargetsMeasureTheDeclaredRewrite(t *testing.T) {
+	home := t.TempDir()
+	if err := SeedBenchRepo(home); err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]Target{}
+	for _, tg := range BenchTargets(home, 20*time.Millisecond) {
+		got[tg.Name] = tg
+	}
+	if _, ok := got["hook rtk-rewrite"]; ok {
+		t.Error("rtk-rewrite is not installed, so the bench must not measure it")
+	}
+	if g := got["hook secrets-wrap"].Budget; g != guardBudget {
+		t.Errorf("secrets-wrap budget = %s, want %s", g, guardBudget)
+	}
+	d, ok := got["hook secrets-wrap (declared)"]
+	if !ok || d.Budget != guardBudget {
+		t.Fatalf("declared target = %+v, want budget %s", d, guardBudget)
+	}
+	var p struct {
+		Cwd       string `json:"cwd"`
+		ToolInput struct {
+			Command string `json:"command"`
+		} `json:"tool_input"`
+	}
+	if err := json.Unmarshal(d.Stdin, &p); err != nil {
+		t.Fatal(err)
+	}
+	man, err := os.ReadFile(filepath.Join(filepath.Dir(p.Cwd), ".aval", "secrets.manifest"))
+	if err != nil || !strings.Contains(string(man), "run "+p.ToolInput.Command+"\n") {
+		t.Errorf("manifest %q (err %v) must declare %q", man, err, p.ToolInput.Command)
+	}
+	if _, err := os.Stat(filepath.Join(filepath.Dir(p.Cwd), ".git")); err != nil {
+		t.Errorf("the bench repo needs .git: %v", err)
 	}
 }
 

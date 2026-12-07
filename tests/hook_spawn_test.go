@@ -32,7 +32,7 @@ func TestHookSpawnNoProcessOnTheNoOpPath(t *testing.T) {
 		}
 	}
 	for _, hook := range []string{
-		"lessons", "repo-profile", "plan-gate", "rate-guard", "guard", "rtk-rewrite", "fmt", "done-gate",
+		"lessons", "repo-profile", "plan-gate", "rate-guard", "guard", "rtk-rewrite", "secrets-wrap", "fmt", "done-gate",
 		"relay-precompact", "relay-sessionstart", "relay-prompt", "relay-sessionend",
 	} {
 		t.Run(hook, func(t *testing.T) {

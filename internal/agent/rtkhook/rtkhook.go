@@ -1,7 +1,8 @@
 // Package rtkhook is the Claude Code PreToolUse hook that rewrites Bash
 // commands through `rtk rewrite` for token savings. All rewrite logic lives in
 // rtk (its registry is the single source of truth); this only speaks the hook
-// protocol.
+// protocol. It is the one hook that rewrites Bash, so it also applies the
+// secrets wrap (see Run).
 //
 // Exit code protocol of `rtk rewrite`:
 //
@@ -35,16 +36,18 @@ type Rtk interface {
 }
 
 // Run reads a PreToolUse payload on in and writes the hook decision to out.
-func Run(in io.Reader, out, errw io.Writer, r Rtk) {
-	if !r.Available() {
-		fmt.Fprintln(errw, "[rtk] WARNING: rtk is not installed or not in PATH. Hook cannot rewrite commands. Install: https://github.com/rtk-ai/rtk#installation")
-		return
-	}
+//
+// wrap, when not nil, is asked first with the payload's cwd and the command: a
+// command it wraps (aval secrets exec, ADR 0013) is written with no decision
+// and rtk is not consulted, so the two rewrites share one hook output and
+// never race on updatedInput. A nil r never asks rtk: the secrets-only hook.
+func Run(in io.Reader, out, errw io.Writer, r Rtk, wrap func(cwd, cmd string) (string, bool)) {
 	raw, err := io.ReadAll(in)
 	if err != nil {
 		return
 	}
 	var payload struct {
+		Cwd       string          `json:"cwd"`
 		ToolInput json.RawMessage `json:"tool_input"`
 	}
 	if json.Unmarshal(raw, &payload) != nil {
@@ -64,20 +67,12 @@ func Run(in io.Reader, out, errw io.Writer, r Rtk) {
 	if cmdIdx < 0 || json.Unmarshal(vals[cmdIdx], &cmd) != nil || cmd == "" {
 		return
 	}
-	// rtk rewrite was added in 0.23.0; older binaries warn and pass through.
-	if v := r.Version(); v != "" {
-		if m := versionRe.FindStringSubmatch(v); m != nil {
-			major, _ := strconv.Atoi(m[1])
-			minor, _ := strconv.Atoi(m[2])
-			if major == 0 && minor < 23 {
-				fmt.Fprintf(errw, "[rtk] WARNING: rtk %s.%s.%s is too old (need >= 0.23.0). Upgrade: cargo install rtk\n", m[1], m[2], m[3])
-				return
-			}
-		}
+	rewritten, code := "", 0
+	if w, ok := wrapCmd(wrap, payload.Cwd, cmd); ok {
+		rewritten, code = w, 3 // rewrite, no decision: normal permissions apply
+	} else if rewritten, code, ok = rtkRewrite(r, errw, cmd); !ok {
+		return
 	}
-
-	rewritten, code := r.Rewrite(cmd)
-	rewritten = strings.TrimRight(rewritten, "\n") // $(...) semantics of the shell hook
 	switch code {
 	case 0:
 		if rewritten == cmd {
@@ -111,6 +106,37 @@ func Run(in io.Reader, out, errw io.Writer, r Rtk) {
 	_ = enc.Encode(struct {
 		HookSpecificOutput specific `json:"hookSpecificOutput"`
 	}{s})
+}
+
+func wrapCmd(wrap func(cwd, cmd string) (string, bool), cwd, cmd string) (string, bool) {
+	if wrap == nil {
+		return "", false
+	}
+	return wrap(cwd, cmd)
+}
+
+// rtkRewrite asks rtk for its rewrite; ok is false when rtk is unusable.
+func rtkRewrite(r Rtk, errw io.Writer, cmd string) (string, int, bool) {
+	if r == nil {
+		return "", 0, false // the secrets-only hook: rtk is never asked
+	}
+	if !r.Available() {
+		fmt.Fprintln(errw, "[rtk] WARNING: rtk is not installed or not in PATH. Hook cannot rewrite commands. Install: https://github.com/rtk-ai/rtk#installation")
+		return "", 0, false
+	}
+	// rtk rewrite was added in 0.23.0; older binaries warn and pass through.
+	if v := r.Version(); v != "" {
+		if m := versionRe.FindStringSubmatch(v); m != nil {
+			major, _ := strconv.Atoi(m[1])
+			minor, _ := strconv.Atoi(m[2])
+			if major == 0 && minor < 23 {
+				fmt.Fprintf(errw, "[rtk] WARNING: rtk %s.%s.%s is too old (need >= 0.23.0). Upgrade: cargo install rtk\n", m[1], m[2], m[3])
+				return "", 0, false
+			}
+		}
+	}
+	rewritten, code := r.Rewrite(cmd)
+	return strings.TrimRight(rewritten, "\n"), code, true // $(...) semantics of the shell hook
 }
 
 var versionRe = regexp.MustCompile(`(\d+)\.(\d+)\.(\d+)`)

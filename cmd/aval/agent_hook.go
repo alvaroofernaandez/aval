@@ -22,6 +22,7 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/agent/repoprofile"
 	"github.com/alvaroofernaandez/aval/internal/agent/rtkhook"
 	"github.com/alvaroofernaandez/aval/internal/core/doctor"
+	"github.com/alvaroofernaandez/aval/internal/core/secrets"
 	"github.com/alvaroofernaandez/aval/internal/deck"
 )
 
@@ -49,7 +50,11 @@ func runHook(args []string, c cmdIO) error {
 	case "guard":
 		runGuard(in, out, getenv)
 	case "rtk-rewrite":
-		rtkhook.Run(in, out, c.stderr, rtkhook.Lookup())
+		// One hook owns updatedInput for Bash: the secrets wrap first, else rtk.
+		rtkhook.Run(in, out, c.stderr, rtkhook.Lookup(), wrapDeclared)
+	case "secrets-wrap":
+		// The wrap alone, never rtk; register this or rtk-rewrite, not both (ADR 0013).
+		rtkhook.Run(in, out, c.stderr, nil, wrapDeclared)
 	case "pre-push":
 		return runPrePush(args[1:], in, out, c.stderr, getenv)
 	case "fmt":
@@ -65,7 +70,7 @@ func runHook(args []string, c cmdIO) error {
 		// can be mistaken for a block.
 		_ = lessons.Run(in, out, lessonsOptions(getenv))
 	default:
-		return newUsage("usage: aval hook lessons|repo-profile|relay-precompact|relay-sessionstart|relay-prompt|relay-sessionend|plan-gate|rate-guard|guard|rtk-rewrite|pre-push|fmt|done-gate (reads hook JSON on stdin)")
+		return newUsage("usage: aval hook lessons|repo-profile|relay-precompact|relay-sessionstart|relay-prompt|relay-sessionend|plan-gate|rate-guard|guard|rtk-rewrite|secrets-wrap|pre-push|fmt|done-gate (reads hook JSON on stdin)")
 	}
 	return nil
 }
@@ -211,4 +216,18 @@ func splitFlags(args []string, valued ...string) (pos []string, flags map[string
 		}
 	}
 	return pos, flags
+}
+
+// wrapDeclared runs a command the project's secrets manifest declares under
+// `aval secrets exec --` (ADR 0013). The repository is found with stats only;
+// a missing, unreadable or invalid manifest wraps nothing.
+func wrapDeclared(cwd, cmd string) (string, bool) {
+	if cwd == "" {
+		return "", false
+	}
+	runs, err := secrets.LoadRuns(secrets.ProjectRoot(cwd))
+	if err != nil {
+		return "", false
+	}
+	return secrets.Wrap(cmd, runs)
 }
