@@ -4,6 +4,7 @@ package api
 
 import (
 	"bufio"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"io/fs"
@@ -23,6 +24,8 @@ type Options struct {
 	Socket   string // where to listen; see SocketPath
 	Spawn    Spawner
 
+	ReplayMax int // bytes of output kept per terminal for replay; DefaultReplayMax when 0
+
 	connClosed func()     // called when a connection is done; tests set it
 	peerUID    func() int // the uid allowed to connect: os.Getuid unless a test sets it
 }
@@ -40,6 +43,8 @@ type Server struct {
 	conns     map[*conn]bool
 	subs      map[*conn]*subscriber
 	live      map[model.ID]*live
+	streams   map[model.ID]*stream // what each terminal printed, kept after it exits
+	replayMax int
 	panels    map[string]*panel // generative UI panels by id; memory only
 	review    reviewState
 	nextPanel int
@@ -62,7 +67,7 @@ func Listen(o Options) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Server{o: o, lock: lock, conns: map[*conn]bool{}, subs: map[*conn]*subscriber{}, live: map[model.ID]*live{}, panels: map[string]*panel{}}
+	s := &Server{o: o, lock: lock, conns: map[*conn]bool{}, subs: map[*conn]*subscriber{}, live: map[model.ID]*live{}, streams: map[model.ID]*stream{}, replayMax: cmp.Or(o.ReplayMax, DefaultReplayMax), panels: map[string]*panel{}}
 	if err := s.open(); err != nil {
 		return nil, errors.Join(err, lock.Close())
 	}

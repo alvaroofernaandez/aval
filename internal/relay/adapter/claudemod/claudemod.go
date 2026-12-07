@@ -40,6 +40,9 @@ type Envelope struct {
 	// prompt.submit. An auto compaction runs before that prompt joins the
 	// messages, so without it the capsule loses the request in flight.
 	Prompt string `json:"prompt,omitempty"`
+	// Reason is why the host refused a compaction the mod started (event
+	// compact_refused); empty on any other event.
+	Reason string `json:"reason,omitempty"`
 }
 
 // Usage is session.measure's context reading (S3 of spike #63: percent and
@@ -71,7 +74,7 @@ func Decode(raw []byte) (relay.Request, error) {
 	}
 	req := relay.Request{
 		Version: env.Version, Event: env.Event, Trigger: env.Trigger,
-		SessionID: env.SessionID, Model: env.Model,
+		SessionID: env.SessionID, Model: env.Model, Detail: env.Reason,
 		Reading:  relay.WireReading{Tokens: env.Usage.Tokens, Window: env.Usage.Window, Source: Source},
 		Messages: messages(env.Messages),
 	}

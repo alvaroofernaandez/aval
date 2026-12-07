@@ -136,3 +136,29 @@ Windows machine and have **not run**; nothing below is a claim that they pass.
 
 The exact steps for S1 `plugin`, S2, S4 and S7 are in follow-up issue #321. Each
 result lands there, and a gap becomes a further dated amendment.
+
+## Amendment (2026-12-07): S1 `plugin` failed; the trigger measured the wrong window
+
+Spike S1 `plugin` (#321) ran in an interactive session: a turn that ended at
+about 145k with a 233k compaction window did not compact, and `aval relay log`
+showed nothing. The mod swallowed every `$.session.compact()` error and dropped
+the measure answer, so the cause was invisible. Fix issue #344.
+
+- **Cause, found in the documented API.** `$.session.usage().context.window`
+  exists under that name, but it is the model's window; the window Claude Code
+  compacts against is `context.breakdown.rawMaxTokens`, which `usage({ breakdown })`
+  returns. With a 1M model window, 145k is 14% and the policy answers `none`
+  (the S1 policy table shows `none` at 1,000,000). This is the likely cause and
+  is unverified live. The mod now sends `rawMaxTokens`, and the model window
+  when the breakdown has none.
+- **Second hypothesis stays open.** The docs say `$.session.compact()` rejects
+  while a turn runs and do not say whether `turn.complete` counts as running.
+  The mod now reports a rejection or a `{ skip }` to `aval relay compact` as a
+  `compact_refused` event.
+- **Visible failure.** `aval relay compact` appends a line to `metrics.jsonl`
+  for every measure answer, with the window it read, and for every refusal, so
+  `aval relay log` shows both. With `AVAL_RELAY` other than 1 the mod still
+  starts no process (ADR 0007).
+
+S1 `plugin` must be rerun by the owner: `aval sync`, open a new session, end a
+turn above about 60% of the window with no commit, then `aval relay log`.

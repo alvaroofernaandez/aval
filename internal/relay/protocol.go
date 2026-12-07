@@ -22,6 +22,7 @@ type Request struct {
 	Messages    []WireMessage `json:"messages"`
 	Capsule     WireCapsule   `json:"capsule"`
 	Chain       []Link        `json:"chain,omitempty"`
+	Detail      string        `json:"detail,omitempty"` // free text a runtime reports, such as a refusal reason
 }
 
 // WireReading is a Reading on the wire.

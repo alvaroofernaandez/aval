@@ -15,6 +15,10 @@ type relayDoctorJSON struct {
 		Code   string `json:"code"`
 		Detail string `json:"detail"`
 	} `json:"findings"`
+	Limits []struct {
+		Code    string `json:"code"`
+		Runtime string `json:"runtime"`
+	} `json:"limits"`
 }
 
 // relayDoctorHome writes settings under a fresh home and, when mod is set, the mod

@@ -24,11 +24,14 @@ type Config struct {
 	File    string // under Dir
 	Layout  Layout
 	Windows bool // the entry has its own Windows command field
+	// Limit is the file under Dir that holds the early-trigger key; empty
+	// when the runtime has none (EarlyTrigger is false).
+	Limit string
 }
 
 func init() {
 	for name, c := range map[string]Config{
-		"codex":    {Dir: ".codex", File: "hooks.json", Layout: LayoutNested, Windows: true},
+		"codex":    {Dir: ".codex", File: "hooks.json", Layout: LayoutNested, Windows: true, Limit: "config.toml"},
 		"qwen":     {Dir: ".qwen", File: "settings.json", Layout: LayoutNested},
 		"gemini":   {Dir: ".gemini", File: "settings.json", Layout: LayoutNested},
 		"cursor":   {Dir: ".cursor", File: "hooks.json", Layout: LayoutFlat},
@@ -65,6 +68,12 @@ func (d Dialect) events() []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// Installed reports whether data, the runtime's hook config, holds aval's
+// relay entries: the relay is on for this runtime.
+func (d Dialect) Installed(data []byte) bool {
+	return bytes.Contains(data, []byte("hook relay "+d.Name+" "))
 }
 
 func (d Dialect) ours(cmd string) bool {

@@ -182,3 +182,23 @@ export function measureEnvelope(messages, usage, sessionId, prompt) {
   env.event = "measure";
   return env;
 }
+
+/**
+ * usage with the compaction window in context.window. `context.window` is the
+ * model's window (spike S1 of #321); the window Claude Code compacts against
+ * is the breakdown's rawMaxTokens. Without it usage is returned as is.
+ */
+export function withCompactionWindow(usage, detailed) {
+  const raw = detailed && detailed.context && detailed.context.breakdown && detailed.context.breakdown.rawMaxTokens;
+  if (!(raw > 0)) return usage;
+  return { ...usage, context: { ...usage.context, window: raw } };
+}
+
+/** The envelope that tells aval the host refused a compaction the mod started. */
+export function refusedEnvelope(usage, sessionId, reason) {
+  const env = envelope({ messages: [] }, usage, sessionId, "");
+  delete env.trigger;
+  env.event = "compact_refused";
+  env.reason = reason;
+  return env;
+}

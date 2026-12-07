@@ -62,6 +62,7 @@ flowchart TD
   cmd_aval --> lint
   cmd_aval --> relay
   cmd_aval --> relay_adapter_acp
+  cmd_aval --> relay_adapter_appserver
   cmd_aval --> relay_adapter_claudehook
   cmd_aval --> relay_adapter_claudemod
   cmd_aval --> relay_adapter_facts

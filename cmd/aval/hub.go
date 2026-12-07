@@ -296,9 +296,9 @@ func newHubServices(e hubEnv, home, repoFlag string, us uiSettings) (ui.Services
 	svc.SyncPreview = func() (*txsync.Outcome, error) {
 		o := syncOpt
 		o.DryRun = true
-		return txsync.Run(o)
+		return runSyncTx(o)
 	}
-	svc.Sync = func() (*txsync.Outcome, error) { return txsync.Run(syncOpt) }
+	svc.Sync = func() (*txsync.Outcome, error) { return runSyncTx(syncOpt) }
 
 	// The dev view runs this binary, so it needs a checkout to seed from and
 	// a Go toolchain on PATH for the sandbox's own builds.
@@ -345,7 +345,7 @@ func fixCheck(opt doctor.Options, store *backup.Store, id, home, goos string) ([
 		}
 		return lines, err
 	}
-	out, err := txsync.Run(txsync.Options{Repo: opt.Repo, Home: home, PrivateDir: opt.PrivateDir, GOOS: goos, Source: repoCommit(opt.Repo)})
+	out, err := runSyncTx(txsync.Options{Repo: opt.Repo, Home: home, PrivateDir: opt.PrivateDir, GOOS: goos, Source: repoCommit(opt.Repo)})
 	var lines []string
 	if out != nil {
 		if out.RolledBack {
