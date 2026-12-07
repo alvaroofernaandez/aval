@@ -60,6 +60,27 @@ func TestLoadRegistersTheGenerativeUIServer(t *testing.T) {
 	}
 }
 
+// The hand-written OpenCode config is kept whole as Native["opencode"]; a repo
+// without one loads as before.
+func TestLoadKeepsTheOpenCodeConfigAsNative(t *testing.T) {
+	repo := fixtureRepo(t)
+	cfg, err := agentcfg.Load(repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := cfg.Native[agentcfg.OpenCode]; ok {
+		t.Errorf("native = %v, want no opencode entry without a file", cfg.Native)
+	}
+	put(t, repo, "config/opencode/opencode.json", `{"model": "x/y"}`)
+	cfg, err = agentcfg.Load(repo)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := cfg.Native[agentcfg.OpenCode]["model"]; got != "x/y" {
+		t.Errorf("Native[opencode][model] = %v, want x/y", got)
+	}
+}
+
 func TestLoadReadsEveryPartOfTheRepo(t *testing.T) {
 	cfg, err := agentcfg.Load(fixtureRepo(t))
 	if err != nil {
