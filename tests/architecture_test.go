@@ -59,6 +59,7 @@ var archRules = []archRule{
 	{pkg: "internal/devmode/*", why: "leaf: the step table and runner behind aval dev check (ADR 0002, 2026-11-28)"},
 	{pkg: "internal/i18n", why: "leaf: message catalog and language selection (ADR 0006)"},
 	{pkg: "internal/relay", why: "leaf: I/O-free context relay core (ADR 0005)"},
+	{pkg: "internal/relay/adapter/acp", allow: []string{"internal/relay", "internal/relay/adapter/jsonrpc"}, why: "ACP client: shares the JSON-RPC transport (ADR 0002, 2026-12-07)"},
 	{pkg: "internal/relay/*", allow: []string{"internal/relay"}, why: "relay adapters: state files, runtime shims, facts"},
 	{pkg: "internal/testenv", why: "leaf: test-only helpers"},
 	{pkg: "tools/*", why: "leaf: build-time tools"},

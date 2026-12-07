@@ -4,6 +4,8 @@
 package acp
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"slices"
 	"strconv"
@@ -43,6 +45,7 @@ type tracker struct {
 	edited   []string
 	pending  strings.Builder // the agent message being streamed
 	messages []string
+	calls    int // tool calls so far, across sessions: the relay's turn count
 }
 
 func newTracker(runtime string) *tracker { return &tracker{runtime: runtime} }
@@ -68,6 +71,9 @@ func (t *tracker) observe(raw json.RawMessage) {
 		}
 		t.exact, t.used, t.size = true, u.Used, u.Size
 	case "tool_call", "tool_call_update":
+		if u.SessionUpdate == "tool_call" {
+			t.calls++
+		}
 		t.chars += len(u.Content) + len(u.RawInput) + len(u.RawOutput)
 		if u.Kind == "edit" {
 			for _, l := range u.Locations {
@@ -118,6 +124,18 @@ func (t *tracker) tail(budget int) []string {
 		out = append(out, t.messages[i])
 	}
 	return out
+}
+
+// fingerprint identifies the progress made: the edited files and the last
+// thing the agent said. Equal at two relays means nothing moved in between.
+func (t *tracker) fingerprint() string {
+	t.flush()
+	last := ""
+	if n := len(t.messages); n > 0 {
+		last = t.messages[n-1]
+	}
+	sum := sha256.Sum256([]byte(strings.Join(t.edited, "\n") + "\x00" + last))
+	return hex.EncodeToString(sum[:8])
 }
 
 // restart forgets the old session's size: the next session starts fresh.

@@ -80,6 +80,7 @@ flowchart TD
   core --> release
   core -.->|test| testenv
   relay_adapter_acp --> relay
+  relay_adapter_acp --> relay_adapter_jsonrpc
   relay_adapter_claudehook --> relay
   relay_adapter_claudemod --> relay
   relay_adapter_facts --> relay
@@ -123,6 +124,7 @@ flowchart TD
 | `internal/devmode/*` | nothing internal | - | leaf: the step table and runner behind aval dev check (ADR 0002, 2026-11-28) |
 | `internal/i18n` | nothing internal | - | leaf: message catalog and language selection (ADR 0006) |
 | `internal/relay` | nothing internal | - | leaf: I/O-free context relay core (ADR 0005) |
+| `internal/relay/adapter/acp` | `internal/relay`, `internal/relay/adapter/jsonrpc` | - | ACP client: shares the JSON-RPC transport (ADR 0002, 2026-12-07) |
 | `internal/relay/*` | `internal/relay` | - | relay adapters: state files, runtime shims, facts |
 | `internal/testenv` | nothing internal | - | leaf: test-only helpers |
 | `tools/*` | nothing internal | - | leaf: build-time tools |
