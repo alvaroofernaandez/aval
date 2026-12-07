@@ -11,7 +11,7 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/core/worktree"
 )
 
-func git(t *testing.T, dir string, args ...string) string {
+func git(t testing.TB, dir string, args ...string) string {
 	t.Helper()
 	c := exec.Command("git", args...)
 	c.Dir = dir
@@ -23,7 +23,7 @@ func git(t *testing.T, dir string, args ...string) string {
 	return strings.TrimSpace(string(out))
 }
 
-func write(t *testing.T, path, s string) {
+func write(t testing.TB, path, s string) {
 	t.Helper()
 	if err := os.WriteFile(path, []byte(s), 0o644); err != nil {
 		t.Fatal(err)
@@ -31,7 +31,7 @@ func write(t *testing.T, path, s string) {
 }
 
 // repo is a git repo with one commit that ignores .env* and .worktrees.
-func repo(t *testing.T) string {
+func repo(t testing.TB) string {
 	t.Helper()
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git is not installed")
