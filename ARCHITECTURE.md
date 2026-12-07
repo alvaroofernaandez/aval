@@ -29,6 +29,7 @@ Layers, from the top: `cmd/aval` may import anything; `ui/cli` sits on `ui`, `ui
 | `internal/core/agentcfg/pi` | core | The Pi coding agent adapter: renders an isolated Pi agent directory (AGENTS.md with the shared rules, settings, mcp.json, skills, prompts), reports what Pi cannot express, and refuses any API key. |
 | `internal/core/generation` | core | Immutable, content-addressed generations: every adapter's rendering stored read-only under ~/.aval/generations/<id>/ (id gen-<16 hex> of the content hash), listed and diffed. |
 | `internal/core/secrets` | core | Keeps tokens in the OS keychain behind a Store port; values are never printed. |
+| `internal/core/model` | core | The aval core model: workspaces, tabs, panes and terminals, a pure layout tree, and its snapshot and journal on disk. |
 | `internal/ui` | ui | The hub: themes, screens, the preview, confirm, run, result rhythm. |
 | `internal/ui/caps` | leaf | Detects what the terminal can render, from the environment only. |
 | `internal/ui/cli` | ui | Status glyphs and words for plain command output. |
