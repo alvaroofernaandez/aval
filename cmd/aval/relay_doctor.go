@@ -35,10 +35,20 @@ type relayLimit struct {
 // limitNoEarlyTrigger: aval cannot compact before the runtime's own threshold.
 const limitNoEarlyTrigger = "no-early-trigger"
 
-// dialectLimits lists the runtimes whose relay hooks are installed under home
-// and cannot be triggered early.
-func dialectLimits(home string) []relayLimit {
-	out := []relayLimit{}
+// limitUserEarlyTrigger: the user set the runtime's own compaction limit, so
+// aval did not write its own and the relay compacts where the user said.
+const limitUserEarlyTrigger = "early-trigger-user"
+
+var limitKeys = map[string]string{
+	limitNoEarlyTrigger:   i18n.Key("cli.relay.doctor.limit"),
+	limitUserEarlyTrigger: i18n.Key("cli.relay.doctor.limit.user"),
+}
+
+// dialectDoctor reads the runtimes whose relay hooks are installed under home.
+// A runtime with no early trigger is a limit; so is one whose early-trigger
+// key is the user's, not aval's: aval left it as it is. Both are information.
+func dialectDoctor(home string) []relayLimit {
+	limits := []relayLimit{}
 	names := make([]string, 0, len(hookdialect.All))
 	for n := range hookdialect.All {
 		names = append(names, n)
@@ -46,15 +56,24 @@ func dialectLimits(home string) []relayLimit {
 	sort.Strings(names)
 	for _, n := range names {
 		d := hookdialect.All[n]
-		if d.Config.Layout == hookdialect.LayoutNone || d.EarlyTrigger {
+		if d.Config.Layout == hookdialect.LayoutNone {
 			continue
 		}
-		raw, err := os.ReadFile(filepath.Join(home, filepath.FromSlash(d.Config.Dir), filepath.FromSlash(d.Config.File)))
-		if err == nil && strings.Contains(string(raw), "hook relay "+n+" ") {
-			out = append(out, relayLimit{Code: limitNoEarlyTrigger, Runtime: n})
+		dir := filepath.Join(home, filepath.FromSlash(d.Config.Dir))
+		raw, err := os.ReadFile(filepath.Join(dir, filepath.FromSlash(d.Config.File)))
+		if err != nil || !d.Installed(raw) {
+			continue
+		}
+		if !d.EarlyTrigger {
+			limits = append(limits, relayLimit{Code: limitNoEarlyTrigger, Runtime: n})
+			continue
+		}
+		cfg, _ := os.ReadFile(filepath.Join(dir, filepath.FromSlash(d.Config.Limit)))
+		if d.LimitOf(cfg) == hookdialect.LimitUser {
+			limits = append(limits, relayLimit{Code: limitUserEarlyTrigger, Runtime: n})
 		}
 	}
-	return out
+	return limits
 }
 
 // readRelayDoctor reads the live settings and the mod directory, nothing else:
@@ -85,7 +104,7 @@ func readRelayDoctor(c cmdIO) (relayDoctorReport, error) {
 	if w, ok := env[envWindow].(string); ok {
 		facts.Window, _ = strconv.Atoi(w)
 	}
-	rep.Limits = dialectLimits(home)
+	rep.Limits = dialectDoctor(home)
 	if found := relay.Diagnose(facts); found != nil {
 		rep.Findings = found
 	}
@@ -163,7 +182,7 @@ func printRelayDoctor(rep relayDoctorReport, flags uiFlags, c cmdIO) error {
 		rows = append(rows, [2]string{tr.T("cli.relay.doctor.label", nil), tr.T(doctorKeys[f.Code], i18n.Args{"detail": f.Detail, "mod": rep.mod})})
 	}
 	for _, l := range rep.Limits {
-		rows = append(rows, [2]string{tr.T("cli.relay.doctor.limit.label", nil), tr.T("cli.relay.doctor.limit", i18n.Args{"runtime": l.Runtime})})
+		rows = append(rows, [2]string{tr.T("cli.relay.doctor.limit.label", nil), tr.T(limitKeys[l.Code], i18n.Args{"runtime": l.Runtime})})
 	}
 	if err := writeRows(c.stdout, rows); err != nil {
 		return fmt.Errorf("relay doctor: %w", err)

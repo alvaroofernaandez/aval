@@ -1245,10 +1245,17 @@ aval relay doctor    # mod loaded, window matches, slow SessionStart hooks; exit
   summary. `aval relay enable` writes those hook entries for each of Codex, Qwen Code, Gemini CLI,
   Cursor, Windsurf, Copilot and Kimi Code whose config directory exists, and `aval relay disable`
   removes them. The Claude Code part (the mod and its settings) applies only when `~/.claude`
-  exists, and `enable` fails only when no supported agent is present; `aval sync` never turns them on and entries that are not aval's are left alone.
-  Antigravity, Kiro and Trae have a hook dialect but no installer yet. None of these agents has
-  been verified against the real program, so each stays at the floor tier, and `aval relay doctor`
-  lists, as a limit and not a problem, that aval cannot compact before the agent does.
+  exists, and `enable` fails only when no supported agent is present; `aval sync` never turns the hooks on, and entries that are not aval's are left alone.
+  Antigravity, Kiro and Trae have a hook dialect but no installer yet. Codex is verified against the
+  real program (codex 0.155.1, spike C1); the others are not, so they stay at the floor tier, and
+  `aval relay doctor` lists, as a limit and not a problem, that aval cannot compact before the agent does.
+- Codex is the exception: while the relay is on, `aval relay enable` and `aval sync` write
+  `model_auto_compact_token_limit` into `~/.codex/config.toml`, so Codex compacts at the relay's hard
+  threshold for its default window (60% of 258400, 155040 tokens with the default policy;
+  `AVAL_RELAY_HARD_TOKENS` moves it) and the capsule follows each compaction. The line carries an
+  `# aval-relay` comment: that comment is how aval knows the value is its own. `aval relay disable`, or a
+  sync with the relay off, removes only a line that has it. A `model_auto_compact_token_limit` you wrote
+  yourself is never touched, and `aval relay doctor` lists it as information (exit 0).
 - Agents that speak the Agent Client Protocol (opencode, Gemini CLI, Zed) relay through a new
   session instead of a mod:
   - `aval relay run [--task <text>] [--approve] -- <agent command...>` drives the agent

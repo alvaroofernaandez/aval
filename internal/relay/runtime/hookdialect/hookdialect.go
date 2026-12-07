@@ -64,6 +64,9 @@ type Dialect struct {
 	Weak bool
 	// EarlyTrigger: aval can compact before the runtime's own threshold.
 	EarlyTrigger bool
+	// Window is the context window tokens assumed when aval sets the early
+	// trigger, which is written before any session reports its own.
+	Window int
 	// Config is where the runtime reads its hook entries (under the home
 	// directory); the zero value means aval does not install them.
 	Config Config
@@ -88,6 +91,7 @@ func (d Dialect) Tier() relay.Tier { return relay.TierOf(d.Capabilities(), relay
 var All = map[string]Dialect{
 	"codex": {
 		Name: "codex", Format: "codex", Weak: true, Verified: true, // spike C1 passed on 0.155.1 (#323)
+		EarlyTrigger: true, Window: 258_400, // model_auto_compact_token_limit moves the compaction; 258400 is the default model's info.model_context_window
 		Caps: relay.Capabilities{Compaction: relay.CompactionSteer, Inject: true, MCP: true, Rules: true},
 		Keys: Keys{Session: []string{"session_id"}, CWD: []string{"cwd"}, Transcript: []string{"transcript_path"}, Source: []string{"source"}},
 		Events: map[string]Event{
