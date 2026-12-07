@@ -19,7 +19,7 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/i18n"
 )
 
-const secretsUsage = "usage: aval secrets set NAME | get NAME [--show] | list | rm NAME | import [FILE] | exec [NAME[,NAME2]] -- cmd [args] | headers Header=NAME[,Header2=NAME2] | request NAME \"<why>\" | gen NAME [--length N] | capture NAME -- cmd [args]"
+const secretsUsage = "usage: aval secrets set NAME | get NAME [--show] | list | rm NAME | import [FILE] | exec [NAME[,NAME2]] -- cmd [args] | headers Header=NAME[,Header2=NAME2] | request NAME \"<why>\" | gen NAME [--length N] | capture NAME -- cmd [args] | scan"
 
 // secretsDeps is what the command needs from the machine: the keychain and the
 // way a child process starts.
@@ -110,6 +110,8 @@ func runSecrets(sub []string, c cmdIO, d secretsDeps) error {
 		return secretsGen(sub[1:], d)
 	case "capture":
 		return secretsCapture(sub[1:], c, d)
+	case "scan":
+		return secretsScan(sub[1:], c, d)
 	}
 	return newUsage(secretsUsage)
 }

@@ -157,6 +157,11 @@ var englishCLI = catalog{
 	"cli.secrets.requested": {other: "aval: secret {name} requested and pending in .aval/secrets.manifest; store it with aval secrets set {name} (or gen, or capture)"},
 	"cli.secrets.pending":   {other: "secret {name} is pending: it was requested and has no value yet; store it with aval secrets set {name} (or gen, or capture)"},
 
+	// secrets scan
+	"cli.secrets.scan.gen":      {other: "{name} {at} missing: aval secrets gen {name}"},
+	"cli.secrets.scan.request":  {other: "{name} {at} missing: aval secrets request {name} \"<why>\""},
+	"cli.secrets.scan.provided": {one: "{count} variable already provided (manifest or keychain)", other: "{count} variables already provided (manifest or keychain)"},
+
 	// deps
 	"cli.deps.usage":          {other: "usage: aval deps [--json] [--layer harness|agent|env]"},
 	"cli.deps.unknown_layer":  {other: "unknown layer {layer}; use harness, agent or env"},
