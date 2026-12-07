@@ -1,0 +1,64 @@
+{
+  "title": "aval core: one socket for every client",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · core-socket", "title": "Start a job in the background, come back for its result", "lede": "aval ctl runs a command inside aval core, sends it text and waits for its exit code, the way hc does for Herdr.", "note": "The promise: delegating a long command no longer needs Herdr."},
+    {"layout": "statement", "eyebrow": "First, one word", "title": "The socket is the door into aval core", "lede": "A private file on your machine that only your user can open. Every client talks to the core through it, with the same messages."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "Without one door, every client invents its own", "items": [
+      {"title": "Herdr stays", "text": "Background jobs still need hc and the Herdr daemon.", "tone": "warn"},
+      {"title": "Clients drift", "text": "The desktop and ctl would each guess how the core works.", "tone": "warn"},
+      {"title": "A slow reader hurts", "text": "One stuck client must never freeze the core for the rest.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "How it works", "title": "Four commands cover the delegation loop", "items": [
+      {"title": "run --bg", "text": "Start a command; get back an id such as t1."},
+      {"title": "send", "text": "Type text into it, as if at the keyboard."},
+      {"title": "wait", "text": "Block until it ends; exit with its code, or 124 on timeout.", "tone": "good"},
+      {"title": "ls and kill", "text": "See every terminal, or stop one."}
+    ]},
+    {"layout": "timeline", "eyebrow": "An example", "title": "An agent delegates the test suite", "items": [
+      {"tag": "10:00", "title": "aval ctl run --bg go test ./...", "text": "The core answers t1."},
+      {"tag": "10:00", "title": "aval ctl wait t1 --timeout 10m", "text": "The agent waits; the desktop shows the output live."},
+      {"tag": "10:03", "title": "The tests end", "text": "wait exits with the suite's code and prints its last lines.", "tone": "good"}
+    ]},
+    {"layout": "checklist", "eyebrow": "What is guaranteed", "title": "What the door always keeps", "items": [
+      {"title": "Only you", "text": "Socket 0600 in a 0700 folder; another user's connection is refused."},
+      {"title": "One core", "text": "A second core on the same state folder stops with a clear error."},
+      {"title": "Same language", "text": "A client with another protocol version is told so, not misread."},
+      {"title": "State never lost", "text": "Agent state reaches every client, in order, even a slow one."}
+    ]},
+    {"layout": "section", "eyebrow": "Part two", "title": "Inside: how it is built", "lede": "A server, a client, a terminal seam and a bounded queue per client."},
+    {"layout": "flow", "eyebrow": "The pieces", "title": "Client, server, model, terminals", "items": [
+      {"title": "Client", "text": "Dials, says hello with the version, calls."},
+      {"title": "Server", "text": "Lock, socket, peer check, one handler per connection.", "tone": "good"},
+      {"title": "Model and store", "text": "Every change applied, then journaled (#12)."},
+      {"title": "Terminal seam", "text": "Starts a command; #11 plugs the PTY in here."}
+    ]},
+    {"layout": "steps", "eyebrow": "Backpressure", "title": "A slow client loses output, never state", "items": [
+      {"title": "Queue of 256", "text": "Each client gets its own bounded queue."},
+      {"title": "Full: drop old output", "text": "The oldest output event goes; a gap marker counts it.", "tone": "warn"},
+      {"title": "State always kept", "text": "agent.state and model.changed are never dropped.", "tone": "good"},
+      {"title": "Still stuck: closed", "text": "Only state left and still full: that client is closed."}
+    ]},
+    {"layout": "table", "eyebrow": "Decisions taken", "title": "Why it is built this way", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["JSON lines", "Any language reads it, the Rust desktop first", "A binary frame"],
+      ["A lock file with flock", "The kernel frees it when the core dies", "Probing the socket"],
+      ["wait answered by the server", "One request, one answer", "Filtering events in the client"],
+      ["Pipes until #11", "ctl works today; the PTY plugs into the same seam", "Copying the spike"]
+    ]},
+    {"layout": "table", "eyebrow": "The map", "title": "Where each part lives", "columns": ["Part", "Where"], "rows": [
+      ["Protocol and server", "internal/core/api"],
+      ["Client", "internal/core/client"],
+      ["aval ctl", "cmd/aval/ctl.go"],
+      ["Socket", "$XDG_RUNTIME_DIR/aval/core.sock, else the state folder"],
+      ["Protocol reference", "docs/core-protocol.md"]
+    ]},
+    {"layout": "steps", "eyebrow": "The road", "title": "Five chained pull requests after this plan", "items": [
+      {"title": "T1 server", "text": "Lock, socket, handshake, ls.", "tone": "good"},
+      {"title": "T2 terminals", "text": "run, send, wait, kill and the model."},
+      {"title": "T3 events", "text": "Subscribe, queue, gap marker."},
+      {"title": "T4 ctl", "text": "Commands, exit codes, golden."},
+      {"title": "T5 docs", "text": "Protocol reference, guide, changelog."}
+    ]},
+    {"layout": "closing", "eyebrow": "Next step", "title": "Write the first failing test", "lede": "ls on a fresh core must return an empty list."}
+  ]
+}
