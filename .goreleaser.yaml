@@ -40,3 +40,26 @@ changelog:
     - {title: Fixes, regexp: '^fix(\(.+\))?:', order: 2}
     - {title: Performance, regexp: '^perf(\(.+\))?:', order: 3}
     - {title: Other changes, order: 999}
+
+# The tap holds a cask: `brews` (formulas) is deprecated since GoReleaser v2.10 and the
+# docs send precompiled binaries to `homebrew_casks`. The generated cask lists the macOS and Linux archives.
+# skip_upload: auto leaves the tap alone for -rc and -beta tags. The token comes from the
+# environment and release.yml passes it to the GoReleaser step of the publish job only;
+# tests/homebrew_tap_test.go pins both.
+homebrew_casks:
+  - name: aval
+    repository:
+      owner: alvaroofernaandez
+      name: homebrew-tap
+      token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
+    directory: Casks
+    homepage: https://github.com/alvaroofernaandez/aval
+    description: Engineering harness for AI coding agents
+    license: MIT
+    skip_upload: auto
+    commit_msg_template: "chore: aval {{ .Tag }}"
+    # The binary is not notarized: drop the quarantine flag so macOS runs it.
+    hooks:
+      post:
+        install_steps: |
+          run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/aval"]
