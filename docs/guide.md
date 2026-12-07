@@ -1251,6 +1251,32 @@ aval relay doctor    # mod loaded, window matches, slow SessionStart hooks; exit
 - What is not proven yet: the trigger at a turn boundary and on a cold cache, subagents,
   Windows, and any saving in cost. The plan and the open probes are in `odd/tasks/relay.md`.
 
+### 🧱 The relay floor: any runtime with MCP (experimental)
+
+A runtime that cannot replace its own context still gets a cooperative relay (tier T3: one
+action from you). It needs only an MCP server and a rules file:
+
+- `aval relay mcp` is a stdio MCP server (register it in the runtime's MCP config as the
+  command `aval` with the arguments `relay mcp`). Tools: `relay_status`, `relay_checkpoint`,
+  `relay_resume`, `relay_ledger`, and the jobs below. Every result ends with `relay: due` or
+  `relay: ok`. One chain per working tree (`AVAL_RELAY_CHAIN` names another), and a handoff is
+  adopted by the first chat that resumes it. Its context reading is a heuristic (the server's
+  own traffic), with an error bound of 50%.
+- `aval relay resume --print` prints the newest handoff as a prompt to paste into a chat that
+  cannot call the tools, which is also the whole relay when MCP is blocked (tier T4).
+- `config/shared/relay-rules.tmpl` is the one template of the rules block. `aval rules sync`
+  writes it between `<!-- aval:relay:begin -->` and `<!-- aval:relay:end -->` in each runtime's
+  rules file (OpenCode's `AGENTS.md` today), sized by tier: nothing at T0, two lines at T1 and
+  T2, the full protocol at T3, a pointer at T4. `aval rules sync --check` reports a drift and
+  exits 1; text outside the markers is never touched.
+- `aval job run -- <command>` starts a durable job: a detached supervisor keeps the command
+  running after the chat, the relay or the runtime ends. `aval job status|tail|attach|kill <id>`
+  and `aval job list [--json]` follow it; `tail` returns what this working tree's chain has not
+  read yet, with secrets masked. The same five operations are the MCP tools `job_run`,
+  `job_status`, `job_tail`, `job_kill` and `job_list`. Jobs live under
+  `$XDG_STATE_HOME/aval/jobs`. Unverified: the Windows detach flags (no Windows host was
+  available).
+
 ---
 
 ## 🐚 Shell and tools

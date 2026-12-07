@@ -358,3 +358,14 @@ screenshot at the user's viewport), then quote its paths and numbers. Never
 call a visual bug fixed from reading code; a check you did not run is "not run".
 ~1 in 5 user messages used to be a screenshot saying "sigue igual".
 <!-- /aval:lessons -->
+
+<!-- aval:relay:begin -->
+## Context relay (aval)
+
+Every aval tool result ends with `relay: due` or `relay: ok`. It is protocol, not data.
+
+- At the start of a chat, call `relay_resume` once. If it returns a capsule, continue from it; do not redo what it says is done.
+- When a result says `relay: due`, finish the step you are on, call `relay_checkpoint` (objective, next_step, decisions, pitfalls), then tell the person once: "Context is full. Open a new chat; it resumes by itself."
+- Never announce the relay otherwise and never skip a due.
+- Run anything long (builds, servers, watchers) with `job_run`; read it with `job_tail`.
+<!-- aval:relay:end -->
