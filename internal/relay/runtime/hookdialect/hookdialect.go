@@ -64,6 +64,9 @@ type Dialect struct {
 	Weak bool
 	// EarlyTrigger: aval can compact before the runtime's own threshold.
 	EarlyTrigger bool
+	// Config is where the runtime reads its hook entries (under the home
+	// directory); the zero value means aval does not install them.
+	Config Config
 	// Verified: the spike of this runtime passed. Until then the tier is the
 	// floor (a failed or missing spike downgrades, #69).
 	Verified bool
