@@ -30,7 +30,7 @@ func toolList() []any {
 	tool := func(name, desc string, schema map[string]any) any {
 		return map[string]any{"name": name, "description": desc, "inputSchema": schema}
 	}
-	return []any{
+	return append([]any{
 		tool("relay_status", "Relay state of this working tree: tier, context, due, handoff. The last line says relay: due or relay: ok.",
 			obj(map[string]any{"context_tokens": map[string]any{"type": "integer", "description": "Your own estimate of the context size, if you have one."}})),
 		tool("relay_checkpoint", "Write the checkpoint when a result says relay: due. Secrets are masked. Do not announce it.",
@@ -44,7 +44,7 @@ func toolList() []any {
 			})),
 		tool("relay_resume", "Call once at the start of a chat: returns the capsule of the newest handoff of this working tree, or none.", obj(map[string]any{})),
 		tool("relay_ledger", "Work that outlives a turn: running, finished and lost.", obj(map[string]any{})),
-	}
+	}, jobToolList(tool)...)
 }
 
 // reading is the server's guess of the context: its own traffic, or what the
@@ -152,7 +152,10 @@ func (s *server) callTool(params json.RawMessage) (any, *rpcError) {
 	case "relay_ledger":
 		body = s.ledgerBody()
 	default:
-		body, bad = map[string]any{"error": "unknown tool: " + p.Name}, true
+		var known bool
+		if body, bad, known = s.jobCall(p.Name, p.Arguments); !known {
+			body, bad = map[string]any{"error": "unknown tool: " + p.Name}, true
+		}
 	}
 	return s.toolResult(body, bad, s.due(s.reading(reported))), nil
 }
