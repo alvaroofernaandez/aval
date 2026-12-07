@@ -81,7 +81,7 @@ func TestScanSkips(t *testing.T) {
 
 func TestMissing(t *testing.T) {
 	needs := []Need{{"A", "a.go", 1}, {"B", "b.go", 1}, {"C", "c.go", 1}}
-	got, provided := Missing(needs, []Entry{{"A", "a_key"}}, []string{"B", "OTHER"})
+	got, provided := Missing(needs, []Entry{{Var: "A", Name: "a_key"}}, []string{"B", "OTHER"})
 	if want := []Need{{"C", "c.go", 1}}; !slices.Equal(got, want) || provided != 2 {
 		t.Errorf("Missing = %v, %d; want %v, 2", got, provided, want)
 	}
