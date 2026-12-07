@@ -70,7 +70,7 @@ func runHook(args []string, c cmdIO) error {
 		// can be mistaken for a block.
 		_ = lessons.Run(in, out, lessonsOptions(getenv))
 	default:
-		return newUsage("usage: aval hook lessons|repo-profile|relay-precompact|relay-sessionstart|relay-prompt|relay-sessionend|plan-gate|rate-guard|guard|rtk-rewrite|secrets-wrap|pre-push|fmt|done-gate (reads hook JSON on stdin)")
+		return newUsage("usage: aval hook " + strings.Join(hookNames, "|") + " (reads hook JSON on stdin)")
 	}
 	return nil
 }

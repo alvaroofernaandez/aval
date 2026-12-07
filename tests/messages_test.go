@@ -278,7 +278,7 @@ func TestMessagesTools(t *testing.T) {
 	runMessages(t, []msgCase{
 		{name: "rules sync without the shared block", setup: noBlock, args: []string{"rules", "sync", "--repo", "DIR/repo"}, code: 1, stderr: "error: rules sync: no block found in DIR/repo/config/claude/CLAUDE.md\n"},
 		{name: "pdf assets with a missing brand dir", setup: emptyDir("project"), args: []string{"pdf", "assets", "DIR/project", "--brand-dir", "DIR/gone"}, code: 1, stderr: "error: Brand image directory not found: DIR/gone\n"},
-		{name: "dev check with an unknown step", args: []string{"dev", "check", "--only", "nope"}, code: 1, stderr: "error: unknown step \"nope\" (steps: gofmt, vet, test, npm, actionlint, agents, gitleaks)\n"},
+		{name: "dev check with an unknown step", args: []string{"dev", "check", "--only", "nope"}, code: 1, stderr: "error: unknown step \"nope\" (steps: gofmt, vet, test, npm, actionlint, gitleaks)\n"},
 		{name: "dev check with a stray argument", args: []string{"dev", "check", "extra"}, code: 1, stderr: "error: usage: aval dev check [--fast] [--only NAME] [--list] [--keep-going]: unexpected argument \"extra\"\n"},
 		{name: "dev inside a dev shell", args: []string{"dev"}, env: []string{"AVAL_DEV=1"}, code: 1, stderr: "error: already inside an aval dev shell (AVAL_DEV=1); exit it first, or pass --nested to stack another sandbox\n"},
 	})
@@ -317,6 +317,8 @@ Health
                             [--by project|session|day|consumer] [--window 5h|7d] [--json] [--check]
   aval deps               external tools aval relies on, and which are missing
                             [--json] [--layer harness|agent|env]
+  aval lint               validate skills, links, hooks, MCP files and agent rules, offline
+                            [path] [--json]
   aval context            context floor: tokens loaded before the first prompt
                             floor [--session <id>] [--project-dir <dir>]
   aval version            version, commit, build date and channel
@@ -422,6 +424,8 @@ Salud
                             [--by project|session|day|consumer] [--window 5h|7d] [--json] [--check]
   aval deps               herramientas externas de las que depende aval, y cuáles faltan
                             [--json] [--layer harness|agent|env]
+  aval lint               valida skills, enlaces, hooks, archivos MCP y reglas de agente, sin conexión
+                            [path] [--json]
   aval context            suelo de contexto: tokens cargados antes del primer prompt
                             floor [--session <id>] [--project-dir <dir>]
   aval version            versión, commit, fecha de compilación y canal
