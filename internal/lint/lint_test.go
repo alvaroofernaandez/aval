@@ -106,7 +106,7 @@ func TestAnUnreadableFileIsAFindingNotASkip(t *testing.T) {
 	r := Run(failingFS{m, "skills/a/SKILL.md"}, Rules(), Options{})
 	eq(t, "unreadable", refs(r, "skill-frontmatter"), []string{"read"})
 	eq(t, "it still counts as inspected", r.Checked["skill-frontmatter"], 1)
-	eq(t, "fails the run", r.Errors(), 1)
+	eq(t, "fails the run, once per rule that reads it", r.Errors(), 2)
 }
 
 func TestSkillFrontmatter(t *testing.T) {
@@ -136,4 +136,67 @@ func TestSkillFrontmatter(t *testing.T) {
 			t.Errorf("%s: severity %q, want error", f.Path, f.Severity)
 		}
 	}
+}
+
+func TestMarkdownLinks(t *testing.T) {
+	t.Parallel()
+	a := lines(
+		"[ok](b.md) [dir](sub/) [anchor](#x) [web](https://x.y/z) [mail](mailto:a@b.c)", // 1
+		"[bad](missing.md)",                       // 2
+		"[frag](b.md#sec) [badfrag](gone.md#sec)", // 3
+		"`[code](nope.md)`",                       // 4
+		"```",                                     // 5
+		"[fenced](nope2.md)",                      // 6
+		"```",                                     // 7
+		"[root](/docs/b.md) [rootbad](/nope3.md)",            // 8
+		"[ref]: missing2.md",                                 // 9
+		"[sp](my%20file.md) [t](b.md \"title\") [a](<b.md>)", // 10
+		"![img](pic.png)",                                    // 11
+	)
+	r := Run(tree(map[string]string{
+		"docs/a.md":       a,
+		"docs/b.md":       "x\n",
+		"docs/sub/x.md":   "x\n",
+		"docs/my file.md": "x\n",
+		"docs/pic.png":    "x",
+		"x/testdata/z.md": "[bad](missing.md)\n",
+		// Templates carry placeholders for the links of the file they make.
+		"docs/assets/template.md": "[es](vX.Y.Z.es.md)\n",
+		"docs/SKILL-TEMPLATE.md":  "[a](assets/)\n",
+	}), Rules(), Options{})
+	eq(t, "findings", at(r, "md-links"), []string{"docs/a.md:2", "docs/a.md:3", "docs/a.md:8", "docs/a.md:9"})
+	eq(t, "refs", refs(r, "md-links"), []string{"missing.md", "gone.md#sec", "/nope3.md", "missing2.md"})
+	eq(t, "checked", r.Checked["md-links"], 4)
+}
+
+const settings = `{
+  "hooks": {"PreToolUse": [{"matcher": "Bash", "hooks": [
+    {"type": "command", "command": "a=\"$HOME/.local/bin/aval\"; [ -x \"$a\" ] && \"$a\" hook guard || true"},
+    {"type": "command", "command": "\"$a\" hook nope"},
+    {"type": "command", "command": "aval frobnicate --x"},
+    {"type": "command", "command": "./scripts/missing.sh"},
+    {"type": "command", "command": "./scripts/there.sh arg"},
+    {"type": "command", "command": "echo hi"}
+  ]}]},
+  "statusLine": {"type": "command", "command": "\"$a\" statusline || echo claude"}
+}`
+
+func TestHookCommands(t *testing.T) {
+	t.Parallel()
+	opts := Options{Commands: []string{"hook", "statusline"}, Hooks: []string{"guard"}}
+	r := Run(tree(map[string]string{
+		"config/settings.json":       settings,
+		"scripts/there.sh":           "#!/bin/sh\n",
+		"other/settings.json":        "{not json",
+		"pkg/testdata/settings.json": "{not json",
+	}), Rules(), opts)
+	eq(t, "refs", refs(r, "hook-commands"), []string{"nope", "frobnicate", "./scripts/missing.sh", "json"})
+	eq(t, "checked", r.Checked["hook-commands"], 2)
+}
+
+func TestHookCommandsWithoutNamesIsAnErrorNotASkip(t *testing.T) {
+	t.Parallel()
+	r := Run(tree(map[string]string{"settings.json": `{"statusLine":{"command":"aval hook guard"}}`}), Rules(), Options{})
+	eq(t, "refs", refs(r, "hook-commands"), []string{"options"})
+	eq(t, "errors", r.Errors(), 1)
 }
