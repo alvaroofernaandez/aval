@@ -41,10 +41,11 @@ func TestRunBudgetUnderBudgetAndJSON(t *testing.T) {
 	testenv.SkipWindows(t, "the fixture hook is a POSIX shell script")
 	home := budgetHome(t, "#!/bin/sh\nexit 0\n")
 	var out bytes.Buffer
-	// A generous ceiling keeps this independent of machine load; the budget
-	// logic itself is covered in internal/agent/budget.
-	if err := runBudget(home, []string{"--json", "--runs", "3", "--hook-budget", "1s"}, &out); err != nil {
-		t.Fatalf("err = %v, want nil", err)
+	// Generous ceilings keep this independent of machine load: a timed-out run
+	// counts as over, so the timeout needs the same slack as the budget. The
+	// budget logic itself is covered in internal/agent/budget.
+	if err := runBudget(home, []string{"--json", "--runs", "3", "--hook-budget", "1m", "--timeout", "1m"}, &out); err != nil {
+		t.Fatalf("err = %v, want nil\n%s", err, out.String())
 	}
 	var r struct {
 		Agents []struct {

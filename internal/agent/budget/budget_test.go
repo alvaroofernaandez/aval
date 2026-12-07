@@ -284,7 +284,9 @@ func TestExecFormHookIsMeasured(t *testing.T) {
 	home := t.TempDir()
 	settings := fmt.Sprintf(`{"hooks":{"PreToolUse":[{"matcher":"Edit","hooks":[{"type":"command","command":%q,"args":["-test.run=^$"]}]}]}}`, os.Args[0])
 	write(t, filepath.Join(home, ".claude", "settings.json"), settings)
-	r, err := Run(Options{Home: home, Runs: 2, Timeout: 5 * time.Second, HookBudget: 5 * time.Second})
+	// The hook is this test binary: under -race on a loaded machine it can take
+	// seconds to start, so the timeout is a ceiling no load reaches (#125).
+	r, err := Run(Options{Home: home, Runs: 2, Timeout: time.Minute, HookBudget: time.Minute})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -327,7 +329,9 @@ func TestGuardHookHasATenMillisecondBudget(t *testing.T) {
 	  {"type":"command","command":"cat >/dev/null; sleep 0.06 # aval hook guard"},
 	  {"type":"command","command":"cat >/dev/null; sleep 0.06 # another hook"}]}]}}`)
 
-	r, err := Run(Options{Home: home, Runs: 2, Timeout: 2 * time.Second, HookBudget: 500 * time.Millisecond})
+	// The generic budget and the timeout are ceilings no load reaches, so
+	// "another hook is under budget" holds on a loaded machine (#125).
+	r, err := Run(Options{Home: home, Runs: 2, Timeout: time.Minute, HookBudget: time.Minute})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -338,7 +342,7 @@ func TestGuardHookHasATenMillisecondBudget(t *testing.T) {
 	if guard.BudgetMs != 10 || !guard.Over {
 		t.Errorf("the guard hook must be held to 10 ms and be over with a 60 ms sleep: %+v", guard)
 	}
-	if other.BudgetMs != 500 || other.Over {
+	if other.BudgetMs != 60000 || other.Over {
 		t.Errorf("another hook keeps the generic budget: %+v", other)
 	}
 	if !r.Over {
