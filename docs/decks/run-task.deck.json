@@ -1,0 +1,55 @@
+{
+  "title": "aval run --task",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · run-task", "title": "One command starts a task and tells you when it ends", "lede": "Today you create a branch, a worktree and a terminal, start the agent, paste the task, then keep checking. aval run does all of it and sends a notification.", "note": "What changes for the person: one command instead of five manual steps."},
+    {"layout": "statement", "eyebrow": "First, one word", "title": "A run is one task item with its own agent", "lede": "One line of an odd/tasks file, one worktree, one agent, and a small file that remembers how it is going."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "Parallel work is slow to start and easy to lose", "items": [
+      {"title": "Five manual steps", "text": "Branch, worktree, terminal, agent, paste the text.", "tone": "warn"},
+      {"title": "Terminals to poll", "text": "You open each one to learn if it finished.", "tone": "warn"},
+      {"title": "Orphaned worktrees", "text": "Finished work is forgotten and piles up.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "How it works", "title": "Four steps from the task file to a notification", "items": [
+      {"title": "Read the item", "text": "aval run --task file.md#T3 finds the text of T3."},
+      {"title": "Prepare the place", "text": "A worktree and a branch, from the existing task tool."},
+      {"title": "Start the agent", "text": "It gets the task, the repo rules and when it is done."},
+      {"title": "Watch and notify", "text": "One notification when it is done or stuck.", "tone": "good"}
+    ]},
+    {"layout": "timeline", "eyebrow": "An example", "title": "A task from start to review", "items": [
+      {"tag": "10:00", "title": "aval run --task go-native.md#T4", "text": "Worktree go-native-t4 is created, the agent starts."},
+      {"tag": "10:12", "title": "The agent asks for permission", "text": "The run shows waiting; no notification yet."},
+      {"tag": "10:31", "title": "The agent finishes", "text": "One notification and a summary of the diff.", "tone": "good"},
+      {"tag": "10:40", "title": "You review", "text": "Nothing was ticked or committed for you."}
+    ]},
+    {"layout": "checklist", "eyebrow": "What is kept", "title": "Your files and branches stay yours", "items": [
+      {"title": "No ticking, no commits", "text": "The agent is told not to; aval never does."},
+      {"title": "Never twice", "text": "A task already running is refused."},
+      {"title": "Clean up is safe", "text": "Only worktrees with no changes are deleted."},
+      {"title": "Runs survive a restart", "text": "Each run is saved in its own small file."}
+    ]},
+    {"layout": "section", "eyebrow": "Part two", "title": "Inside: how it is built", "lede": "The pieces, the states and the reasons."},
+    {"layout": "flow", "eyebrow": "The pieces", "title": "A reader, a coordinator and three doors", "items": [
+      {"title": "Task reader", "text": "Finds the items in a plan file."},
+      {"title": "Run coordinator", "text": "Decides states, saves them, notifies once.", "tone": "good"},
+      {"title": "Worktree, core, notifier", "text": "Doors to git, to the agent terminal, to the desktop."}
+    ]},
+    {"layout": "tree", "eyebrow": "How it decides", "title": "What the agent's signal means", "items": [
+      {"title": "Working", "tag": "running", "tone": "good"},
+      {"title": "Idle, or asking for permission", "tag": "waiting, no notification"},
+      {"title": "Error, or exits with a failure", "tag": "blocked, notify", "tone": "warn"},
+      {"title": "Done, or exits cleanly", "tag": "done, notify", "tone": "good"}
+    ]},
+    {"layout": "table", "eyebrow": "Decisions taken", "title": "Why it is built this way", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["Watch in the foreground", "The watcher holds the socket, no daemon to keep", "A background service"],
+      ["Reuse the worktree package", "One way to make worktrees, already tested", "A second implementation"],
+      ["One file per task item", "Creating it exclusively is the never-twice lock", "A shared index file"],
+      ["Resume of old watches: not built", "Out of the issue's criteria", "Reattaching after a restart"]
+    ]},
+    {"layout": "checklist", "eyebrow": "Safety", "title": "Brakes and limits", "items": [
+      {"title": "Dirty worktrees are kept", "text": "Clean refuses and says so."},
+      {"title": "Exactly one notification", "text": "Per move into done or blocked."},
+      {"title": "Under 2 s to start", "text": "A target, measured with a fake core. Real agents: unverified."}
+    ]},
+    {"layout": "closing", "eyebrow": "Next step", "title": "Build the reader, then the coordinator", "lede": "Two PRs: the library with its tests, then the command."}
+  ]
+}

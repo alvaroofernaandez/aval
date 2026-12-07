@@ -32,6 +32,7 @@ Layers, from the top: `cmd/aval` may import anything; `ui/cli` sits on `ui`, `ui
 | `internal/core/model` | core | The aval core model: workspaces, tabs, panes and terminals, a pure layout tree, and its snapshot and journal on disk. |
 | `internal/core/api` | core | The aval core protocol (JSON lines) and its unix socket server: single-instance lock, private socket, peer check, handshake, the model behind it. |
 | `internal/core/genui` | core | The generative UI tool as an MCP server over stdio: five panel kinds with their schemas, shown through the core socket, the person's answer returned. |
+| `internal/core/run` | core | `aval run --task`: the task-file parser, the persisted run records, and the run that starts an agent in a task's worktree and notifies once when it is done or blocked. |
 | `internal/core/worktree` | core | The per-task git worktree of aval core (port of the zsh `wt`): `.worktrees/<name>` on its own branch, the ignored `.env` files and a port no other task of the repo uses. |
 | `internal/core/client` | core | Dials the aval core socket, shakes hands with the protocol version and calls its methods. |
 | `internal/ui` | ui | The hub: themes, screens, the preview, confirm, run, result rhythm. |
