@@ -93,6 +93,7 @@ var rules = []struct {
 	{rulePipe, func(s scene) bool { return shells[s.name] && readsDownload(s.words, s.cs, s.i) }},
 	{ruleSecret, func(s scene) bool { return secretReaders[s.name] && readsSecret(s.name, s.args, s.c) }},
 	{ruleSecret, func(s scene) bool { return readsKeychain(s.name, s.args) }},
+	{ruleGuard, func(s scene) bool { return s.name == "aval" && editsGuard(s.args) }},
 }
 
 func checkCommand(cs []command, i int, c Context, depth int, lenient bool) (Finding, bool) {
@@ -131,6 +132,7 @@ const (
 	ruleKubectl = "kubectl-delete"
 	rulePipe    = "pipe-to-shell"
 	ruleSecret  = "secret-read"
+	ruleGuard   = "guard-write"
 )
 
 // --- rm ----------------------------------------------------------------
@@ -452,3 +454,19 @@ func readsDownload(words []string, cs []command, i int) bool {
 	}
 	return false
 }
+
+// --- aval guard --------------------------------------------------------
+
+// editsGuard reports `aval guard protect|level|allow`: the policy is the
+// user's to write, from a terminal, never the agent's. `list` stays open. A
+// global flag and its value may come first (`aval --lang es guard ...`).
+func editsGuard(args []string) bool {
+	for i := 0; i < len(args) && i < 3; i++ {
+		if args[i] == "guard" {
+			return i+1 < len(args) && guardWrites[args[i+1]]
+		}
+	}
+	return false
+}
+
+var guardWrites = set("protect", "level", "allow")

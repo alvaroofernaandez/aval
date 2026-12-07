@@ -30,6 +30,7 @@ var ruleText = map[string]string{
 	ruleKubectl: "kubectl delete",
 	rulePipe:    "a download piped into a shell",
 	ruleSecret:  "reading SSH keys, AWS credentials or an .env file",
+	ruleGuard:   "changing the guard policy or allow-list with aval guard protect, level or allow",
 }
 
 const maxShown = 200

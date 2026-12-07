@@ -258,3 +258,22 @@ func TestRmTempDirs(t *testing.T) {
 		})
 	}
 }
+
+func TestGuardWriteRule(t *testing.T) {
+	const rGuard = "guard-write"
+	runCases(t, []ruleCase{
+		{`aval guard allow "rm -rf /opt/x"`, rGuard},
+		{`aval guard level secret-read allow`, rGuard},
+		{`aval guard protect ~/.kube`, rGuard},
+		{`~/.local/bin/aval guard allow ls`, rGuard},
+		{`sudo aval guard level rm-outside-roots allow`, rGuard},
+		{`env X=1 aval guard protect a`, rGuard},
+		{`sh -c 'aval guard allow "x"'`, rGuard},
+		{`aval --lang es guard allow x`, rGuard},
+		{`aval guard list`, ""},
+		{`aval guard`, ""},
+		{`aval notes add gotcha x`, ""},
+		{`echo aval guard allow x`, ""},
+		{`cat docs/guide.md`, ""},
+	})
+}
