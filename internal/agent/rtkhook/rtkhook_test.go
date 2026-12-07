@@ -67,9 +67,7 @@ func TestRun(t *testing.T) {
 		{name: "deny rule: left to Claude Code", in: payload, f: fake{version: "rtk 0.35.0", rewritten: "x", code: 2}, wantAsked: true},
 		{name: "unknown exit code: pass through", in: payload, f: fake{version: "rtk 0.35.0", rewritten: "x", code: 9}, wantAsked: true},
 		{name: "rtk missing: warn and pass", in: payload, f: fake{missing: true}, wantErr: "[rtk] WARNING: rtk is not installed", wantNoCall: true},
-		{name: "rtk too old: warn and pass", in: payload, f: fake{version: "rtk 0.22.9", rewritten: "rtk git status", code: 0}, wantErr: "[rtk] WARNING: rtk 0.22.9 is too old (need >= 0.23.0)", wantNoCall: true},
-		{name: "0.23.0 is new enough", in: payload, f: fake{version: "rtk 0.23.0", rewritten: "rtk git status", code: 0}, wantOut: allow, wantAsked: true},
-		{name: "unparseable version is trusted", in: payload, f: fake{version: "weird", rewritten: "rtk git status", code: 0}, wantOut: allow, wantAsked: true},
+		{name: "rewrite exit 0 with no output: pass through", in: payload, f: fake{rewritten: "\n", code: 0}, wantAsked: true},
 		{name: "no command: silent", in: `{"tool_input":{}}`, f: fake{version: "rtk 0.35.0"}, wantNoCall: true},
 		{name: "non-string command: silent", in: `{"tool_input":{"command":5}}`, f: fake{version: "rtk 0.35.0"}, wantNoCall: true},
 		{name: "malformed stdin: silent", in: `not json`, f: fake{version: "rtk 0.35.0"}, wantNoCall: true},
@@ -85,6 +83,9 @@ func TestRun(t *testing.T) {
 			}
 			if c.wantErr == "" && errw.Len() != 0 || !strings.Contains(errw.String(), c.wantErr) {
 				t.Errorf("stderr = %q, want to contain %q", errw.String(), c.wantErr)
+			}
+			if f.versions != 0 {
+				t.Errorf("the hook asked rtk for its version %d times; rewrite alone decides", f.versions)
 			}
 			if c.wantNoCall && len(f.asked) != 0 {
 				t.Errorf("rtk rewrite must not run, asked %v", f.asked)

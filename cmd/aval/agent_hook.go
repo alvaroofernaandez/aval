@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/alvaroofernaandez/aval/internal/agent/contextport"
 	"github.com/alvaroofernaandez/aval/internal/agent/donegate"
 	"github.com/alvaroofernaandez/aval/internal/agent/fmthook"
 	"github.com/alvaroofernaandez/aval/internal/agent/guard"
@@ -51,7 +52,7 @@ func runHook(args []string, c cmdIO) error {
 		runGuard(in, out, getenv)
 	case "rtk-rewrite":
 		// One hook owns updatedInput for Bash: the secrets wrap first, else rtk.
-		rtkhook.Run(in, out, c.stderr, rtkhook.Lookup(), wrapDeclared)
+		rtkhook.Run(in, out, c.stderr, contextport.Select(contextport.ExecRunner()), wrapDeclared)
 	case "secrets-wrap":
 		// The wrap alone, never rtk; register this or rtk-rewrite, not both (ADR 0013).
 		rtkhook.Run(in, out, c.stderr, nil, wrapDeclared)
