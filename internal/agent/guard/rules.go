@@ -97,6 +97,7 @@ var rules = []struct {
 	{ruleEnv, func(s scene) bool { return dumpsEnv(s.name, s.args) }},
 	{ruleSecret, func(s scene) bool { return scriptReadsSecret(s.name, s.args, s.c) }},
 	{ruleSecret, func(s scene) bool { return s.name == "aval" && printsAvalSecret(s.args) }},
+	{ruleSecretsPush, func(s scene) bool { return pushesSecret(s.name, s.args, s.c) }},
 }
 
 func checkCommand(cs []command, i int, c Context, depth int, lenient bool) (Finding, bool) {
@@ -128,15 +129,16 @@ func checkCommand(cs []command, i int, c Context, depth int, lenient bool) (Find
 }
 
 const (
-	ruleRm      = "rm-outside-roots"
-	rulePush    = "git-force-push"
-	ruleSQL     = "sql-destructive"
-	ruleDocker  = "docker-prune"
-	ruleKubectl = "kubectl-delete"
-	rulePipe    = "pipe-to-shell"
-	ruleSecret  = "secret-read"
-	ruleGuard   = "guard-write"
-	ruleEnv     = "env-dump"
+	ruleRm          = "rm-outside-roots"
+	rulePush        = "git-force-push"
+	ruleSQL         = "sql-destructive"
+	ruleDocker      = "docker-prune"
+	ruleKubectl     = "kubectl-delete"
+	rulePipe        = "pipe-to-shell"
+	ruleSecret      = "secret-read"
+	ruleGuard       = "guard-write"
+	ruleEnv         = "env-dump"
+	ruleSecretsPush = "secrets-push"
 )
 
 // --- rm ----------------------------------------------------------------

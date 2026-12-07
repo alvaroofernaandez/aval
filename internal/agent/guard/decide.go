@@ -23,15 +23,16 @@ type Decision struct {
 const allowFile = "~/.config/aval/private/guard.allow"
 
 var ruleText = map[string]string{
-	ruleRm:      "rm -rf outside the project and home, or on /, ~ or the home folder",
-	rulePush:    "a forced push to main or master",
-	ruleSQL:     "DROP DATABASE or TRUNCATE against a host that is not local",
-	ruleDocker:  "docker volume or system prune",
-	ruleKubectl: "kubectl delete",
-	rulePipe:    "a download piped into a shell",
-	ruleSecret:  "reading SSH keys, AWS credentials, an .env file or a keychain value",
-	ruleEnv:     "printing the environment: printenv, env, set, or echo of a variable",
-	ruleGuard:   "changing the guard policy or allow-list with aval guard protect, level or allow",
+	ruleRm:          "rm -rf outside the project and home, or on /, ~ or the home folder",
+	rulePush:        "a forced push to main or master",
+	ruleSQL:         "DROP DATABASE or TRUNCATE against a host that is not local",
+	ruleDocker:      "docker volume or system prune",
+	ruleKubectl:     "kubectl delete",
+	rulePipe:        "a download piped into a shell",
+	ruleSecret:      "reading SSH keys, AWS credentials, an .env file or a keychain value",
+	ruleEnv:         "printing the environment: printenv, env, set, or echo of a variable",
+	ruleSecretsPush: "sending a secret file or value to a remote service",
+	ruleGuard:       "changing the guard policy or allow-list with aval guard protect, level or allow",
 }
 
 const maxShown = 200

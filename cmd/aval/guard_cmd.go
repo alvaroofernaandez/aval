@@ -166,7 +166,7 @@ func guardList(c cmdIO, tr i18n.Translator, home, policy, allow string) error {
 	for _, r := range guard.Rules() {
 		lv := p.Levels[r]
 		if lv == "" {
-			lv = guard.LevelDeny
+			lv = guard.DefaultLevel(r)
 		}
 		fmt.Fprintf(c.stdout, "  %-18s %s\n", r, lv)
 	}
