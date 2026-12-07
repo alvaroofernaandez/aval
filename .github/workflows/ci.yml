@@ -35,7 +35,7 @@ jobs:
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: "1.25"
+          go-version: "1.26"
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -104,7 +104,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: "1.25"
+          go-version: "1.26"
       - name: fuzz FuzzLessonMatch
         run: go test ./internal/agent/lessons -run '^$' -fuzz '^FuzzLessonMatch$' -fuzztime=20s
       - name: fuzz FuzzLessonBody
@@ -146,7 +146,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: "1.25"
+          go-version: "1.26"
       - name: install the Secret Service (linux)
         if: runner.os == 'Linux'
         run: |
