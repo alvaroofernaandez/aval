@@ -197,7 +197,7 @@ func (s *Server) kill(_ *conn, params json.RawMessage) (any, *Error) {
 
 // wait answers when the terminal has exited, or ErrTimeout after TimeoutMS.
 // A terminal with no process (restored, never started) is answered as it is.
-func (s *Server) wait(_ *conn, params json.RawMessage) (any, *Error) {
+func (s *Server) wait(c *conn, params json.RawMessage) (any, *Error) {
 	var p WaitParams
 	if e := decode(params, &p); e != nil {
 		return nil, e
@@ -216,6 +216,8 @@ func (s *Server) wait(_ *conn, params json.RawMessage) (any, *Error) {
 		case <-l.done:
 		case <-timeout:
 			return nil, ErrTimeout
+		case <-c.gone: // nobody to answer: stop waiting
+			return nil, errorf(ErrInternal, "the client hung up")
 		}
 	}
 	s.mu.Lock()
