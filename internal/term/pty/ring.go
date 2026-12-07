@@ -1,8 +1,8 @@
 // Package pty keeps programs on PTYs that outlive their clients: a bounded
 // scrollback ring, a Session a client can leave and reattach to, and a
 // parser for OSC 7501 agent-state reports. It came from spike #11 (see
-// docs/decisions/2026-12-07-core-pty-spike.md); the OSC 7501 format is
-// provisional until #234 verifies it.
+// docs/decisions/2026-12-07-core-pty-spike.md); the OSC 7501 format was
+// verified against Claude Code in #234.
 package pty
 
 // ring is a bounded scrollback: it keeps the newest bytes written and counts

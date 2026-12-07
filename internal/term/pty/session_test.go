@@ -66,10 +66,10 @@ func testAgent() {
 			for ; n > 0; n -= len(chunk) {
 				os.Stdout.Write(chunk[:min(n, len(chunk))])
 			}
-			fmt.Print("\nflood-done\n\x1b]7501;done\a")
+			fmt.Print("\nflood-done\n\x1b]7501;state=done:app=claude-code\a")
 		case "states":
 			for i := range n {
-				fmt.Printf("\x1b]7501;%s\a", agentStates[i%len(agentStates)])
+				fmt.Printf("\x1b]7501;state=%s:app=claude-code\a", agentStates[i%len(agentStates)])
 			}
 		default:
 			fmt.Println("got:" + in.Text())

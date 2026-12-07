@@ -10,11 +10,14 @@ const (
 	Blocked State = "blocked"
 	Done    State = "done"
 	Idle    State = "idle"
+	Error   State = "error"
+	Clear   State = "clear"
 )
 
 // oscParser finds OSC 7501 agent-state reports in a PTY output stream:
-// ESC ] 7501 ; <state> terminated by BEL or ESC \. A sequence may be split
-// across Feed calls. The zero value is ready to use.
+// ESC ] 7501 ; state=<state>[:key=value...] terminated by BEL or ESC \, as
+// Claude Code sends it (verified against a real capture, see the report in
+// docs/decisions). A sequence may be split across Feed calls. The zero value is ready to use.
 type oscParser struct {
 	mode    oscMode
 	payload []byte
@@ -31,7 +34,8 @@ const (
 )
 
 // maxOSCPayload bounds the bytes kept per sequence; longer ones are dropped.
-const maxOSCPayload = 64
+// Claude Code base64-encodes msg up to 2048 bytes, so the bound leaves room.
+const maxOSCPayload = 4096
 
 // Feed scans p and returns the states reported in it, in order.
 func (o *oscParser) Feed(p []byte) []State {
@@ -81,9 +85,16 @@ func (o *oscParser) finish(out []State) []State {
 	if !ok {
 		return out
 	}
-	switch s := State(rest); s {
-	case Working, Blocked, Done, Idle:
-		return append(out, s)
+	for _, f := range strings.Split(rest, ":") {
+		v, ok := strings.CutPrefix(f, "state=")
+		if !ok {
+			continue
+		}
+		switch s := State(v); s {
+		case Working, Blocked, Done, Idle, Error, Clear:
+			return append(out, s)
+		}
+		break
 	}
 	return out
 }
