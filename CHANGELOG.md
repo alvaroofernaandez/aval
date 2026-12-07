@@ -9,6 +9,12 @@ list GoReleaser generates from conventional commits (see [docs/releasing.md](doc
 This file keeps a short, dated summary per release and links the notes; the section
 "Before v0.1.0" is the history before versions existed.
 
+## v0.5.0 (2026-12-07)
+
+[Release notes](docs/releases/v0.5.0.md) · [Notas en español](docs/releases/v0.5.0.es.md)
+
+The core for aval desktop (milestone v0.5.0 · core for aval desktop: #215, #216, #218, #219). Clients that run their own terminal emulator subscribe with `replay` and get a lossless, sequenced stream with `terminal.resync` instead of gaps; core tracks agent state transitions, orders agents by urgency with their spend (`agents`, `focus`) and notifies when one is blocked or done (`notify.toml`); six `review.*` methods read the uncommitted diff, keep line comments and send them to an agent (`internal/diffreview`); and `aval ctl conformance` checks a client in any language against 6 protocol cases. For Codex, `aval relay appserver` is a second client of the app-server, the hook dialect is verified after spike C1, and `aval sync` writes `model_auto_compact_token_limit` while the relay is on and removes it when off. The protocol stays at version 1 and there are no breaking changes. Removing Herdr (#217) moved to v0.7.1; spike A1 and the `aval acp` proxy behind a real editor are unrun (#324).
+
 ## v0.4.0 (2026-12-07)
 
 [Release notes](docs/releases/v0.4.0.md) · [Notas en español](docs/releases/v0.4.0.es.md)
