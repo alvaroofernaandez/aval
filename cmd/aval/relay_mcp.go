@@ -13,6 +13,7 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/relay/adapter/facts"
 	"github.com/alvaroofernaandez/aval/internal/relay/adapter/mcpserver"
 	"github.com/alvaroofernaandez/aval/internal/relay/adapter/workfacts"
+	"github.com/alvaroofernaandez/aval/internal/relay/runtime"
 )
 
 // errRelayNoHandoff: resume --print found nothing to adopt.
@@ -55,6 +56,7 @@ func relayMCP(c cmdIO) error {
 			wd, _ := os.Getwd()
 			return relay.Capsule{Repo: facts.Repo(wd), Tree: workfacts.Tree(wd, started)}
 		},
+		Identify: identifyRuntime,
 		Notify: func(text string) {
 			if c.env("AVAL_RELAY_NOTIFY") != "0" {
 				showNotification(c, text)
@@ -86,4 +88,11 @@ func relayResumePrint(c cmdIO) error {
 	}
 	_, err = fmt.Fprintln(c.stdout, mcpserver.ResumePrompt(h.Text))
 	return err
+}
+
+// identifyRuntime maps an MCP client to its in-place relay profile (#68). The
+// plugin generation is not known from the handshake, so the newest counts.
+func identifyRuntime(client string) (mcpserver.Runtime, bool) {
+	p, ok := runtime.Lookup(client, 0)
+	return mcpserver.Runtime{Name: p.Name, Caps: p.Caps()}, ok
 }
