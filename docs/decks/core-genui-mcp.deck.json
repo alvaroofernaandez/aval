@@ -1,0 +1,49 @@
+{
+  "title": "Generative UI for every agent",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · generative UI", "title": "Any agent can show you a form, not a wall of text", "lede": "aval core serves one tool that puts a checklist, kanban, form, table or review on screen and brings your answer back."},
+    {"layout": "statement", "eyebrow": "First, one word", "title": "A panel is a typed card the agent shows you", "lede": "It has a kind, a payload and a revision, so an old answer is never applied to a new card."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "Agents talk in text, even when you need to choose", "items": [
+      {"title": "Questions buried in prose", "text": "You answer a long list by typing.", "tone": "warn"},
+      {"title": "One extension per agent", "text": "Each runtime needs its own code.", "tone": "warn"},
+      {"title": "Answers can go stale", "text": "The plan changed while you were reading.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "How it works", "title": "Show, answer, return", "items": [
+      {"title": "Agent calls aval_ui", "text": "Picks one of five kinds and sends the payload."},
+      {"title": "Core stores the panel", "text": "Gives it an id and a revision, tells the desktop."},
+      {"title": "You answer in the app", "text": "The answer carries the revision you saw."},
+      {"title": "Agent gets the answer", "text": "Or a stale error and shows the panel again.", "tone": "good"}
+    ]},
+    {"layout": "checklist", "eyebrow": "What is guaranteed", "title": "Five kinds, nothing else", "items": [
+      {"title": "review", "text": "Approve or reject a change."},
+      {"title": "checklist", "text": "Plan steps ticked one by one."},
+      {"title": "kanban", "text": "Cards in columns."},
+      {"title": "form", "text": "Fields the person fills."},
+      {"title": "table", "text": "Rows to read or pick."}
+    ]},
+    {"layout": "section", "eyebrow": "Part two", "title": "Inside: how it is built", "lede": "Protocol, server and registration."},
+    {"layout": "flow", "eyebrow": "The pieces", "title": "Agent, MCP server, core, desktop", "items": [
+      {"title": "MCP server", "text": "aval core ui-mcp, started by the agent."},
+      {"title": "Core panels", "text": "In memory, with revisions.", "tone": "good"},
+      {"title": "Desktop", "text": "Renders and answers."}
+    ]},
+    {"layout": "table", "eyebrow": "Decisions taken", "title": "Why it is built this way", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["One tool with a kind enum", "Small tool list costs fewer tokens", "Five tools"],
+      ["Revision on every show", "Rejects stale answers cheaply", "Timestamps"],
+      ["Additive protocol, still version 1", "Old clients keep working", "A version bump"],
+      ["Own small stdio loop", "No shared helper is merged yet (#67)", "Waiting on another PR"]
+    ]},
+    {"layout": "checklist", "eyebrow": "Unverified", "title": "What is not covered yet", "items": [
+      {"title": "OpenCode and Codex", "text": "No adapter exists in the repo."},
+      {"title": "Claude Code", "text": "Servers live in ~/.claude.json, which aval does not write."},
+      {"title": "Secret fields", "text": "Out of scope for this issue."}
+    ]},
+    {"layout": "steps", "eyebrow": "The road", "title": "Three small PRs", "items": [
+      {"title": "Protocol", "text": "Methods, event and stale error."},
+      {"title": "Server", "text": "Kinds, schemas and the MCP loop."},
+      {"title": "Registration", "text": "The generated configuration."}
+    ]},
+    {"layout": "closing", "eyebrow": "Next step", "title": "Start with the protocol", "lede": "Everything else builds on show, answer and wait."}
+  ]
+}

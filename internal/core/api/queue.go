@@ -22,6 +22,7 @@ type Event struct {
 	State    string       `json:"state,omitempty"`
 	Dropped  int          `json:"dropped,omitempty"`
 	Change   *model.Event `json:"change,omitempty"`
+	UI       *UIPanel     `json:"ui,omitempty"`
 }
 
 // SubscribeParams name the terminals whose output and agent states a client

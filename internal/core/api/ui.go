@@ -1,0 +1,53 @@
+package api
+
+import "encoding/json"
+
+// EvUIShown is the event of a panel shown or shown again: UI holds it.
+const EvUIShown = "ui.shown"
+
+// ErrStale answers an answer, or a wait, for a revision of a panel that has
+// been shown again since.
+var ErrStale = &Error{Code: "stale", Message: "the panel changed since it was shown"}
+
+// UIPanel is a generative UI panel: what an agent asked the person to see.
+// Rev starts at 1 and grows each time the panel is shown again.
+type UIPanel struct {
+	ID      string          `json:"id"`
+	Kind    string          `json:"kind"`
+	Rev     int             `json:"rev"`
+	Payload json.RawMessage `json:"payload"`
+}
+
+// ShowParams show a panel. An empty ID makes a new panel; an ID of a panel
+// that exists replaces its kind and payload and bumps its revision.
+type ShowParams struct {
+	ID      string          `json:"id,omitempty"`
+	Kind    string          `json:"kind"`
+	Payload json.RawMessage `json:"payload"`
+}
+
+// ShowResult names the panel and its revision.
+type ShowResult struct {
+	ID  string `json:"id"`
+	Rev int    `json:"rev"`
+}
+
+// AnswerParams are the person's answer to revision Rev of panel ID.
+type AnswerParams struct {
+	ID     string          `json:"id"`
+	Rev    int             `json:"rev"`
+	Answer json.RawMessage `json:"answer"`
+}
+
+// UIWaitParams wait for the answer to revision Rev of panel ID, at most
+// TimeoutMS milliseconds (0: no limit).
+type UIWaitParams struct {
+	ID        string `json:"id"`
+	Rev       int    `json:"rev"`
+	TimeoutMS int64  `json:"timeout_ms,omitempty"`
+}
+
+// UIWaitResult is the answer.
+type UIWaitResult struct {
+	Answer json.RawMessage `json:"answer"`
+}

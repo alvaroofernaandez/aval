@@ -34,15 +34,17 @@ type Server struct {
 	ln   *net.UnixListener
 	lock *os.File
 
-	mu     sync.Mutex
-	model  model.Model
-	store  *model.Store
-	conns  map[*conn]bool
-	subs   map[*conn]*subscriber
-	live   map[model.ID]*live
-	next   int   // the number of the next terminal id
-	failed error // the first change that could not be recorded
-	closed bool
+	mu        sync.Mutex
+	model     model.Model
+	store     *model.Store
+	conns     map[*conn]bool
+	subs      map[*conn]*subscriber
+	live      map[model.ID]*live
+	panels    map[string]*panel // generative UI panels by id; memory only
+	nextPanel int
+	next      int   // the number of the next terminal id
+	failed    error // the first change that could not be recorded
+	closed    bool
 }
 
 // Listen locks o.StateDir, loads and restores the model and listens on
@@ -59,7 +61,7 @@ func Listen(o Options) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Server{o: o, lock: lock, conns: map[*conn]bool{}, subs: map[*conn]*subscriber{}, live: map[model.ID]*live{}}
+	s := &Server{o: o, lock: lock, conns: map[*conn]bool{}, subs: map[*conn]*subscriber{}, live: map[model.ID]*live{}, panels: map[string]*panel{}}
 	if err := s.open(); err != nil {
 		return nil, errors.Join(err, lock.Close())
 	}
@@ -202,6 +204,10 @@ var methods = map[string]method{
 	"send": (*Server).send,
 	"wait": (*Server).wait,
 	"kill": (*Server).kill,
+
+	"ui.show":   (*Server).uiShow,
+	"ui.answer": (*Server).uiAnswer,
+	"ui.wait":   (*Server).uiWait,
 
 	"subscribe": (*Server).subscribe,
 }
