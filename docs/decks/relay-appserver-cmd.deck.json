@@ -1,0 +1,18 @@
+{
+  "title": "aval relay appserver",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · relay appserver", "title": "Hand a Codex thread a fresh summary from the command line", "lede": "A new command lets aval talk to a running Codex server and compact a thread."},
+    {"layout": "steps", "eyebrow": "How it works", "title": "Four steps, one command", "items": [
+      {"title": "Connect", "text": "Through the Codex control socket."},
+      {"title": "Pick a thread", "text": "Start one, or name the one a TUI owns."},
+      {"title": "Inject", "text": "Add the summary as a message."},
+      {"title": "Compact", "text": "Ask Codex to shrink the thread.", "tone": "good"}
+    ]},
+    {"layout": "table", "eyebrow": "Decisions taken", "title": "Why it is built this way", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["Use codex app-server proxy", "stdio, no websocket code", "A websocket client"],
+      ["Reuse the existing client", "It is already tested", "Rewriting it"]
+    ]},
+    {"layout": "closing", "eyebrow": "Next step", "title": "Write the failing test", "lede": "Then run the spike. Unverified: real model turns, auth looks expired."}
+  ]
+}
