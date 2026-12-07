@@ -25,13 +25,13 @@ type group struct {
 
 var lanes = []lane{
 	{"terminal window", []tool{{"Ghostty", "ghostty.png", ""}},
-		"aval desktop", "v0.9.0", "native window on aval core", desktopGroup},
+		"aval desktop", "v0.5.0", "GPUI window on aval core", desktopGroup},
 	{"workspace", []tool{{"tmux", "tmux.svg", ""}, {"Herdr", "herdr.svg", ""}, {"yazi", "yazi.png", ""}},
-		"aval core + TUI", "v0.7.0", "sessions, panes, agents, files", markGroup},
+		"aval core", "v0.4.0", "sessions, panes, agents; TUI in v0.9.0", markGroup},
 	{"memory and context", []tool{{"Engram", "engram.png", ""}, {"RTK", "rtk.png", ""}},
-		"aval memory + context", "v0.4.0", "native ports, tools as adapters", markGroup},
+		"aval memory + context", "v0.6.0", "native ports, tools as adapters", markGroup},
 	{"agent runtimes", []tool{{"Claude Code", "claude.svg", ""}, {"OpenCode", "opencode.svg", ""}},
-		"aval agents", "v0.4.0", "one config, one adapter per agent", markGroup},
+		"aval agents", "v0.6.0", "one config, one adapter per agent", markGroup},
 }
 
 // kept is only what the product itself builds on, ships through or drives;
