@@ -108,3 +108,12 @@ tests no longer apply; the contrast helper those tests used now lives in
 `internal/ui` as a test-only file. `internal/design/shot` stays a leaf behind
 `aval shot`. The allowlist in `archRules` and the generated model no longer
 list the removed packages.
+
+### 2026-12-07
+
+`internal/lint` is a new leaf: the rules and runner behind `aval lint` (issue
+#5), which replaced `npx agnix`. It imports nothing internal and only
+`cmd/aval` imports it; the command names and hook names it checks settings
+files against are passed in by `cmd/aval` as `lint.Options`, so the package
+never reaches into the command table. It is a rule of its own because
+`archRules` matches `internal/lint` exactly.
