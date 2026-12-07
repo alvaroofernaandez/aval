@@ -13,12 +13,11 @@ type Pin struct {
 }
 
 // Pins maps a binary name to its pin. The versions are the constants in
-// table.go; gofmt ships with Go and npx with Node.
+// table.go; gofmt ships with Go.
 var Pins = map[string]Pin{
 	"go":         {"go", GoVersion, "install Go " + GoVersion + " from https://go.dev/dl/"},
 	"gofmt":      {"gofmt", GoVersion, "install Go " + GoVersion + " from https://go.dev/dl/ (it ships gofmt)"},
 	"node":       {"node", NodeVersion, "install Node.js " + NodeVersion + " from https://nodejs.org/"},
-	"npx":        {"npx", NodeVersion, "install Node.js " + NodeVersion + " from https://nodejs.org/ (it ships npx)"},
 	"actionlint": {"actionlint", ActionlintVersion, "go install github.com/rhysd/actionlint/cmd/actionlint@" + ActionlintVersion},
 	"gitleaks":   {"gitleaks", GitleaksVersion, "go install github.com/zricethezav/gitleaks/v8@" + GitleaksVersion},
 }

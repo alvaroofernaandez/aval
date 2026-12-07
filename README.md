@@ -111,7 +111,7 @@ through or drives: Go, npm and Homebrew; Git, gitleaks and a headless browser.
 | Terminal window and agent workspace | Ghostty, Herdr app | **aval desktop**: a GPUI window over `aval core` with an embedded terminal, agent list and diff review with line comments | [v0.5.0](https://github.com/alvaroofernaandez/aval/milestone/5) |
 | Multiplexer UI in a terminal, file panel, status bar | tmux, yazi | **aval TUI**: the same core in any terminal, with a file panel and status bar | [v0.9.0](https://github.com/alvaroofernaandez/aval/milestone/4) |
 | Memory and context | Engram, RTK, code-review-graph | **aval memory** and **aval context**: native ports; today's tools become adapters | [v0.6.0](https://github.com/alvaroofernaandez/aval/milestone/2) |
-| Harness glue | agnix, Node screenshot script | **native aval commands**: `aval shot` (CDP from Go), hook guard and done gate in v0.3.0, then `aval lint` | [v0.3.0](https://github.com/alvaroofernaandez/aval/milestone/1), [v0.6.0](https://github.com/alvaroofernaandez/aval/milestone/2) |
+| Harness glue | agnix, Node screenshot script | **native aval commands**: `aval shot` (CDP from Go), hook guard and done gate in v0.3.0, `aval lint` in v0.6.0 | [v0.3.0](https://github.com/alvaroofernaandez/aval/milestone/1), [v0.6.0](https://github.com/alvaroofernaandez/aval/milestone/2) |
 | Agent configuration | One config file per agent | **aval agents**: one config model (shipped in v0.3.0) with an adapter each for Claude Code, OpenCode, Codex and Gemini | [v0.6.0](https://github.com/alvaroofernaandez/aval/milestone/2) |
 | Agent runtime | Claude Code, OpenCode | Stays. An own runtime was discarded on 2026-11-26: aval drives runtimes through adapters | [v1.0.0](https://github.com/alvaroofernaandez/aval/milestone/6) |
 

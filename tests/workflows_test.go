@@ -1136,9 +1136,6 @@ func TestCIToolVersionsMatchTheTablePins(t *testing.T) {
 			}
 		}
 	}
-	if got, want := regexp.MustCompile(`agnixVersion\s*=\s*"([^"]+)"`).FindStringSubmatch(read(t, "tests/agnix_test.go")), tablePin(t, "AgnixVersion"); got == nil || got[1] != want {
-		t.Errorf("tests/agnix_test.go pins agnix %v, the table pins %q", got, want)
-	}
 	if m := regexp.MustCompile(`(?m)^go (\S+)`).FindStringSubmatch(read(t, "go.mod")); m == nil || m[1] != tablePin(t, "GoVersion") {
 		t.Errorf("go.mod go directive %v differs from the table's GoVersion %q", m, tablePin(t, "GoVersion"))
 	}
