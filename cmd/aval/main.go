@@ -321,27 +321,6 @@ func notifyIfOutdated(s uiSettings, stderr io.Writer) {
 	}
 }
 
-// resolveRepo finds the repository: --repo, $AVAL_REPO, the location that
-// install recorded, then the working directory and the binary's own checkout.
-// See internal/core/repoloc for the order and why explicit sources fail loudly.
-func resolveRepo(flagValue string) (string, error) { return resolveRepoWith(flagValue, os.Getenv) }
-
-// resolveRepoWith is resolveRepo over an injected environment. The working
-// directory and the executable still come from the process.
-func resolveRepoWith(flagValue string, getenv func(string) string) (string, error) {
-	s := repoloc.Sources{Flag: flagValue, Env: getenv(repoloc.EnvVar)}
-	if home, err := userHomeDir(getenv); err == nil {
-		s.ConfigFile = repoloc.ConfigPath(getenv, home, runtime.GOOS)
-	}
-	if wd, err := os.Getwd(); err == nil {
-		s.Wd = wd
-	}
-	if exe, err := os.Executable(); err == nil {
-		s.Exe = filepath.Dir(exe)
-	}
-	return repoloc.Resolve(s)
-}
-
 // buildPlan is shared by install and update so the two can never disagree
 // about what belongs on this machine.
 func buildPlan(repo, home string) (*manifest.Manifest, *plan.Plan, platform.Platform, error) {

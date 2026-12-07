@@ -8,9 +8,12 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/alvaroofernaandez/aval/internal/core/repoloc"
 )
 
 func testDocFlags() *flag.FlagSet {
@@ -155,6 +158,48 @@ func TestDevDocs_PrintsOrWritesTheDocument(t *testing.T) {
 	r = runIn(t, map[string]string{"AVAL_NO_UPDATE_CHECK": "1"}, "", "dev", "docs", "--write", "--out", target)
 	if raw, err := os.ReadFile(target); r.code != 0 || err != nil || string(raw) != cliDocs() {
 		t.Fatalf("exit %d, err %v: --write did not write the document", r.code, err)
+	}
+}
+
+// A worktree or another clone is the repo the command targets; the path
+// install recorded is only the fallback outside any checkout.
+func TestDevDocs_WriteTargetsTheCheckoutOfTheWorkingDirectory(t *testing.T) {
+	newRepo := func() string {
+		d := t.TempDir()
+		if err := os.MkdirAll(filepath.Join(d, "docs"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(d, "install.manifest"), []byte("x\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return d
+	}
+	installed, local := newRepo(), newRepo()
+	home := t.TempDir()
+	env := withHomeVars(map[string]string{"HOME": home, "AVAL_NO_UPDATE_CHECK": "1"})
+	if err := repoloc.Save(repoloc.ConfigPath(func(k string) string { return env[k] }, home, runtime.GOOS), installed); err != nil {
+		t.Fatal(err)
+	}
+	runFrom := func(dir string) invocation {
+		t.Chdir(dir)
+		return runIn(t, env, "", "dev", "docs", "--write")
+	}
+
+	if r := runFrom(filepath.Join(local, "docs")); r.code != 0 {
+		t.Fatalf("exit %d, stderr %q", r.code, r.stderr)
+	}
+	if _, err := os.Stat(filepath.Join(local, "docs", "cli.md")); err != nil {
+		t.Errorf("not written in the working directory's repo: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(installed, "docs", "cli.md")); err == nil {
+		t.Errorf("written in the recorded install path")
+	}
+
+	if r := runFrom(t.TempDir()); r.code != 0 {
+		t.Fatalf("outside any repo: exit %d, stderr %q", r.code, r.stderr)
+	}
+	if _, err := os.Stat(filepath.Join(installed, "docs", "cli.md")); err != nil {
+		t.Errorf("outside any repo the recorded path is the fallback: %v", err)
 	}
 }
 

@@ -37,6 +37,12 @@ type Sources struct {
 	ConfigFile string // path to the config file that install writes
 	Wd         string // working directory
 	Exe        string // directory of the running binary
+
+	// PreferWd ranks the working directory's checkout above the config file,
+	// for commands that act on the repo you are standing in (aval dev): a
+	// worktree or another clone is then the target, and the recorded path only
+	// the fallback outside any checkout.
+	PreferWd bool
 }
 
 // Resolve returns the root of the aval checkout.
@@ -46,6 +52,11 @@ func Resolve(s Sources) (string, error) {
 	}
 	if s.Env != "" {
 		return explicit(s.Env, "$"+EnvVar)
+	}
+	if s.PreferWd && s.Wd != "" {
+		if root := walkUp(s.Wd); root != "" {
+			return root, nil
+		}
 	}
 	if s.ConfigFile != "" {
 		configured, err := Load(s.ConfigFile)
