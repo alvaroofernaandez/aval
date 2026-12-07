@@ -7,7 +7,7 @@ Run `aval <command> --help` for the same text in the terminal.
 ## Index
 
 - Setup: [install](#aval-install), [update](#aval-update), [sync](#aval-sync), [config](#aval-config), [dev](#aval-dev)
-- Health: [doctor](#aval-doctor), [budget](#aval-budget), [usage](#aval-usage), [deps](#aval-deps), [context](#aval-context), [version](#aval-version), [help](#aval-help)
+- Health: [doctor](#aval-doctor), [budget](#aval-budget), [bench](#aval-bench), [usage](#aval-usage), [deps](#aval-deps), [context](#aval-context), [version](#aval-version), [help](#aval-help)
 - Undo: [restore](#aval-restore), [generations](#aval-generations), [uninstall](#aval-uninstall)
 - Agent tooling: [rules](#aval-rules), [skills](#aval-skills), [mcp](#aval-mcp), [shot](#aval-shot), [review](#aval-review), [notes](#aval-notes), [deck](#aval-deck), [pdf](#aval-pdf), [release](#aval-release)
 - Plumbing: [hook](#aval-hook), [statusline](#aval-statusline), [relay](#aval-relay), [secrets](#aval-secrets), [tmux](#aval-tmux), [macos](#aval-macos), [reap-orphan-tests](#aval-reap-orphan-tests), [kiri](#aval-kiri), [docker](#aval-docker)
@@ -76,6 +76,14 @@ usage: aval doctor [--fix] [--json]
 aval budget: always-on context per agent and hook latency
 
 usage: aval budget [--json]
+```
+
+### aval bench
+
+```text
+aval bench: p50 and p95 latency of the hooks and the status line against their budgets
+
+usage: aval bench [--runs N] [--only hooks|statusline] [--json]
 ```
 
 ### aval usage
