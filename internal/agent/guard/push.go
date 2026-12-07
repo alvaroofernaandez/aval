@@ -22,6 +22,7 @@ var (
 		"vercel":   {{"env", "add"}},
 		"kubectl":  {{"create", "secret"}},
 		"aws":      {{"secretsmanager", "put-secret-value"}, {"secretsmanager", "create-secret"}},
+		"aval":     {{"secrets", "push"}},
 	}
 )
 
