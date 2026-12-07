@@ -57,3 +57,24 @@ func TestStoreClaimIsTheLock(t *testing.T) {
 		t.Fatalf("unknown id: err = %v, want ErrNoRun", err)
 	}
 }
+
+// A time written in any zone reads back in UTC, so a reload is the same value
+// whatever TZ the process runs in.
+func TestStoreKeepsTimesInUTC(t *testing.T) {
+	s := Store{t.TempDir()}
+	at := time.Date(2026, 1, 2, 3, 4, 5, 0, time.FixedZone("x", 3600))
+	if err := s.Claim(Run{ID: "a", State: Running, Started: at}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.Load("a")
+	if err != nil || got.Started.Location() != time.UTC || !got.Started.Equal(at) {
+		t.Fatalf("claimed: started %v (%v), %v; want %v in UTC", got.Started, got.Started.Location(), err, at)
+	}
+	if err := s.Save(Run{ID: "a", State: Done, Started: at}); err != nil {
+		t.Fatal(err)
+	}
+	got, _ = s.Load("a")
+	if got.Started.Location() != time.UTC || !got.Started.Equal(at) {
+		t.Fatalf("saved: started %v (%v); want %v in UTC", got.Started, got.Started.Location(), at)
+	}
+}
