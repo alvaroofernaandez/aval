@@ -6,6 +6,7 @@ import (
 	"bufio"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net"
 
 	"github.com/alvaroofernaandez/aval/internal/core/api"
@@ -77,4 +78,23 @@ func (c *Conn) Call(method string, params, result any) error {
 		return err
 	}
 	return fmt.Errorf("aval core: connection closed during %s", method)
+}
+
+// Subscribe asks for the events of terminals, of every terminal when none is
+// named. Read them with Next and make no other call on c.
+func (c *Conn) Subscribe(terminals ...string) error {
+	return c.Call("subscribe", api.SubscribeParams{Terminals: terminals}, nil)
+}
+
+// Next blocks for the next event of a subscription.
+func (c *Conn) Next() (api.Event, error) {
+	var e api.Event
+	if !c.r.Scan() {
+		if err := c.r.Err(); err != nil {
+			return e, err
+		}
+		return e, io.EOF
+	}
+	err := json.Unmarshal(c.r.Bytes(), &e)
+	return e, err
 }
