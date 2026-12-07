@@ -394,6 +394,18 @@ a length under 16 or over 4096 is a usage error. `aval secrets capture NAME -- c
 stdout, minus one trailing newline; stdout never reaches the terminal, stderr passes through so errors show. A command
 that exits non-zero, or writes more than 1 MiB, stores nothing and leaves the manifest as it was.
 
+**Scan a project** (`aval secrets scan`). It finds the environment variables the project reads: `process.env.X` in
+JavaScript and TypeScript, `os.Getenv("X")` and `os.LookupEnv("X")` in Go, the keys of `.env.example`, and `${X}` or
+`$X` in compose files (`compose.yml`, `docker-compose.yml` and their variants; `$$` is a literal dollar). For each
+variable that is neither in the manifest nor a keychain name it prints one line: the name, `path:line` of its first
+hit and the command to provide it, `aval secrets gen NAME` for a key the project makes up itself (`SECRET_KEY` or a name
+ending in `JWT_SECRET`, `SESSION_SECRET`, `SECRET_KEY_BASE`, `ENCRYPTION_KEY`, `APP_KEY` or `_SALT`) and
+`aval secrets request NAME "<why>"` for the rest. One last line counts the variables already provided. It reads names
+only: never an `.env` or any other env file, never a value from the keychain (only the list of names) or the
+environment. The walk starts at the project root, skips `.git`, `node_modules`, `vendor` and hidden folders, symlinks,
+binary files and files over 1 MiB, and drops variables every machine sets (`HOME`, `PATH`, `PWD`, `USER`, `SHELL`,
+`TMPDIR`, `LANG`, `TERM`, `NODE_ENV`, `CI`). It writes nothing.
+
 The real stores are tested in CI on Ubuntu (Secret Service through `gnome-keyring` and `secret-tool`, in a private
 `dbus-run-session`) and on Windows (Credential Manager) with `go test -tags integration ./internal/core/secrets/...`;
 macOS keeps the login keychain, which a runner cannot unlock, so run that command locally there. Latency: with the

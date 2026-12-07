@@ -19,7 +19,7 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/i18n"
 )
 
-const secretsUsage = "usage: aval secrets set NAME | get NAME [--show] | list | rm NAME | import [FILE] | exec [NAME[,NAME2]] -- cmd [args] | headers Header=NAME[,Header2=NAME2] | request NAME \"<why>\" | gen NAME [--length N] | capture NAME -- cmd [args]"
+const secretsUsage = "usage: aval secrets set NAME | get NAME [--show] | list | rm NAME | import [FILE] | exec [NAME[,NAME2]] -- cmd [args] | headers Header=NAME[,Header2=NAME2] | request NAME \"<why>\" | gen NAME [--length N] | capture NAME -- cmd [args] | scan"
 
 // secretsDeps is what the command needs from the machine: the keychain and the
 // way a child process starts.
@@ -84,11 +84,7 @@ func runSecrets(sub []string, c cmdIO, d secretsDeps) error {
 	case "get":
 		return secretsGet(sub[1:], c, d)
 	case "list":
-		names, err := d.store.List()
-		for _, n := range names {
-			fmt.Fprintln(c.stdout, n)
-		}
-		return err
+		return secretsList(c, d)
 	case "rm":
 		if len(sub) != 2 {
 			return newUsage(secretsUsage)
@@ -110,8 +106,19 @@ func runSecrets(sub []string, c cmdIO, d secretsDeps) error {
 		return secretsGen(sub[1:], d)
 	case "capture":
 		return secretsCapture(sub[1:], c, d)
+	case "scan":
+		return secretsScan(sub[1:], c, d)
 	}
 	return newUsage(secretsUsage)
+}
+
+// secretsList prints the keychain names, never a value.
+func secretsList(c cmdIO, d secretsDeps) error {
+	names, err := d.store.List()
+	for _, n := range names {
+		fmt.Fprintln(c.stdout, n)
+	}
+	return err
 }
 
 func secretsSet(args []string, c cmdIO, d secretsDeps) error {
