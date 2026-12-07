@@ -9,7 +9,6 @@ const (
 	NodeVersion       = "22"
 	ActionlintVersion = "v1.7.12"
 	GitleaksVersion   = "v8.30.1"
-	AgnixVersion      = "0.61.0"
 )
 
 // Steps is the table: the source of truth for what "green" means, run in this
@@ -39,12 +38,6 @@ var Steps = []Step{
 	{
 		Name: "actionlint", Tool: "actionlint",
 		Fast: true,
-	},
-	{
-		// Fetches the pinned agnix through npx, so it needs the network; the
-		// agnix test in tests/ skips on Windows for the same reason (.cmd shim).
-		Name: "agents", Tool: "npx", Args: []string{"-y", "agnix@" + AgnixVersion, "validate", "."},
-		SkipOS: []string{"windows"},
 	},
 	{
 		// Scans every commit, so it needs the full history CI checks out.

@@ -57,7 +57,7 @@ func runDevCheck(args []string, repoFlag string, flags uiFlags, c cmdIO) error {
 	usage := tr.T("cli.devcheck.usage", nil)
 
 	fs := newFlagSet("dev check", io.Discard)
-	fast := fs.Bool("fast", false, "skip the slow steps (race tests, agents lint, gitleaks)")
+	fast := fs.Bool("fast", false, "skip the slow steps (race tests, gitleaks)")
 	only := fs.String("only", "", "run one step by name")
 	list := fs.Bool("list", false, "print the steps, their tools, pinned versions and operating systems")
 	keepGoing := fs.Bool("keep-going", false, "run every step even after one fails")
