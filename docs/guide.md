@@ -592,13 +592,14 @@ The file is read only after a rule matched (ADR 0009), so every other command do
 network, and `aval budget` holds the hook to 10 ms.
 
 *Policy* (ADR 0012). A `guard.policy` file changes what a rule does. Layers, last wins: the built-in rules
-(all `deny` except `secrets-push`, `ask`), the private file `~/.config/aval/private/guard.policy` (`$AVAL_PRIVATE_DIR/guard.policy`, may
+(all `deny` except `secrets-push` and `secrets-prod`, `ask`), the private file `~/.config/aval/private/guard.policy` (`$AVAL_PRIVATE_DIR/guard.policy`, may
 tighten or relax), and `.aval/guard.policy` in the repo (found by walking up from the working directory to
 the folder with `.git`; it can only tighten, so a clone cannot switch a rule off). One directive per line:
 
 ```
 # deny | ask | allow, per rule id: rm-outside-roots git-force-push sql-destructive
 # docker-prune kubectl-delete pipe-to-shell secret-read env-dump secrets-push
+# secrets-prod
 level docker-prune ask
 # extra paths for secret-read: a folder protects what is below it; no slash = base name
 protect ~/.kube
@@ -618,6 +619,10 @@ resolved against the working directory; symlinks are not followed.
 `fly secrets set`, `vercel env add`, `heroku config:set`, `kubectl create secret`, `aws secretsmanager put-secret-value`).
 Set it to `deny` or `allow` like any rule; a repo policy can tighten it but not relax it.
 
+*Prod secrets.* The rule `secrets-prod` (default `ask`) matches `aval secrets exec --env prod` (or `--env=prod`), the
+flag before the `--`, also behind `sh -c`, `env` or a global flag, so running a command with the prod secrets asks you
+first. A repo policy can raise it to `deny` but not relax it; only the private policy can.
+
 *Presets.* `aval guard preset strict|balanced|relaxed`, from a terminal only (the guard denies it from an
 agent's Bash), rewrites the `level` line of every rule in the private `guard.policy` and keeps its comments
 and `protect` lines. A project `.aval/guard.policy` still only tightens whatever the preset sets.
@@ -629,6 +634,7 @@ and `protect` lines. A project `.aval/guard.policy` still only tightens whatever
 | `kubectl-delete`, `pipe-to-shell` | deny | ask | ask |
 | `secret-read`, `env-dump`, `guard-write` | deny | deny | deny |
 | `secrets-push` | deny | ask | ask |
+| `secrets-prod` | ask | ask | ask |
 
 `strict` is the built-in behaviour with `secrets-push` raised from `ask` to `deny`. No preset goes below the
 built-in level of the rules that protect secrets and the policy itself; change those one by one with

@@ -27,7 +27,7 @@ const (
 
 // DefaultLevel is the built-in level of a rule, before any policy file.
 func DefaultLevel(rule string) string {
-	if rule == ruleSecretsPush {
+	if rule == ruleSecretsPush || rule == ruleSecretsProd {
 		return LevelAsk
 	}
 	return LevelDeny

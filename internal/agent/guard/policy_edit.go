@@ -12,7 +12,7 @@ var ErrPreset = fmt.Errorf("%w: unknown preset", ErrPolicy)
 
 // presets lists only what departs from DefaultLevel. No preset goes below the
 // built-in level of the rules that guard secrets and the policy itself
-// (secret-read, env-dump, guard-write, secrets-push).
+// (secret-read, env-dump, guard-write, secrets-push, secrets-prod).
 var presets = map[string]map[string]string{
 	"strict": {ruleSecretsPush: LevelDeny},
 	"balanced": {
