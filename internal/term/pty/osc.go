@@ -12,10 +12,10 @@ const (
 	Idle    State = "idle"
 )
 
-// OSCParser finds OSC 7501 agent-state reports in a PTY output stream:
+// oscParser finds OSC 7501 agent-state reports in a PTY output stream:
 // ESC ] 7501 ; <state> terminated by BEL or ESC \. A sequence may be split
 // across Feed calls. The zero value is ready to use.
-type OSCParser struct {
+type oscParser struct {
 	mode    oscMode
 	payload []byte
 	tooLong bool
@@ -34,7 +34,7 @@ const (
 const maxOSCPayload = 64
 
 // Feed scans p and returns the states reported in it, in order.
-func (o *OSCParser) Feed(p []byte) []State {
+func (o *oscParser) Feed(p []byte) []State {
 	var out []State
 	for _, b := range p {
 		switch o.mode {
@@ -72,7 +72,7 @@ func (o *OSCParser) Feed(p []byte) []State {
 	return out
 }
 
-func (o *OSCParser) finish(out []State) []State {
+func (o *oscParser) finish(out []State) []State {
 	o.mode = ground
 	if o.tooLong {
 		return out

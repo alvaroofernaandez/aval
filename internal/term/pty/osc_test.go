@@ -31,7 +31,7 @@ func TestOSCParserReportsAgentStates(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			var p OSCParser
+			var p oscParser
 			var got []State
 			for _, ch := range c.chunks {
 				got = append(got, p.Feed([]byte(ch))...)
