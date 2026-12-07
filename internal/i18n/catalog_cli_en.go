@@ -30,6 +30,7 @@ var englishCLI = catalog{
 	"cli.bench.col.status":           {other: "STATUS"},
 	"cli.bench.status.ok":            {other: "ok"},
 	"cli.bench.status.over":          {other: "OVER"},
+	"cli.usage.cmd.agents":           {other: "what each agent runtime supports: rules, skills, commands, agents, hooks, permissions, MCP"},
 	"cli.usage.cmd.skills":           {other: "skills, their scope, cost in tokens and calls in the last 30 days; create, move, switch off or on"},
 	"cli.skills.row":                 {other: "{scope}, {state}, ~{tokens} tokens, {calls} calls"},
 	"cli.skills.total":               {other: "total in context"},

@@ -204,8 +204,8 @@ func TestSyncBuildsAndActivatesAGenerationOfTheRepo(t *testing.T) {
 	for _, a := range g.Adapters {
 		names = append(names, a.Name)
 	}
-	if strings.Join(names, ",") != "claude-code,pi" {
-		t.Errorf("adapters = %v, want claude-code and pi", names)
+	if strings.Join(names, ",") != "claude-code,codex,gemini,opencode,pi" {
+		t.Errorf("adapters = %v, want every adapter", names)
 	}
 	if _, err := Run(opt); err != nil || current(t, opt) != id {
 		t.Errorf("a second sync of the same repo: %v, current %s; want %s", err, current(t, opt), id)

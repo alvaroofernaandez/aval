@@ -42,10 +42,10 @@ func TestGenerationsBuildRendersEveryAdapterOfTheRepo(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &r); err != nil {
 		t.Fatalf("not JSON: %v\n%s", err, out)
 	}
-	if !r.Created || !strings.HasPrefix(r.ID, "gen-") || len(r.Adapters) != 2 {
+	if !r.Created || !strings.HasPrefix(r.ID, "gen-") || len(r.Adapters) != 5 {
 		t.Fatalf("record = %+v", r)
 	}
-	for _, p := range []string{"claude-code/settings.json", "pi/AGENTS.md", "pi/mcp.json"} {
+	for _, p := range []string{"claude-code/settings.json", "pi/AGENTS.md", "pi/mcp.json", "codex/config.toml", "gemini/settings.json", "opencode/opencode.json"} {
 		if _, err := os.Stat(filepath.Join(generation.Root(home), r.ID, filepath.FromSlash(p))); err != nil {
 			t.Errorf("%s: %v", p, err)
 		}

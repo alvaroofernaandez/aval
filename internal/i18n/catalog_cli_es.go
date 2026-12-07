@@ -30,6 +30,7 @@ var spanishCLI = catalog{
 	"cli.bench.col.status":           {other: "ESTADO"},
 	"cli.bench.status.ok":            {other: "ok"},
 	"cli.bench.status.over":          {other: "EXCEDE"},
+	"cli.usage.cmd.agents":           {other: "qué soporta cada runtime de agente: reglas, skills, comandos, agentes, hooks, permisos, MCP"},
 	"cli.usage.cmd.skills":           {other: "skills, su ámbito, coste en tokens y llamadas de los últimos 30 días; crear, mover, apagar o encender"},
 	"cli.skills.row":                 {other: "{scope}, {state}, ~{tokens} tokens, {calls} llamadas"},
 	"cli.skills.total":               {other: "total en contexto"},

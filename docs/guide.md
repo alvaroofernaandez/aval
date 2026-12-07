@@ -289,6 +289,7 @@ Full reference. `aval help` prints the usage, and so does a bare `aval` without 
 | `aval update [--dry-run]` | `git pull` + link anything new | yes |
 | `aval doctor [--fix] [--json] [--security]` | Checks the machine against the repo | yes |
 | `aval sync [--dry-run] [--check]` | Pushes managed settings into the live `settings.json` and into Codex/Gemini | yes |
+| `aval agents matrix [--json]` | Prints what each agent runtime supports; the generated table is in [agents-matrix.md](agents-matrix.md) | no |
 | `aval rules sync [--check]` | Replicates shared `CLAUDE.md` rules and lessons into OpenCode's `AGENTS.md` | yes |
 | `aval restore [--list] [latest\|<id>] [--pin <id>]` | Undoes an install or sync | yes |
 | `aval generations build\|list\|diff <a> <b>\|activate <id>\|rollback [<id>]\|pin <id>\|unpin <id>\|prune\|consumer <name> [<id>] [--json]` | Immutable, content-addressed snapshots of what aval renders for every agent (Claude Code, Pi); activate and roll back through the sync transaction | build, activate, rollback, pin, prune, consumer |

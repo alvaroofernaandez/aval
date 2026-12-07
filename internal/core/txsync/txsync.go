@@ -13,6 +13,9 @@ import (
 
 	"github.com/alvaroofernaandez/aval/internal/core/agentcfg"
 	"github.com/alvaroofernaandez/aval/internal/core/agentcfg/claude"
+	"github.com/alvaroofernaandez/aval/internal/core/agentcfg/codex"
+	"github.com/alvaroofernaandez/aval/internal/core/agentcfg/gemini"
+	"github.com/alvaroofernaandez/aval/internal/core/agentcfg/opencode"
 	"github.com/alvaroofernaandez/aval/internal/core/agentcfg/pi"
 	"github.com/alvaroofernaandez/aval/internal/core/backup"
 	"github.com/alvaroofernaandez/aval/internal/core/doctor"
@@ -70,11 +73,14 @@ func target(opt Options) (Options, avalsync.Options, error) {
 }
 
 // Adapters are what every generation renders: Claude Code as sync renders
-// it on opt.GOOS, and Pi.
+// it on opt.GOOS, Pi, Codex, Gemini and OpenCode.
 func Adapters(opt Options) []agentcfg.Adapter {
 	return []agentcfg.Adapter{
 		claude.New(claude.Options{GOOS: opt.GOOS, Home: opt.Home, PrivateDir: opt.PrivateDir}),
 		pi.New(),
+		codex.New(),
+		gemini.New(),
+		opencode.New(),
 	}
 }
 

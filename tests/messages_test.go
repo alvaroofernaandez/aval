@@ -335,6 +335,8 @@ Undo
 Agent tooling
   aval rules              mirror CLAUDE.md's shared rules into OpenCode's AGENTS.md
                             sync [--check]
+  aval agents             what each agent runtime supports: rules, skills, commands, agents, hooks, permissions, MCP
+                            matrix [--json]
   aval skills             skills, their scope, cost in tokens and calls in the last 30 days; create, move, switch off or on
                             [--json] | new <name> | move <name> --to global|project | off|on <name>
   aval mcp                MCP servers, their scope, always-on cost in tokens and calls in the last 30 days; probe, recommend, switch off or on
@@ -446,6 +448,8 @@ Deshacer
 Herramientas de agentes
   aval rules              refleja las reglas compartidas de CLAUDE.md en el AGENTS.md de OpenCode
                             sync [--check]
+  aval agents             qué soporta cada runtime de agente: reglas, skills, comandos, agentes, hooks, permisos, MCP
+                            matrix [--json]
   aval skills             skills, su ámbito, coste en tokens y llamadas de los últimos 30 días; crear, mover, apagar o encender
                             [--json] | new <name> | move <name> --to global|project | off|on <name>
   aval mcp                servidores MCP, su ámbito, coste fijo en tokens y llamadas de los últimos 30 días; medir, recomendar, apagar o encender
