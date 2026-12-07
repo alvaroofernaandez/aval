@@ -1,5 +1,7 @@
 package api
 
+import "github.com/alvaroofernaandez/aval/internal/core/worktree"
+
 // ErrDirty is a task.rm of a worktree with uncommitted changes.
 var ErrDirty = &Error{Code: "dirty", Message: "the task's tree has uncommitted changes"}
 
@@ -36,4 +38,9 @@ type TaskInfo struct {
 // merged.
 type TaskRmResult struct {
 	BranchKept bool `json:"branch_kept"`
+}
+
+// NewTaskInfo is the protocol's view of a worktree.
+func NewTaskInfo(t worktree.Task) TaskInfo {
+	return TaskInfo{Name: t.Name, Path: t.Path, Branch: t.Branch, Port: t.Port, Workspace: "task-" + t.Name}
 }

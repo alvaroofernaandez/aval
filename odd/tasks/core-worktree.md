@@ -25,8 +25,9 @@ sits flat in the `bg` workspace.
   for a root). A task is the workspace `task-<name>`; its agents are the
   terminals in it. No separate task entity: path, branch and port are read back
   from the worktree on disk.
-- **API, version 1, additive.** `run` accepts `parent` and `workspace` (both
-  validated: unknown ids are refused, a parent that has exited is refused);
+- **API, version 1, additive.** `run` accepts `parent` and `workspace`
+  (the workspace is created when it is missing, like `bg`; an unknown parent is
+  refused, and so is one that has exited);
   `ls` returns `parent` and `workspace`; `kill` takes `children`: with live
   children and no `children`, it refuses with `has_children` and the ids, and
   with `children` it stops them first. New methods `task.new`, `task.ls`,
@@ -34,16 +35,18 @@ sits flat in the `bg` workspace.
 - **CLI.** `aval ctl task new <name> [--base b] | ls | rm <name>`;
   `ctl run --parent id --workspace id`; `ctl kill --children id`.
 - **zsh.** `wt <name> [base]`, `wt ls`, `wt rm` keep their interface and call
-  `aval ctl task ...`; `cd` stays in zsh. The existing helper test keeps passing.
+  `aval ctl task ...`; `cd` stays in zsh. `ctl task` runs on git alone, so `wt`
+  needs no core running; the core serves the same three as `task.*` for other
+  clients. `wt ls` now lists tasks (name, port, path), not the main checkout.
 - **Budgets.** `task.new` under 1 s on a medium repo, `task.ls` under 50 ms
   (benchmarks; `git worktree add` dominates the first).
 
 ## Tasks
 
-- [ ] **T1 worktree**: `New`, `List`, `Remove`, port choice; tests on temp git repos (RED: `New` returns the dir, branch and a port).
-- [ ] **T2 model and run/ls/kill**: `ParentID`, `run` parent and workspace, `kill --children`.
-- [ ] **T3 task methods and ctl**: `task.new/ls/rm`, `aval ctl task`, flags.
-- [ ] **T4 wt in zsh**, protocol docs and changelog.
+- [x] **T1 worktree**: `New`, `List`, `Remove`, port choice; tests on temp git repos (RED: `New` returns the dir, branch and a port).
+- [x] **T2 model and run/ls/kill**: `ParentID`, `run` parent and workspace, `kill --children`.
+- [x] **T3 task methods and ctl**: `task.new/ls/rm`, `aval ctl task`, flags.
+- [x] **T4 wt in zsh**, protocol docs and changelog.
 
 PRs, chained, each at most 400 changed lines: plan and deck · T1 · T2 · T3 · T4.
 

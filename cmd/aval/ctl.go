@@ -14,6 +14,7 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/core/api"
 	"github.com/alvaroofernaandez/aval/internal/core/client"
 	"github.com/alvaroofernaandez/aval/internal/core/genui"
+	"github.com/alvaroofernaandez/aval/internal/core/worktree"
 	"github.com/alvaroofernaandez/aval/internal/i18n"
 )
 
@@ -60,17 +61,20 @@ func runCtl(args []string, c cmdIO) error {
 	if err := sub.Parse(rest); err != nil || !cmd.args(sub.NArg()) {
 		return ctlUsageErr(c)
 	}
-	conn, err := client.Dial(*sock)
-	if err != nil {
-		var ae *api.Error
-		if errors.As(err, &ae) {
-			return err
+	var conn *client.Conn // task works on git alone: no core needed
+	if name != "task" {
+		var err error
+		if conn, err = client.Dial(*sock); err != nil {
+			var ae *api.Error
+			if errors.As(err, &ae) {
+				return err
+			}
+			fmt.Fprintln(c.stderr, tr.T("cli.ctl.not_running", i18n.Args{"socket": *sock}))
+			return ctlNotRunning
 		}
-		fmt.Fprintln(c.stderr, tr.T("cli.ctl.not_running", i18n.Args{"socket": *sock}))
-		return ctlNotRunning
+		defer conn.Close()
 	}
-	defer conn.Close()
-	err = cmd.run(conn, ctlArgs{sub.Args(), *bg, *asJSON, *timeout, *parent, *workspace, *children}, c)
+	err := cmd.run(conn, ctlArgs{sub.Args(), *bg, *asJSON, *timeout, *parent, *workspace, *children}, c)
 	switch {
 	case errors.Is(err, api.ErrTimeout):
 		fmt.Fprintln(c.stderr, tr.T("cli.ctl.timeout", i18n.Args{"id": sub.Arg(0), "timeout": timeout.String()}))
@@ -125,8 +129,10 @@ var ctlCommands = map[string]ctlCommand{
 }
 
 // ctlTask is task new, ls and rm in the repo holding the working directory.
+// It talks to git, not to the core, so wt works with no core running; the core
+// serves the same three as task.new, task.ls and task.rm.
 // new prints name, path and port separated by tabs; flags may follow the name.
-func ctlTask(k *client.Conn, a ctlArgs, c cmdIO) error {
+func ctlTask(_ *client.Conn, a ctlArgs, c cmdIO) error {
 	fs := newFlagSet("task", io.Discard)
 	base := fs.String("base", "", "the branch or commit the task starts from")
 	asJSON := fs.Bool("json", a.json, "print JSON")
@@ -146,24 +152,24 @@ func ctlTask(k *client.Conn, a ctlArgs, c cmdIO) error {
 	}
 	switch {
 	case a.pos[0] == "new" && len(pos) == 1:
-		var t api.TaskInfo
-		if err := k.Call("task.new", api.TaskNewParams{Cwd: wd, Name: pos[0], Base: *base}, &t); err != nil {
+		t, err := worktree.New(wd, pos[0], *base)
+		if err != nil {
 			return err
 		}
 		_, err = fmt.Fprintf(c.stdout, "%s\t%s\t%d\n", t.Name, t.Path, t.Port)
 		return err
 	case a.pos[0] == "ls" && len(pos) == 0:
-		ts := []api.TaskInfo{}
-		if err := k.Call("task.ls", api.TaskLsParams{Cwd: wd}, &ts); err != nil {
+		ts, err := worktree.List(wd)
+		if err != nil {
 			return err
 		}
 		return printTasks(c, ts, *asJSON)
 	case a.pos[0] == "rm" && len(pos) == 1:
-		var r api.TaskRmResult
-		if err := k.Call("task.rm", api.TaskRmParams{Cwd: wd, Name: pos[0]}, &r); err != nil {
+		kept, err := worktree.Remove(wd, pos[0])
+		if err != nil {
 			return err
 		}
-		if r.BranchKept {
+		if kept {
 			_, err = fmt.Fprintln(c.stderr, i18n.New(usageLang(c.env, "")).T("cli.ctl.branch_kept", i18n.Args{"name": pos[0]}))
 		}
 		return err
@@ -171,9 +177,13 @@ func ctlTask(k *client.Conn, a ctlArgs, c cmdIO) error {
 	return ctlUsageErr(c)
 }
 
-func printTasks(c cmdIO, ts []api.TaskInfo, asJSON bool) error {
+func printTasks(c cmdIO, ts []worktree.Task, asJSON bool) error {
 	if asJSON {
-		b, err := json.MarshalIndent(ts, "", "  ")
+		infos := []api.TaskInfo{}
+		for _, t := range ts {
+			infos = append(infos, api.NewTaskInfo(t))
+		}
+		b, err := json.MarshalIndent(infos, "", "  ")
 		if err != nil {
 			return err
 		}
