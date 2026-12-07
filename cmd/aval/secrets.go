@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,6 +11,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -17,7 +19,7 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/i18n"
 )
 
-const secretsUsage = "usage: aval secrets set NAME | get NAME [--show] | list | rm NAME | import [FILE] | exec [NAME[,NAME2]] -- cmd [args] | headers Header=NAME[,Header2=NAME2] | request NAME \"<why>\""
+const secretsUsage = "usage: aval secrets set NAME | get NAME [--show] | list | rm NAME | import [FILE] | exec [NAME[,NAME2]] -- cmd [args] | headers Header=NAME[,Header2=NAME2] | request NAME \"<why>\" | gen NAME [--length N] | capture NAME -- cmd [args]"
 
 // secretsDeps is what the command needs from the machine: the keychain and the
 // way a child process starts.
@@ -44,6 +46,9 @@ func (d secretsDeps) tr(c cmdIO) i18n.Translator { return i18n.New(usageLang(c.e
 
 // errNotTerminal is a command that prints a secret, run with stdout captured.
 var errNotTerminal = errors.New("refusing to print a secret: stdout is not a terminal")
+
+// errCaptureTooLarge: the captured command wrote more than maxSecret bytes.
+var errCaptureTooLarge = errors.New("captured output is over 1 MiB: nothing stored")
 
 // secretsImport moves a .env file (default ./.env) into the keychain and the
 // project manifest. The original is backed up redacted under ~/.aval-backup,
@@ -101,6 +106,10 @@ func runSecrets(sub []string, c cmdIO, d secretsDeps) error {
 		return secretsHeaders(sub[1:], c, d)
 	case "request":
 		return secretsRequest(sub[1:], c, d)
+	case "gen":
+		return secretsGen(sub[1:], d)
+	case "capture":
+		return secretsCapture(sub[1:], c, d)
 	}
 	return newUsage(secretsUsage)
 }
@@ -141,6 +150,73 @@ func secretsRequest(args []string, c cmdIO, d secretsDeps) error {
 	}
 	fmt.Fprintln(c.stderr, d.tr(c).T("cli.secrets.requested", i18n.Args{"name": args[0]}))
 	return nil
+}
+
+// secretsGen stores a random value of --length characters (default 32, 16 to
+// 4096) from secrets.GenAlphabet under NAME. It prints nothing.
+func secretsGen(args []string, d secretsDeps) error {
+	n := 32
+	if len(args) == 3 && args[1] == "--length" {
+		n, _ = strconv.Atoi(args[2]) // not a number: 0, refused below
+	} else if len(args) != 1 {
+		n = 0
+	}
+	if n < 16 || n > 4096 || !secrets.ValidName(args[0]) {
+		return newUsage(secretsUsage)
+	}
+	v, err := secrets.Generate(n)
+	if err != nil {
+		return err
+	}
+	return storeRecorded(d, args[0], v)
+}
+
+// secretsCapture runs the command after -- and stores its stdout under NAME,
+// minus one trailing newline. Stdout never reaches the terminal; stderr passes
+// through. A command that fails, or writes more than 1 MiB, stores nothing.
+func secretsCapture(args []string, c cmdIO, d secretsDeps) error {
+	if len(args) < 3 || args[1] != "--" || !secrets.ValidName(args[0]) {
+		return newUsage(secretsUsage)
+	}
+	path, err := exec.LookPath(args[2])
+	if err != nil {
+		return err
+	}
+	var out capBuffer
+	if err := d.spawn(path, args[2:], os.Environ(), c.stdin, &out, c.stderr); err != nil {
+		return err
+	}
+	if out.over {
+		return errCaptureTooLarge
+	}
+	v := strings.TrimSuffix(strings.TrimSuffix(out.String(), "\n"), "\r")
+	return storeRecorded(d, args[0], v)
+}
+
+// capBuffer keeps up to maxSecret bytes and notes anything past that, while
+// still accepting every write so the command is not cut off.
+type capBuffer struct {
+	bytes.Buffer
+	over bool
+}
+
+const maxSecret = 1 << 20
+
+func (b *capBuffer) Write(p []byte) (int, error) {
+	if b.over || b.Len()+len(p) > maxSecret {
+		b.over = true
+		return len(p), nil
+	}
+	return b.Buffer.Write(p)
+}
+
+// storeRecorded stores v under name and records name in the project manifest
+// without a pending mark.
+func storeRecorded(d secretsDeps, name, v string) error {
+	if err := d.store.Set(name, v); err != nil {
+		return err
+	}
+	return secrets.Record(secrets.ProjectRoot(d.dir), name, "")
 }
 
 func secretsGet(args []string, c cmdIO, d secretsDeps) error {
