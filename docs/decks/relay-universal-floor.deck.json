@@ -1,0 +1,35 @@
+{
+  "title": "Relay universal floor",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · relay-universal-floor · #67", "title": "Every agent can hand its work to a fresh chat", "lede": "One small server, a few generated rules and durable jobs give any runtime with MCP a working relay today.", "note": "Tier T3: one user action, no bespoke adapter."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "Most runtimes cannot replace their own context", "items": [
+      {"title": "Context fills up", "text": "Quality drops and every turn costs more.", "tone": "warn"},
+      {"title": "No hook to act", "text": "Only a few runtimes let aval step in.", "tone": "warn"},
+      {"title": "Long jobs die with the chat", "text": "Background commands are lost when the session ends.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "How it works", "title": "Four steps, one action from the person", "items": [
+      {"title": "The model sees relay: due", "text": "Every aval tool answer ends with it."},
+      {"title": "It writes a checkpoint", "text": "Next step, decisions, pitfalls; secrets are masked."},
+      {"title": "You open a new chat", "text": "A notification says so. That is the one action.", "tone": "good"},
+      {"title": "The new chat resumes", "text": "It gets the capsule once; a second chat gets none.", "tone": "good"}
+    ]},
+    {"layout": "flow", "eyebrow": "Inside", "title": "Three pieces", "items": [
+      {"title": "aval relay mcp", "text": "Stdio server: relay and job tools."},
+      {"title": "Generated rules", "text": "A block per runtime, sized by tier."},
+      {"title": "aval job", "text": "Detached work with a read cursor.", "tone": "good"}
+    ]},
+    {"layout": "table", "eyebrow": "Decisions taken", "title": "Why it is built this way", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["Hand-rolled stdio server", "Tiny protocol subset, no dependency budget hit", "An MCP SDK"],
+      ["One chain per working tree", "Stdio has no session id", "Guessing a session"],
+      ["resume --print, resume unchanged", "resume already means unpause", "Changing a shipped command"]
+    ]},
+    {"layout": "checklist", "eyebrow": "Safety", "title": "What stays true when things fail", "items": [
+      {"title": "Ignored notification", "text": "The capsule is offered again at the next status."},
+      {"title": "Two chats resume", "text": "First wins; the second gets none and who adopted."},
+      {"title": "Model ignores rules", "text": "The notification still fires; resume --print works."},
+      {"title": "Unknown runtime", "text": "T3 if MCP is configured, else T4."}
+    ]},
+    {"layout": "closing", "eyebrow": "Next step", "title": "Start with the handoff store and the server", "lede": "The first PR carries the tools; jobs and rules follow in a chain."}
+  ]
+}
