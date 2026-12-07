@@ -15,10 +15,15 @@ const dokployKeyName = "DOKPLOY_API_KEY"
 // errNothingToPush: the project manifest names no secret.
 var errNothingToPush = errors.New("the secrets manifest names no secret: nothing to push")
 
-// secretsPush runs `aval secrets push dokploy --url URL --app ID`: it sets the
-// manifest's variables, with their keychain values, on a Dokploy app, keeping
+// secretsPush runs `aval secrets push dokploy --url URL --app ID [--env
+// dev|prod]`: it sets the manifest's variables of that environment (dev by
+// default, as exec), with their keychain values, on a Dokploy app, keeping
 // the app's other variables. It prints the variable names, never a value.
 func secretsPush(args []string, c cmdIO, d secretsDeps) error {
+	runEnv, args, ok := execEnv(args)
+	if !ok {
+		return newUsage(secretsUsage)
+	}
 	flags := map[string]string{}
 	for i := 1; i+1 < len(args); i += 2 {
 		if args[i] != "--url" && args[i] != "--app" {
@@ -29,10 +34,11 @@ func secretsPush(args []string, c cmdIO, d secretsDeps) error {
 	if len(args) != 5 || args[0] != "dokploy" || flags["--url"] == "" || flags["--app"] == "" {
 		return newUsage(secretsUsage)
 	}
-	es, err := secrets.LoadManifest(secrets.ProjectRoot(d.dir))
+	all, err := secrets.LoadManifest(secrets.ProjectRoot(d.dir))
 	if err != nil {
 		return err
 	}
+	es, store := secrets.ForEnv(all, runEnv), secrets.RefuseEnv(secrets.RefusePending(d.store, all), all, runEnv)
 	tr := d.tr(c)
 	if len(es) == 0 {
 		return localizedError{err: errNothingToPush, text: tr.T("cli.secrets.push.empty", nil)}
@@ -45,7 +51,7 @@ func secretsPush(args []string, c cmdIO, d secretsDeps) error {
 		return err
 	}
 	app := flags["--app"]
-	vars, err := secrets.PushDokploy(secrets.RefusePending(d.store, es), es, secrets.Dokploy{URL: flags["--url"], App: app, Key: key})
+	vars, err := secrets.PushDokploy(store, es, secrets.Dokploy{URL: flags["--url"], App: app, Key: key})
 	if err != nil {
 		return pushError(c, d, app, err)
 	}

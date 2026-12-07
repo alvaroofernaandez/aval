@@ -442,7 +442,8 @@ prints the last 50 runs (`--limit N` for another count), newest last. A log that
 stderr and the command still runs. The log is never rotated.
 
 **Push to Dokploy** ([ADR 0014](adr/0014-secrets-push-to-dokploy.md)). `aval secrets push dokploy --url URL --app ID`
-sets every variable of the manifest, with its keychain value, on a Dokploy application. The API key comes from the
+sets the manifest's variables, with their keychain values, on a Dokploy application. Like `exec`, it takes the dev
+names by default; prod-only names go only with `--env prod`, and unprefixed lines go in both. The API key comes from the
 keychain under `DOKPLOY_API_KEY` (`aval secrets set DOKPLOY_API_KEY`), never from a flag or the environment. Dokploy's
 `application.saveEnvironment` replaces the whole environment, so aval reads the app first (`application.one`), replaces
 or appends only the manifest's variables and keeps every other line, plus the build arguments and build secrets. A

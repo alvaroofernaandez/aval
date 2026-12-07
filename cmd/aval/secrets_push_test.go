@@ -73,6 +73,35 @@ func TestSecretsPushDokployPrintsNamesNeverValues(t *testing.T) {
 	}
 }
 
+// Push follows exec: dev by default, prod-only names only with --env prod,
+// unprefixed lines in both.
+func TestSecretsPushDokployEnvironments(t *testing.T) {
+	cases := []struct {
+		name, out, env string
+		flags          []string
+	}{
+		{name: "default is dev", out: "API\nD\n", env: "KEEP=1\nAPI=" + sentinel + "\nD=dv"},
+		{name: "--env dev", flags: []string{"--env", "dev"}, out: "API\nD\n", env: "KEEP=1\nAPI=" + sentinel + "\nD=dv"},
+		{name: "--env prod", flags: []string{"--env", "prod"}, out: "API\nP\n", env: "KEEP=1\nAPI=" + sentinel + "\nP=pv"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			url, saved, _ := dokployFake(t, false)
+			r := pushRig(t)
+			r.writeManifest(t, "API=api.key\ndev: D=d.key\nprod: P=p.key\n")
+			_ = r.store.Set("d.key", "dv")
+			_ = r.store.Set("p.key", "pv")
+			args := append([]string{"push", "dokploy", "--url", url, "--app", "app-1"}, c.flags...)
+			if err := r.run(args...); err != nil {
+				t.Fatal(err)
+			}
+			if *saved != c.env || r.out.String() != c.out {
+				t.Errorf("saved env = %q, stdout = %q; want %q, %q", *saved, r.out.String(), c.env, c.out)
+			}
+		})
+	}
+}
+
 func TestSecretsPushDokployFailureCarriesNoValue(t *testing.T) {
 	url, _, _ := dokployFake(t, true)
 	r := pushRig(t)
@@ -104,6 +133,7 @@ func TestSecretsPushDokployRefusesBeforeAnyRequest(t *testing.T) {
 		{name: "plain http", args: []string{"--url", "http://d.example.com", "--app", "app-1"},
 			want: func(err error) bool { return errors.Is(err, secrets.ErrInsecureURL) }},
 		{name: "no --app", args: []string{"--url", url}, want: isUsage},
+		{name: "an unknown environment", args: []string{"--url", url, "--app", "app-1", "--env", "staging"}, want: isUsage},
 		{name: "an unknown flag", args: []string{"--url", url, "--app", "app-1", "--x"}, want: isUsage},
 	}
 	for _, c := range cases {
