@@ -152,11 +152,15 @@ func (s *server) dispatch(req request) (any, *rpcError) {
 		}
 		return map[string]any{
 			"protocolVersion": version,
-			"capabilities":    map[string]any{},
+			"capabilities":    map[string]any{"tools": map[string]any{}},
 			"serverInfo":      map[string]any{"name": "aval-relay", "version": "1"},
 		}, nil
 	case "ping":
 		return map[string]any{}, nil
+	case "tools/list":
+		return map[string]any{"tools": toolList()}, nil
+	case "tools/call":
+		return s.callTool(req.Params)
 	}
 	return nil, &rpcError{Code: codeMethod, Message: "method not found: " + req.Method}
 }
