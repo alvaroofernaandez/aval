@@ -50,6 +50,8 @@ var spanishCLI = catalog{
 	"cli.usage.cmd.secrets":          {other: "secretos en el llavero: set, get, list, rm, exec"},
 	"cli.usage.cmd.notes":            {other: "notas del repo que el agente ve al empezar la sesión"},
 	"cli.usage.cmd.guard":            {other: "qué hace el guard por regla: listar, proteger una ruta, fijar un nivel, permitir un comando"},
+	"cli.secrets.log.header":         {other: "HORA\tSESIÓN\tCOMANDO\tSECRETOS"},
+	"cli.secrets.log.failed":         {other: "aval: no se escribió el registro de uso de secretos ({detail}); el comando se ejecuta igualmente"},
 	"cli.guard.usage":                {other: "uso: aval guard list | why <comando> | protect <ruta> | level <regla> deny|ask|allow | allow <comando>|--last | preset strict|balanced|relaxed"},
 	"cli.guard.preset.set":           {other: "preset {preset} aplicado a todas las reglas en {file}"},
 	"cli.guard.needs_tty":            {other: "guard: cambiar la política necesita una terminal interactiva; no se escribió nada"},

@@ -21,6 +21,7 @@ type secretsRig struct {
 	execCalled bool
 	tty        bool
 	env        map[string]string
+	log        string
 }
 
 func (r *secretsRig) run(stdin string, args ...string) error {
@@ -31,6 +32,7 @@ func (r *secretsRig) run(stdin string, args ...string) error {
 			return nil
 		},
 		tty: func(io.Writer) bool { return r.tty },
+		log: r.log,
 	}
 	c := cmdIO{stdin: strings.NewReader(stdin), stdout: &r.out, stderr: &r.errb, env: func(k string) string { return r.env[k] }}
 	return runSecrets(args, c, d)

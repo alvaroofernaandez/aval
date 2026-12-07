@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -13,13 +14,15 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"text/tabwriter"
 	"time"
 
+	"github.com/alvaroofernaandez/aval/internal/agent/guard"
 	"github.com/alvaroofernaandez/aval/internal/core/secrets"
 	"github.com/alvaroofernaandez/aval/internal/i18n"
 )
 
-const secretsUsage = "usage: aval secrets set NAME | get NAME [--show] | list | rm NAME | import [FILE] | exec [NAME[,NAME2]] -- cmd [args] | headers Header=NAME[,Header2=NAME2] | request NAME \"<why>\" | gen NAME [--length N] | capture NAME -- cmd [args] | scan"
+const secretsUsage = "usage: aval secrets set NAME | get NAME [--show] | list | rm NAME | import [FILE] | exec [NAME[,NAME2]] -- cmd [args] | headers Header=NAME[,Header2=NAME2] | log [--limit N] | request NAME \"<why>\" | gen NAME [--length N] | capture NAME -- cmd [args] | scan"
 
 // secretsDeps is what the command needs from the machine: the keychain and the
 // way a child process starts.
@@ -34,12 +37,14 @@ type secretsDeps struct {
 	tty func(io.Writer) bool
 	// langFlag is --lang; the language is resolved only to print a message.
 	langFlag string
+	log      string // the usage log; empty keeps none
 }
 
 func realSecretsDeps(langFlag string) secretsDeps {
 	dir, _ := os.Getwd()
 	home, _ := userHomeDir(os.Getenv)
-	return secretsDeps{dir: dir, home: home, store: secrets.Default(), exec: execReplace, spawn: runChild, tty: isTerminal, langFlag: langFlag}
+	return secretsDeps{dir: dir, home: home, store: secrets.Default(), exec: execReplace, spawn: runChild, tty: isTerminal, langFlag: langFlag,
+		log: filepath.Join(filepath.Dir(guard.AllowPath(os.Getenv, home)), "secrets.log")}
 }
 
 func (d secretsDeps) tr(c cmdIO) i18n.Translator { return i18n.New(usageLang(c.env, d.langFlag)) }
@@ -86,10 +91,7 @@ func runSecrets(sub []string, c cmdIO, d secretsDeps) error {
 	case "list":
 		return secretsList(c, d)
 	case "rm":
-		if len(sub) != 2 {
-			return newUsage(secretsUsage)
-		}
-		return d.store.Delete(sub[1])
+		return secretsRm(sub[1:], d)
 	case "import":
 		return secretsImport(sub[1:], c, d)
 	case "exec":
@@ -108,6 +110,8 @@ func runSecrets(sub []string, c cmdIO, d secretsDeps) error {
 		return secretsCapture(sub[1:], c, d)
 	case "scan":
 		return secretsScan(sub[1:], c, d)
+	case "log":
+		return secretsLog(sub[1:], c, d)
 	}
 	return newUsage(secretsUsage)
 }
@@ -119,6 +123,51 @@ func secretsList(c cmdIO, d secretsDeps) error {
 		fmt.Fprintln(c.stdout, n)
 	}
 	return err
+}
+
+func secretsRm(args []string, d secretsDeps) error {
+	if len(args) != 1 {
+		return newUsage(secretsUsage)
+	}
+	return d.store.Delete(args[0])
+}
+
+// secretsLog prints the last runs of `aval secrets exec`, newest last: time,
+// session, command and secret names (default 50, --limit N).
+func secretsLog(args []string, c cmdIO, d secretsDeps) error {
+	limit := 50
+	if len(args) == 2 && args[0] == "--limit" {
+		n, err := strconv.Atoi(args[1])
+		if err != nil || n < 1 {
+			return newUsage(secretsUsage)
+		}
+		limit = n
+	} else if len(args) != 0 {
+		return newUsage(secretsUsage)
+	}
+	us, err := secrets.ReadUses(d.log, limit)
+	if err != nil {
+		return err
+	}
+	tw := tabwriter.NewWriter(c.stdout, 0, 0, 2, ' ', 0)
+	fmt.Fprintln(tw, d.tr(c).T("cli.secrets.log.header", nil))
+	for _, u := range us {
+		fmt.Fprintf(tw, "%s\t%s\t%s\t%s\n", u.Time.Format(time.RFC3339), cmp.Or(u.Session, "-"), u.Command, strings.Join(u.Names, ","))
+	}
+	return tw.Flush()
+}
+
+// logUse appends this run to the usage log before the child starts, since
+// exec replaces the process. A failure is said once on stderr and the command
+// still runs.
+func logUse(c cmdIO, d secretsDeps, cmd string, names []string) {
+	if d.log == "" {
+		return
+	}
+	u := secrets.Use{Time: time.Now(), Session: c.env("CLAUDE_CODE_SESSION_ID"), Command: filepath.Base(cmd), Names: names}
+	if err := secrets.AppendUse(d.log, u); err != nil {
+		fmt.Fprintln(c.stderr, d.tr(c).T("cli.secrets.log.failed", i18n.Args{"detail": err.Error()}))
+	}
 }
 
 func secretsSet(args []string, c cmdIO, d secretsDeps) error {
@@ -278,6 +327,7 @@ func secretsExec(args []string, c cmdIO, d secretsDeps) error {
 	if err != nil {
 		return err
 	}
+	logUse(c, d, args[i+1], secrets.InjectedNames(names, args[i+1:]))
 	isTTY := func(w io.Writer) bool { return d.tty != nil && d.tty(w) }
 	if isTTY(c.stdout) && isTTY(c.stderr) && !slices.ContainsFunc(args[i+1:], hasFilePlaceholder) {
 		return d.exec(path, argv, env)

@@ -50,6 +50,8 @@ var englishCLI = catalog{
 	"cli.usage.cmd.secrets":          {other: "keychain secrets: set, get, list, rm, exec"},
 	"cli.usage.cmd.notes":            {other: "per-repo notes the agent sees at session start"},
 	"cli.usage.cmd.guard":            {other: "what the guard does per rule: list, protect a path, set a level, allow a command"},
+	"cli.secrets.log.header":         {other: "TIME\tSESSION\tCOMMAND\tSECRETS"},
+	"cli.secrets.log.failed":         {other: "aval: the secrets usage log was not written ({detail}); the command runs anyway"},
 	"cli.guard.usage":                {other: "usage: aval guard list | why <command> | protect <path> | level <rule> deny|ask|allow | allow <command>|--last | preset strict|balanced|relaxed"},
 	"cli.guard.preset.set":           {other: "preset {preset} applied to every rule in {file}"},
 	"cli.guard.needs_tty":            {other: "guard: changing the policy needs an interactive terminal; nothing was written"},
