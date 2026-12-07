@@ -59,6 +59,8 @@ Agent tooling
                             list | protect <path> | level <rule> deny|ask|allow | allow <command>
   aval notes              per-repo notes the agent sees at session start
                             [add decision|gotcha|next <text> [--evidence <path>]]
+  aval memory             agent memory behind one port: save, search, context, summary, export and import
+                            <save|search|context|summary|export|import> ...
   aval deck               turn a plan into a PDF slide deck, rendered locally
                             <build|check|example> ...
   aval pdf                scaffold PDF report projects and their brand assets
