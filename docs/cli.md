@@ -10,7 +10,7 @@ Run `aval <command> --help` for the same text in the terminal.
 - Health: [doctor](#aval-doctor), [budget](#aval-budget), [bench](#aval-bench), [usage](#aval-usage), [deps](#aval-deps), [lint](#aval-lint), [context](#aval-context), [version](#aval-version), [help](#aval-help)
 - Undo: [restore](#aval-restore), [generations](#aval-generations), [uninstall](#aval-uninstall)
 - Agent tooling: [rules](#aval-rules), [agents](#aval-agents), [skills](#aval-skills), [mcp](#aval-mcp), [shot](#aval-shot), [review](#aval-review), [job](#aval-job), [run](#aval-run), [guard](#aval-guard), [notes](#aval-notes), [memory](#aval-memory), [deck](#aval-deck), [pdf](#aval-pdf), [release](#aval-release)
-- Plumbing: [hook](#aval-hook), [statusline](#aval-statusline), [relay](#aval-relay), [secrets](#aval-secrets), [ctl](#aval-ctl), [tmux](#aval-tmux), [macos](#aval-macos), [reap-orphan-tests](#aval-reap-orphan-tests), [kiri](#aval-kiri), [docker](#aval-docker)
+- Plumbing: [hook](#aval-hook), [statusline](#aval-statusline), [relay](#aval-relay), [acp](#aval-acp), [secrets](#aval-secrets), [ctl](#aval-ctl), [tmux](#aval-tmux), [macos](#aval-macos), [reap-orphan-tests](#aval-reap-orphan-tests), [kiri](#aval-kiri), [docker](#aval-docker)
 - Global flags: [flags](#global-flags)
 
 ## Setup
@@ -298,6 +298,14 @@ usage: aval statusline
 aval relay: context relay: status, log, pause, enable
 
 usage: aval relay <subcommand>
+```
+
+### aval acp
+
+```text
+aval acp: ACP proxy that relays an editor's agent into a new session
+
+usage: aval acp -- <agent command...>
 ```
 
 ### aval secrets

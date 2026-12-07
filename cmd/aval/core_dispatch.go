@@ -55,6 +55,8 @@ func runStandalone(name string, sub []string, repoFlag string, ui uiFlags, c cmd
 		return true, map[string]func([]string, uiFlags, cmdIO) error{"deps": runDeps, "bench": runBench, "guard": runGuardPolicy, "lint": runLint, "memory": runMemoryFlags, "job": runJob, "agents": runAgents}[name](sub, ui, c)
 	case "run":
 		return true, runTask(sub, c)
+	case "acp":
+		return true, runAcp(sub, ui, c)
 	case "relay":
 		return true, runRelay(sub, ui, c)
 	case "generations":

@@ -369,6 +369,8 @@ Plumbing
   aval statusline         Claude Code status line
   aval relay              context relay: status, log, pause, enable
                             <subcommand>
+  aval acp                ACP proxy that relays an editor's agent into a new session
+                            -- <agent command...>
   aval secrets            keychain secrets: set, get, list, rm, exec
                             <subcommand>
   aval ctl                drive aval core's terminals: serve, run, send, wait, ls, kill
@@ -484,6 +486,8 @@ Piezas internas
   aval statusline         línea de estado de Claude Code
   aval relay              relay de contexto: status, log, pause, enable
                             <subcommand>
+  aval acp                proxy ACP que traslada el agente del editor a una sesion nueva
+                            -- <agent command...>
   aval secrets            secretos en el llavero: set, get, list, rm, exec
                             <subcommand>
   aval ctl                maneja los terminales de aval core: serve, run, send, wait, ls, kill
