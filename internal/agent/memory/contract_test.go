@@ -44,6 +44,12 @@ func RunStoreContract(t *testing.T, fresh func(t *testing.T) Store) {
 		}
 	})
 
+	t.Run("search without text is ErrEmpty", func(t *testing.T) {
+		if _, err := fresh(t).Search(ctx, Query{Project: "p1"}); !errors.Is(err, ErrEmpty) {
+			t.Fatalf("Search error = %v, want ErrEmpty", err)
+		}
+	})
+
 	t.Run("search is scoped to the project and the type", func(t *testing.T) {
 		s := fresh(t)
 		for _, o := range []Observation{obs("p1", "Shared word", "banana one", ""), obs("p2", "Shared word", "banana two", "")} {

@@ -41,8 +41,8 @@ type Observation struct {
 	TopicKey string `json:"topic_key,omitempty"`
 }
 
-// Query selects observations. Every word of Text must appear in the title or
-// the content, in any case. Empty Project, Type or Text match everything;
+// Query selects observations. Text is required (ErrEmpty) and every word of it must appear in the title or
+// the content, in any case. Empty Project or Type match everything;
 // Limit <= 0 means the adapter's default.
 type Query struct {
 	Text    string

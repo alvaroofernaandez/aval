@@ -50,6 +50,13 @@ func (m *Memory) Save(ctx context.Context, o Observation) (Observation, error) {
 }
 
 func (m *Memory) Search(ctx context.Context, q Query) ([]Observation, error) {
+	if strings.TrimSpace(q.Text) == "" {
+		return nil, ErrEmpty
+	}
+	return m.find(q), nil
+}
+
+func (m *Memory) find(q Query) []Observation {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	var out []Observation
@@ -61,16 +68,12 @@ func (m *Memory) Search(ctx context.Context, q Query) ([]Observation, error) {
 			}
 		}
 	}
-	return out, nil
+	return out
 }
 
 func (m *Memory) Context(ctx context.Context, project string) (string, error) {
-	recent, err := m.Search(ctx, Query{Project: project, Limit: 20})
-	if err != nil {
-		return "", err
-	}
 	var b strings.Builder
-	for _, o := range recent {
+	for _, o := range m.find(Query{Project: project, Limit: 20}) {
 		fmt.Fprintf(&b, "- [%s] %s: %s\n", o.Type, o.Title, o.Content)
 	}
 	return b.String(), nil

@@ -268,6 +268,7 @@ var ciExemptRunners = map[string]string{}
 // finds preinstalled. The tests skip cleanly without them.
 var ciExemptTools = map[string]string{
 	"atuin":     "optional shell-history tool; its integration test skips when absent and CI does not install it",
+	"engram":    "the live half of the memory contract runs on a throwaway store only where engram is installed; the simulated binary runs everywhere",
 	"delta":     "optional diff pager; its test skips when absent and CI does not install it",
 	"fzf":       "optional fuzzy finder; its test skips when absent and CI does not install it",
 	"ghostty":   "GUI terminal, not available on CI runners; the test skips when absent",
