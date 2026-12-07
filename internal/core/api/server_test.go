@@ -8,6 +8,7 @@ import (
 	"errors"
 	"net"
 	"os"
+	"sync"
 	"testing"
 
 	"github.com/alvaroofernaandez/aval/internal/core/api"
@@ -20,6 +21,14 @@ import (
 func start(t *testing.T, o api.Options) string {
 	t.Helper()
 	t.Chdir(t.TempDir())
+	serve(t, o)
+	return "core.sock"
+}
+
+// serve runs a server on core.sock in the current dir until the test ends or
+// stop is called.
+func serve(t *testing.T, o api.Options) (stop func()) {
+	t.Helper()
 	if o.StateDir == "" {
 		o.StateDir = "state"
 	}
@@ -30,15 +39,16 @@ func start(t *testing.T, o api.Options) string {
 	}
 	done := make(chan error, 1)
 	go func() { done <- s.Serve() }()
-	t.Cleanup(func() {
-		if err := s.Close(); err != nil {
-			t.Error(err)
-		}
-		if err := <-done; err != nil {
-			t.Error(err)
-		}
-	})
-	return o.Socket
+	var once sync.Once
+	stop = func() {
+		once.Do(func() {
+			if err := errors.Join(s.Close(), <-done); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	t.Cleanup(stop)
+	return stop
 }
 
 func dial(t *testing.T, sock string) *client.Conn {
