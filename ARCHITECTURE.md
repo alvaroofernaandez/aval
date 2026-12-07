@@ -46,6 +46,7 @@ Layers, from the top: `cmd/aval` may import anything; `ui/cli` sits on `ui`, `ui
 | `internal/relay/adapter/statefs` | relay adapter | The relay's journal, session locks and status line summary on disk, written atomically with mode 0600. |
 | `internal/relay/adapter/workfacts` | relay adapter | Open plan tasks and the git working tree for the capsule; git runs with a short timeout and a failure omits the section. |
 | `internal/relay/adapter/jobs` | relay adapter | Durable jobs (`aval job`): a detached supervisor runs the command, keeps its log and exit code, and per-chain cursors give each chat only the output it has not read. |
+| `internal/relay/adapter/rulesgen` | relay adapter | The relay rules block of each runtime, rendered from `config/shared/relay-rules.tmpl` and sized by tier, between markers in its rules file; `aval rules sync --check` covers it. |
 | `internal/relay/adapter/mcpserver` | relay adapter | The stdio MCP server of the relay floor (`aval relay mcp`): relay tools, resources and the continue prompt, hand-rolled, tier T3 on any runtime that loads it. |
 | `internal/relay/adapter/notify` | relay adapter | The OS notification of a relay as an argv: osascript, notify-send, a PowerShell toast on Windows and WSL, or an OSC 9 sequence; the text is never part of a script. |
 | `internal/devmode` | leaf | The `aval dev` sandbox: a throwaway HOME for trying aval. |
