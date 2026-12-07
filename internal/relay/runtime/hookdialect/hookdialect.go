@@ -27,6 +27,10 @@ type Shape int
 const (
 	ShapeNone         Shape = iota // the event takes no output
 	ShapeHookSpecific              // {"hookSpecificOutput":{"hookEventName":E,"additionalContext":T}}
+	ShapeCamel                     // {"additionalContext":T} (Copilot sessionStart)
+	ShapeSnake                     // {"additional_context":T} (Cursor sessionStart)
+	ShapeFollowup                  // {"followup_message":T} (Cursor stop)
+	ShapeBlock                     // {"decision":"block","reason":T} (Copilot agentStop)
 )
 
 // Event is one runtime event.
@@ -41,7 +45,8 @@ type Event struct {
 	Steer bool
 }
 
-// Keys are the input field names of a runtime; the first one present wins.
+// Keys are the input field names of a runtime; the first one present wins. A
+// list value yields its first string.
 type Keys struct {
 	Session, CWD, Transcript, Source []string
 }
@@ -97,6 +102,30 @@ var All = map[string]Dialect{
 	},
 }
 
+// weakCaps is the vector of a runtime that lets aval observe a compaction and
+// inject afterwards, taken to steer until its spike says otherwise.
+var weakCaps = relay.Capabilities{Compaction: relay.CompactionSteer, Inject: true, MCP: true, Rules: true}
+
+func init() {
+	generic := Keys{Session: []string{"session_id", "conversation_id", "sessionId"}, CWD: []string{"cwd", "workspace_roots"}, Transcript: []string{"transcript_path", "transcriptPath"}, Source: []string{"source"}}
+	All["cursor"] = Dialect{Name: "cursor", Format: "generic", Weak: true, Caps: weakCaps, Keys: generic,
+		Events: map[string]Event{
+			"preCompact": {Kind: Observe},
+			"stop":       {Kind: Deliver, Shape: ShapeFollowup},
+		}}
+	All["copilot"] = Dialect{Name: "copilot", Format: "generic", Weak: true, Caps: weakCaps, Keys: generic,
+		Events: map[string]Event{
+			"preCompact":   {Kind: Observe},
+			"sessionStart": {Kind: Deliver, Shape: ShapeCamel},
+			"agentStop":    {Kind: Deliver, Shape: ShapeBlock},
+		}}
+	All["gemini"] = Dialect{Name: "gemini", Format: "generic", Weak: true, Caps: weakCaps, Keys: generic,
+		Events: map[string]Event{
+			"PreCompress": {Kind: Observe},
+			"BeforeAgent": {Kind: Deliver, Shape: ShapeHookSpecific},
+		}}
+}
+
 // Input is a hook payload read through a dialect's keys.
 type Input struct {
 	Session, CWD, Transcript, Source string
@@ -110,8 +139,17 @@ func Decode(d Dialect, raw []byte) (Input, error) {
 	}
 	pick := func(keys []string) string {
 		for _, k := range keys {
-			if s, ok := m[k].(string); ok && s != "" {
-				return s
+			switch v := m[k].(type) {
+			case string:
+				if v != "" {
+					return v
+				}
+			case []any:
+				if len(v) > 0 {
+					if s, ok := v[0].(string); ok && s != "" {
+						return s
+					}
+				}
 			}
 		}
 		return ""
@@ -121,17 +159,22 @@ func Decode(d Dialect, raw []byte) (Input, error) {
 
 // Encode writes text in the shape ev takes, for the runtime event name.
 func Encode(event string, ev Event, text string) []byte {
-	if ev.Shape != ShapeHookSpecific {
+	var v any
+	switch ev.Shape {
+	case ShapeHookSpecific:
+		v = map[string]any{"hookSpecificOutput": map[string]string{"hookEventName": event, "additionalContext": text}}
+	case ShapeCamel:
+		v = map[string]string{"additionalContext": text}
+	case ShapeSnake:
+		v = map[string]string{"additional_context": text}
+	case ShapeFollowup:
+		v = map[string]string{"followup_message": text}
+	case ShapeBlock:
+		v = map[string]string{"decision": "block", "reason": text}
+	default:
 		return nil
 	}
-	var o struct {
-		H struct {
-			Event   string `json:"hookEventName"`
-			Context string `json:"additionalContext"`
-		} `json:"hookSpecificOutput"`
-	}
-	o.H.Event, o.H.Context = event, text
-	b, err := json.Marshal(o)
+	b, err := json.Marshal(v)
 	if err != nil {
 		return nil
 	}
