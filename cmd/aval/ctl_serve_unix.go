@@ -16,7 +16,7 @@ import (
 // serveCore is `aval ctl serve`: the core in the foreground until SIGINT or
 // SIGTERM, which closes it cleanly (terminals killed, model snapshotted).
 func serveCore(dir, sock string, stderr io.Writer, tr i18n.Translator) error {
-	s, err := api.Listen(api.Options{StateDir: dir, Socket: sock, Spawn: api.Exec})
+	s, err := api.Listen(api.Options{StateDir: dir, Socket: sock, Spawn: spawnPTY})
 	if err != nil {
 		return err
 	}

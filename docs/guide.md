@@ -756,8 +756,8 @@ aval ctl ls --json               # every terminal: id, command, cwd, state, exit
 aval ctl kill t1
 ```
 
-`run` without `--bg` waits like a shell does. Terminals run with pipes for now, not a
-PTY, so a program that needs a terminal sees none. `--socket <path>` aims at another
+`run` without `--bg` waits like a shell does. Each terminal runs on its own PTY, and
+`kill` ends its whole process group, so an agent's children go with it. `--socket <path>` aims at another
 core. The protocol, for other clients, is in [docs/core-protocol.md](core-protocol.md).
 
 | Exit code | Meaning |
