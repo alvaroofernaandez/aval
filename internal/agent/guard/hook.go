@@ -14,6 +14,9 @@ type RunOptions struct {
 	Home     string
 	Getenv   func(string) string
 	ReadFile func(string) ([]byte, error)
+	// Exists reports whether a path exists (a stat, never an exec). Nil means
+	// no project policy is looked for.
+	Exists func(string) bool
 }
 
 // AllowPath is where the allow-list lives: $AVAL_PRIVATE_DIR/guard.allow, else
@@ -82,7 +85,7 @@ func Run(in io.Reader, out io.Writer, o RunOptions) {
 	if json.Unmarshal(raw, &p) != nil || p.ToolName != "Bash" || p.ToolInput.Command == "" {
 		return
 	}
-	pl := &policyLoader{o: o}
+	pl := &policyLoader{o: o, cwd: p.Cwd}
 	ctx := Context{Cwd: p.Cwd, Home: o.Home, Tmp: tmpRoots(o), Real: realPath,
 		Level: func(rule string) string { return pl.get().level(rule) },
 	}

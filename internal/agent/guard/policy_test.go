@@ -2,18 +2,25 @@ package guard
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
+	"sort"
 	"strings"
 	"testing"
+	"time"
 )
 
 const (
-	globalPolicy = "/home/u/.config/aval/private/guard.policy"
-	pruneCmd     = "docker system prune -af"
+	globalPolicy  = "/home/u/.config/aval/private/guard.policy"
+	projectPolicy = "/work/proj/.aval/guard.policy"
+	pruneCmd      = "docker system prune -af"
+	policyBudget  = 10 * time.Millisecond
 )
 
-// polOpts is opts, named for the tests that read a policy.
+// polOpts is opts plus a repo root at /work/proj (its .git exists).
 func polOpts(files map[string]string) RunOptions {
 	o := opts(files)
+	o.Exists = func(p string) bool { return filepath.ToSlash(p) == "/work/proj/.git" }
 	return o
 }
 
@@ -56,6 +63,46 @@ func TestRunAskIsTheExactHookJSON(t *testing.T) {
 	}
 }
 
+func TestRunProjectPolicyCanOnlyTighten(t *testing.T) {
+	cases := []struct {
+		name         string
+		global, proj string
+		want         string
+	}{
+		{"cannot relax a built-in deny", "", "level docker-prune allow\n", "deny"},
+		{"cannot soften a built-in deny to ask", "", "level docker-prune ask\n", "deny"},
+		{"cannot relax a global ask", "level docker-prune ask\n", "level docker-prune allow\n", "ask"},
+		{"tightens a global allow to deny", "level docker-prune allow\n", "level docker-prune deny\n", "deny"},
+		{"tightens a global allow to ask", "level docker-prune allow\n", "level docker-prune ask\n", "ask"},
+		{"leaves a global relax alone", "level docker-prune allow\n", "", "allow"},
+	}
+	for _, c := range cases {
+		files := map[string]string{}
+		if c.global != "" {
+			files[globalPolicy] = c.global
+		}
+		if c.proj != "" {
+			files[projectPolicy] = c.proj
+		}
+		if got := decision(runHook(payload("Bash", pruneCmd), polOpts(files))); got != c.want {
+			t.Errorf("%s: %s, want %s", c.name, got, c.want)
+		}
+	}
+}
+
+func TestRunProjectPolicyOnlyAppliesInsideARepo(t *testing.T) {
+	files := map[string]string{globalPolicy: "level docker-prune allow\n", projectPolicy: "level docker-prune deny\n"}
+	o := polOpts(files)
+	o.Exists = func(string) bool { return false }
+	if got := decision(runHook(payload("Bash", pruneCmd), o)); got != "allow" {
+		t.Errorf("no .git found: %s, want allow", got)
+	}
+	deep := `{"cwd":"/work/proj/a/b","tool_name":"Bash","tool_input":{"command":"` + pruneCmd + `"}}`
+	if got := decision(runHook(deep, polOpts(files))); got != "deny" {
+		t.Errorf("walk up from a subdirectory: %s, want deny", got)
+	}
+}
+
 func TestRunInvalidPolicyNeverRelaxes(t *testing.T) {
 	for _, bad := range []string{
 		"level docker-prune allow\nbogus line\n",
@@ -86,6 +133,13 @@ func TestRunUnreadablePolicyNeverRelaxes(t *testing.T) {
 	}
 }
 
+func TestRunInvalidProjectPolicyKeepsTheGlobalOne(t *testing.T) {
+	files := map[string]string{globalPolicy: "level docker-prune allow\n", projectPolicy: "garbage\n"}
+	if got := decision(runHook(payload("Bash", pruneCmd), polOpts(files))); got != "allow" {
+		t.Errorf("an invalid project file must be skipped alone: %s", got)
+	}
+}
+
 func TestRunAllowedRuleDoesNotHideAnotherRule(t *testing.T) {
 	o := polOpts(map[string]string{globalPolicy: "level rm-outside-roots allow\n"})
 	if got := decision(runHook(payload("Bash", "rm -rf /opt/x"), o)); got != "allow" {
@@ -113,6 +167,7 @@ func TestRunAllowListStillWinsOverAnAskLevel(t *testing.T) {
 func TestRunNeverReadsAPolicyWhenNothingNeedsIt(t *testing.T) {
 	o := polOpts(nil)
 	o.ReadFile = func(p string) ([]byte, error) { t.Fatalf("read %s on the no-op path", p); return nil, nil }
+	o.Exists = func(p string) bool { t.Fatalf("stat %s on the no-op path", p); return false }
 	for _, c := range []string{"ls", "go test ./...", "git status && rm -rf ./dist", "echo hi | wc -l"} {
 		if got := runHook(payload("Bash", c), o); got != "" {
 			t.Errorf("%q produced %q", c, got)
@@ -125,5 +180,63 @@ func TestParsePolicyErrors(t *testing.T) {
 		if _, err := ParsePolicy(bad); !errors.Is(err, ErrPolicy) {
 			t.Errorf("%q: err = %v, want ErrPolicy", bad, err)
 		}
+	}
+}
+
+// A realistic policy keeps the hook inside its 10 ms budget. In process, so
+// the number is the hook's own work (files, stats, rules), not process
+// start-up, which `aval bench` measures.
+func TestRunWithARealisticPolicyStaysUnderTheGuardBudget(t *testing.T) {
+	root := t.TempDir()
+	priv := filepath.Join(root, "priv")
+	repo := filepath.Join(root, "repo")
+	var gp strings.Builder
+	for _, r := range []string{"rm-outside-roots", "git-force-push", "sql-destructive", "docker-prune", "kubectl-delete", "pipe-to-shell", "secret-read"} {
+		gp.WriteString("# a comment line, as a person would leave it\nlevel " + r + " ask\n")
+	}
+	for _, r := range []string{"docker-prune", "kubectl-delete"} {
+		gp.WriteString("level " + r + " ask\n")
+	}
+	for p, s := range map[string]string{
+		filepath.Join(priv, "guard.policy"):          gp.String(),
+		filepath.Join(repo, ".aval", "guard.policy"): "level rm-outside-roots deny\n",
+		filepath.Join(repo, ".git", "HEAD"):          "ref: refs/heads/main\n",
+	} {
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(s), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	o := RunOptions{
+		Home: root,
+		Getenv: func(k string) string {
+			if k == "AVAL_PRIVATE_DIR" {
+				return priv
+			}
+			return ""
+		},
+		ReadFile: os.ReadFile,
+		Exists:   func(p string) bool { _, err := os.Stat(p); return err == nil },
+	}
+	deep := filepath.ToSlash(filepath.Join(repo, "a", "b", "c"))
+	in := func(c string) string {
+		return `{"cwd":` + quote(deep) + `,"tool_name":"Bash","tool_input":{"command":` + quote(c) + `}}`
+	}
+	var times []time.Duration
+	for i := 0; i < 200; i++ {
+		for _, c := range []string{"cat ~/.ssh/id_rsa", pruneCmd, "cat README.md", "rm -rf /opt/x", "go test ./..."} {
+			start := time.Now()
+			runHook(in(c), o)
+			times = append(times, time.Since(start))
+		}
+	}
+	sort.Slice(times, func(i, j int) bool { return times[i] < times[j] })
+	if p95 := times[len(times)*95/100]; p95 > policyBudget {
+		t.Errorf("p95 = %s, budget %s", p95, policyBudget)
+	}
+	if got := decision(runHook(in(pruneCmd), o)); got != "ask" {
+		t.Errorf("the policy was not applied: %s", got)
 	}
 }

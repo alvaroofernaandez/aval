@@ -504,9 +504,10 @@ nothing to find out. To allow one command, add it as a full line (whitespace is 
 The file is read only after a rule matched (ADR 0009), so every other command does no read, no exec and no
 network, and `aval budget` holds the hook to 10 ms.
 
-*Policy* (ADR 0012). A `guard.policy` file changes what a rule does. The built-in rules are all `deny`; the
-private file `~/.config/aval/private/guard.policy` (`$AVAL_PRIVATE_DIR/guard.policy`) may tighten or relax
-them. One directive per line:
+*Policy* (ADR 0012). A `guard.policy` file changes what a rule does. Layers, last wins: the built-in rules
+(all `deny`), the private file `~/.config/aval/private/guard.policy` (`$AVAL_PRIVATE_DIR/guard.policy`, may
+tighten or relax), and `.aval/guard.policy` in the repo (found by walking up from the working directory to
+the folder with `.git`; it can only tighten, so a clone cannot switch a rule off). One directive per line:
 
 ```
 # deny | ask | allow, per rule id: rm-outside-roots git-force-push sql-destructive
