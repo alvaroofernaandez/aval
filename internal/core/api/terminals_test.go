@@ -12,15 +12,21 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/core/client"
 )
 
-// fakeTerm is a terminal with no process: the test drives its sink. Kill ends
-// it with 137, as SIGKILL does.
+// fakeTerm is a terminal with no process: the test drives its sink and reads
+// what was typed into it. Kill ends it with 137, as SIGKILL does.
 type fakeTerm struct {
 	sink api.Sink
 	mu   sync.Mutex
+	in   []byte
 	done bool
 }
 
-func (f *fakeTerm) Write(p []byte) (int, error) { return len(p), nil }
+func (f *fakeTerm) Write(p []byte) (int, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.in = append(f.in, p...)
+	return len(p), nil
+}
 
 func (f *fakeTerm) Kill() error {
 	f.exit(137)
@@ -35,6 +41,12 @@ func (f *fakeTerm) exit(code int) {
 	if !done {
 		f.sink.Exit(code)
 	}
+}
+
+func (f *fakeTerm) typed() string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return string(f.in)
 }
 
 // fakes spawns fakeTerms, in order: the k-th one is terminal tk. A command
@@ -88,6 +100,75 @@ func TestRunListsTheTerminalAlive(t *testing.T) {
 	want := []api.TerminalInfo{{ID: "t1", Command: []string{"go", "test"}, Cwd: "/w", State: "alive"}}
 	if got := ls(t, c); !reflect.DeepEqual(got, want) {
 		t.Errorf("ls = %+v, want %+v", got, want)
+	}
+}
+
+func TestWaitReturnsTheExitCodeAndTheTail(t *testing.T) {
+	var fs fakes
+	sock := start(t, api.Options{Spawn: fs.spawn})
+	c := dial(t, sock)
+	id := run(t, c, "go", "test")
+	waiter := dial(t, sock)
+	got := make(chan api.WaitResult, 1)
+	go func() {
+		var r api.WaitResult
+		if err := waiter.Call("wait", api.WaitParams{ID: id}, &r); err != nil {
+			t.Error(err)
+		}
+		got <- r
+	}()
+	fs.term(0).sink.Output([]byte("ok\n"))
+	fs.term(0).exit(3)
+	r := <-got
+	if r.State != "exited" || r.ExitCode != 3 || string(r.Tail) != "ok\n" {
+		t.Errorf("wait = %+v, want exited with 3 and tail ok", r)
+	}
+}
+
+func TestWaitTimesOut(t *testing.T) {
+	var fs fakes
+	c := dial(t, start(t, api.Options{Spawn: fs.spawn}))
+	id := run(t, c, "sleep")
+	if err := c.Call("wait", api.WaitParams{ID: id, TimeoutMS: 1}, nil); !errors.Is(err, api.ErrTimeout) {
+		t.Fatalf("wait: %v, want ErrTimeout", err)
+	}
+}
+
+func TestSendTypesIntoTheTerminal(t *testing.T) {
+	var fs fakes
+	c := dial(t, start(t, api.Options{Spawn: fs.spawn}))
+	id := run(t, c, "sh")
+	if err := c.Call("send", api.SendParams{ID: id, Data: []byte("y\n")}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := fs.term(0).typed(); got != "y\n" {
+		t.Errorf("typed %q, want y and a newline", got)
+	}
+	fs.term(0).exit(0)
+	if err := c.Call("send", api.SendParams{ID: id, Data: []byte("y\n")}, nil); !errors.Is(err, api.ErrNotRunning) {
+		t.Errorf("send to an exited terminal: %v, want ErrNotRunning", err)
+	}
+}
+
+func TestUnknownTerminalsAreNotFound(t *testing.T) {
+	var fs fakes
+	c := dial(t, start(t, api.Options{Spawn: fs.spawn}))
+	for _, m := range []string{"send", "wait", "kill"} {
+		if err := c.Call(m, api.SendParams{ID: "t9"}, nil); !errors.Is(err, api.ErrNotFound) {
+			t.Errorf("%s t9: %v, want ErrNotFound", m, err)
+		}
+	}
+}
+
+func TestKillEndsTheTerminal(t *testing.T) {
+	var fs fakes
+	c := dial(t, start(t, api.Options{Spawn: fs.spawn}))
+	id := run(t, c, "sleep")
+	if err := c.Call("kill", api.KillParams{ID: id}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := ls(t, c); got[0].State != "exited" || got[0].ExitCode != 137 {
+		t.Errorf("after kill: %+v, want exited with 137", got[0])
 	}
 }
 

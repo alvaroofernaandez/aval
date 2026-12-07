@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/alvaroofernaandez/aval/internal/core/model"
 )
@@ -38,6 +39,20 @@ func (s *Server) apply(e model.Event) error {
 	return nil
 }
 
+// terminals lists the model's terminals, workspace by workspace, tab by tab,
+// in layout order. Hold s.mu.
+func (s *Server) terminals() []model.Terminal {
+	var out []model.Terminal
+	for _, w := range s.model.Workspaces {
+		for _, t := range w.Tabs {
+			for _, p := range model.Panes(t.Layout) {
+				out = append(out, t.Panes[p])
+			}
+		}
+	}
+	return out
+}
+
 // nextID is the number after the highest terminal id tN in m.
 func nextID(m model.Model) int {
 	n := 0
@@ -53,11 +68,32 @@ func nextID(m model.Model) int {
 	return n + 1
 }
 
+func decode(params json.RawMessage, v any) *Error {
+	if err := json.Unmarshal(params, v); err != nil {
+		return errorf(ErrBadRequest, "%v", err)
+	}
+	return nil
+}
+
+func (s *Server) ls(*conn, json.RawMessage) (any, *Error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := []TerminalInfo{}
+	for _, x := range s.terminals() {
+		out = append(out, info(x))
+	}
+	return out, nil
+}
+
+func info(x model.Terminal) TerminalInfo {
+	return TerminalInfo{ID: string(x.ID), Command: x.Command, Cwd: x.Cwd, State: string(x.State), ExitCode: x.ExitCode}
+}
+
 // run starts a command in a new tab of the bg workspace. Its terminal is
 // marked NoRestart: after a core restart it comes back exited.
 func (s *Server) run(_ *conn, params json.RawMessage) (any, *Error) {
 	var p RunParams
-	if err := json.Unmarshal(params, &p); err != nil || len(p.Command) == 0 {
+	if e := decode(params, &p); e != nil || len(p.Command) == 0 {
 		return nil, errorf(ErrBadRequest, "run needs a command")
 	}
 	if s.o.Spawn == nil {
@@ -108,6 +144,87 @@ func (s *Server) addTab(id model.ID, p RunParams) error {
 		return err
 	}
 	return s.apply(model.Event{Op: model.OpState, Pane: id + ".pane", State: model.Alive})
+}
+
+// running returns the process of terminal id: ErrNotRunning when it has
+// exited, ErrNotFound when there is no such terminal.
+func (s *Server) running(id string) (Terminal, *Error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if l := s.live[model.ID(id)]; l != nil && l.t != nil {
+		return l.t, nil
+	}
+	if slices.ContainsFunc(s.terminals(), func(x model.Terminal) bool { return string(x.ID) == id }) {
+		return nil, ErrNotRunning
+	}
+	return nil, ErrNotFound
+}
+
+func (s *Server) send(_ *conn, params json.RawMessage) (any, *Error) {
+	var p SendParams
+	if e := decode(params, &p); e != nil {
+		return nil, e
+	}
+	t, e := s.running(p.ID)
+	if e != nil {
+		return nil, e
+	}
+	if _, err := t.Write(p.Data); err != nil {
+		return nil, errorf(ErrNotRunning, "%v", err)
+	}
+	return struct{}{}, nil
+}
+
+// kill stops a terminal; one that has already exited is left as it is.
+func (s *Server) kill(_ *conn, params json.RawMessage) (any, *Error) {
+	var p KillParams
+	if e := decode(params, &p); e != nil {
+		return nil, e
+	}
+	t, e := s.running(p.ID)
+	if e == ErrNotRunning {
+		return struct{}{}, nil
+	}
+	if e != nil {
+		return nil, e
+	}
+	if err := t.Kill(); err != nil {
+		return nil, errorf(ErrInternal, "%v", err)
+	}
+	return struct{}{}, nil
+}
+
+// wait answers when the terminal has exited, or ErrTimeout after TimeoutMS.
+// A terminal with no process (restored, never started) is answered as it is.
+func (s *Server) wait(_ *conn, params json.RawMessage) (any, *Error) {
+	var p WaitParams
+	if e := decode(params, &p); e != nil {
+		return nil, e
+	}
+	s.mu.Lock()
+	l := s.live[model.ID(p.ID)]
+	s.mu.Unlock()
+	if l != nil {
+		var timeout <-chan time.Time
+		if p.TimeoutMS > 0 {
+			tm := time.NewTimer(time.Duration(p.TimeoutMS) * time.Millisecond)
+			defer tm.Stop()
+			timeout = tm.C
+		}
+		select {
+		case <-l.done:
+		case <-timeout:
+			return nil, ErrTimeout
+		}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, x := range s.terminals() {
+		if string(x.ID) == p.ID {
+			return WaitResult{TerminalInfo: info(x), Tail: x.Tail}, nil
+		}
+	}
+	return nil, ErrNotFound
 }
 
 // exited records the end of terminal id with its output tail.
