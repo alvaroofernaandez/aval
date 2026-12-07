@@ -78,7 +78,7 @@ func (p Policy) Decide(s Snapshot) Decision {
 	if s.cold() && upper >= p.ColdMinTokens {
 		return Decision{Action: ActionRelay}
 	}
-	if upper >= capped(p.HardTokens, p.HardPct, r.Window) {
+	if upper >= p.Hard(r.Window) {
 		return Decision{Action: ActionRelay}
 	}
 	if upper >= capped(p.SoftTokens, p.SoftPct, r.Window) {
@@ -86,6 +86,10 @@ func (p Policy) Decide(s Snapshot) Decision {
 	}
 	return Decision{Action: ActionNone}
 }
+
+// Hard is the token count from which the policy relays a warm cache in a
+// window: HardTokens, capped to HardPct of a known window.
+func (p Policy) Hard(window int) int { return capped(p.HardTokens, p.HardPct, window) }
 
 // cold reports a cache the runtime says has expired. An unknown TTL is
 // treated as warm: the relay never assumes a lifetime.

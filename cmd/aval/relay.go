@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/alvaroofernaandez/aval/internal/i18n"
@@ -17,7 +18,7 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/relay/adapter/statefs"
 )
 
-const relayUsage = "usage: aval relay status|log|doctor [--json] | pause|resume [--print]|enable|disable | mcp | run [--task <text>] [--approve] -- <agent...> | compact|commit|notify|boundary"
+const relayUsage = "usage: aval relay status|log|doctor [--json] | pause|resume [--print]|enable|disable | mcp | appserver [--sock <path>] [--thread <id>] [--text <capsule>] [--compact] | run [--task <text>] [--approve] -- <agent...> | compact|commit|notify|boundary"
 
 // Reasons only the command gives (the core's are in package relay).
 const (
@@ -37,8 +38,8 @@ const relayLockTTL = 30 * time.Second
 
 // runRelay runs `aval relay <sub>`.
 func runRelay(sub []string, flags uiFlags, c cmdIO) error {
-	if len(sub) > 0 && sub[0] == "run" {
-		return relayRun(sub[1:], c)
+	if len(sub) > 0 && (sub[0] == "run" || sub[0] == "appserver") {
+		return relayWithArgs(sub[0], sub[1:], c)
 	}
 	if len(sub) == 2 {
 		return relayFlagged(sub, flags, c)
@@ -67,6 +68,14 @@ func runRelay(sub []string, flags uiFlags, c cmdIO) error {
 		return relaySetEnabled(sub[0] == "enable", flags, c)
 	}
 	return newUsage(relayUsage)
+}
+
+// relayWithArgs runs the subcommands that take a free-form argument list.
+func relayWithArgs(name string, args []string, c cmdIO) error {
+	if name == "run" {
+		return relayRun(args, c)
+	}
+	return relayAppServer(args, c)
 }
 
 // relayFlagged runs the two-word forms: `<report> --json` and `resume --print`.
@@ -167,6 +176,7 @@ func compactAnswer(c cmdIO) relay.Response {
 	if root, err := relayRoot(); err == nil && store.Paused(root) {
 		return passthrough(reasonPaused)
 	}
+	logMod(store, req, time.Now())
 	release, err := store.Lock(req.SessionID)
 	switch {
 	case errors.Is(err, statefs.ErrLocked):
@@ -197,8 +207,41 @@ func compactAnswer(c cmdIO) relay.Response {
 	if resp.Action == relay.AnswerReplace {
 		recordRelay(store, req, resp.Action, time.Now())
 	}
+	if req.Event == "measure" {
+		logMeasure(store, req, resp.Action, time.Now())
+	}
 	return resp
 }
+
+// logMod journals what the mod reports of a compaction the host refused, so
+// `aval relay log` shows it. A write failure changes nothing.
+func logMod(store statefs.Store, req relay.Request, now time.Time) {
+	if req.Event != "compact_refused" {
+		return
+	}
+	reason := strings.Join(strings.Fields(req.Detail), " ")
+	if r := []rune(reason); len(r) > maxRefusalRunes {
+		reason = string(r[:maxRefusalRunes])
+	}
+	repo, _ := relayRoot()
+	_ = store.AppendMetric(statefs.Metric{
+		At: now, Session: req.SessionID, Trigger: "plugin", Action: "refused: " + reason,
+		Source: req.Reading.Source, Before: req.Reading.Tokens, Repo: repo,
+	})
+}
+
+// logMeasure journals a turn-boundary measure answer with the window aval
+// read: a window that is the model's, not the compaction window, shows here.
+func logMeasure(store statefs.Store, req relay.Request, action string, now time.Time) {
+	repo, _ := relayRoot()
+	_ = store.AppendMetric(statefs.Metric{
+		At: now, Session: req.SessionID, Trigger: "measure",
+		Action: action + " (window " + relay.Tokens(req.Reading.Window) + ")",
+		Source: req.Reading.Source, Before: req.Reading.Tokens, Repo: repo,
+	})
+}
+
+const maxRefusalRunes = 160
 
 // avalStateDir is aval's state directory: $XDG_STATE_HOME/aval, by default
 // ~/.local/state/aval, as the lessons hook keeps its state.
