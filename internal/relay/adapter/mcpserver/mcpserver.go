@@ -152,7 +152,7 @@ func (s *server) dispatch(req request) (any, *rpcError) {
 		}
 		return map[string]any{
 			"protocolVersion": version,
-			"capabilities":    map[string]any{"tools": map[string]any{}},
+			"capabilities":    map[string]any{"tools": map[string]any{}, "resources": map[string]any{}, "prompts": map[string]any{}},
 			"serverInfo":      map[string]any{"name": "aval-relay", "version": "1"},
 		}, nil
 	case "ping":
@@ -161,6 +161,16 @@ func (s *server) dispatch(req request) (any, *rpcError) {
 		return map[string]any{"tools": toolList()}, nil
 	case "tools/call":
 		return s.callTool(req.Params)
+	case "resources/list":
+		return map[string]any{"resources": resourceList()}, nil
+	case "resources/read":
+		return s.readResource(req.Params)
+	case "prompts/list":
+		return map[string]any{"prompts": []any{map[string]any{
+			"name": promptName, "description": "Continue the work from the relay capsule of this working tree.",
+		}}}, nil
+	case "prompts/get":
+		return s.getPrompt(req.Params)
 	}
 	return nil, &rpcError{Code: codeMethod, Message: "method not found: " + req.Method}
 }

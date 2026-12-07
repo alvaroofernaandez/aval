@@ -134,9 +134,13 @@ func body(t *testing.T, s string) map[string]any {
 
 func TestMCP_ListsTheFloor(t *testing.T) {
 	got := session(t, testOpts(newMem()),
-		[2]any{"tools/list", map[string]any{}})
+		[2]any{"tools/list", map[string]any{}},
+		[2]any{"resources/list", map[string]any{}},
+		[2]any{"prompts/list", map[string]any{}})
 	for id, want := range map[int][]string{
-		1: {"relay_status", "relay_ledger"},
+		1: {"relay_status", "relay_checkpoint", "relay_resume", "relay_ledger"},
+		2: {"aval://relay/capsule/current", "aval://relay/ledger", "aval://relay/status"},
+		3: {`"continue"`},
 	} {
 		raw := string(got[id].Result)
 		for _, w := range want {
@@ -164,6 +168,67 @@ func TestMCP_StatusCarriesDueLine(t *testing.T) {
 	st := body(t, text(t, got[2]))
 	if st["due"] != true || st["tier"] != "T3" {
 		t.Errorf("status = %v, want due and T3", st)
+	}
+}
+
+func TestMCP_ResumeAdoptsOnce(t *testing.T) {
+	store := newMem()
+	a := testOpts(store)
+	session(t, a, call("relay_checkpoint", map[string]any{"next_step": "ship it"}))
+
+	b := testOpts(store)
+	b.Adopter = "chat-b"
+	first := body(t, text(t, session(t, b, call("relay_resume", nil))[1]))
+	if !strings.Contains(fmt.Sprint(first["capsule"]), "ship it") || first["none"] != nil {
+		t.Fatalf("first resume = %v, want the capsule", first)
+	}
+	c := testOpts(store)
+	c.Adopter = "chat-c"
+	second := body(t, text(t, session(t, c, call("relay_resume", nil))[1]))
+	if second["none"] != true || second["adopted_by"] != "chat-b" || second["capsule"] != nil {
+		t.Fatalf("second resume = %v, want none adopted by chat-b", second)
+	}
+}
+
+func TestMCP_ResumeIsScopedToTheWorkingTree(t *testing.T) {
+	store := newMem()
+	session(t, testOpts(store), call("relay_checkpoint", map[string]any{"next_step": "x"}))
+	other := testOpts(store)
+	other.Chain = "tree-b"
+	res := body(t, text(t, session(t, other, call("relay_resume", nil))[1]))
+	if res["none"] != true || res["adopted_by"] != nil {
+		t.Fatalf("resume in another tree = %v, want none", res)
+	}
+}
+
+func TestMCP_CheckpointRedactsAndNotifies(t *testing.T) {
+	store := newMem()
+	opt := testOpts(store)
+	var notified []string
+	opt.Notify = func(s string) { notified = append(notified, s) }
+	secret := "sk-ant-abcdefghijklmnopqrstuvwxyz0123"
+	session(t, opt, call("relay_checkpoint", map[string]any{
+		"next_step": "use " + secret, "decisions": []string{"keep " + secret},
+		"objective": "port the parser",
+	}))
+	h := store.chains["tree-a"]
+	if len(h) != 1 || strings.Contains(h[0].Text, secret) || !strings.Contains(h[0].Text, "[redacted]") ||
+		!strings.Contains(h[0].Text, "port the parser") {
+		t.Fatalf("stored = %+v, want the capsule with the secret masked", h)
+	}
+	if len(notified) != 1 || !strings.Contains(notified[0], "new chat") {
+		t.Fatalf("notified = %q, want the new-chat notice even if the model never reads the rules", notified)
+	}
+}
+
+func TestMCP_IgnoredNotification_StatusReoffers(t *testing.T) {
+	store := newMem()
+	got := session(t, testOpts(store),
+		call("relay_checkpoint", map[string]any{"next_step": "x"}),
+		call("relay_status", nil))
+	st := body(t, text(t, got[2]))
+	if st["handoff"] != "pending" || st["epoch"] != float64(1) {
+		t.Fatalf("status = %v, want the handoff pending at epoch 1", st)
 	}
 }
 

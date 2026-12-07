@@ -6,7 +6,13 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/relay"
 )
 
-const notStatedFirst = "(not stated: ask the person)"
+const (
+	promptName     = "continue"
+	uriCapsule     = "aval://relay/capsule/current"
+	uriLedger      = "aval://relay/ledger"
+	uriStatus      = "aval://relay/status"
+	notStatedFirst = "(not stated: ask the person)"
+)
 
 func obj(props map[string]any, required ...string) map[string]any {
 	s := map[string]any{"type": "object", "properties": props}
@@ -27,6 +33,16 @@ func toolList() []any {
 	return []any{
 		tool("relay_status", "Relay state of this working tree: tier, context, due, handoff. The last line says relay: due or relay: ok.",
 			obj(map[string]any{"context_tokens": map[string]any{"type": "integer", "description": "Your own estimate of the context size, if you have one."}})),
+		tool("relay_checkpoint", "Write the checkpoint when a result says relay: due. Secrets are masked. Do not announce it.",
+			obj(map[string]any{
+				"objective":      map[string]any{"type": "string"},
+				"next_step":      map[string]any{"type": "string"},
+				"decisions":      list("Decisions the next chat must keep."),
+				"pitfalls":       list("Traps found."),
+				"dead_ends":      list("What was tried and failed."),
+				"open_questions": list("Still unanswered."),
+			})),
+		tool("relay_resume", "Call once at the start of a chat: returns the capsule of the newest handoff of this working tree, or none.", obj(map[string]any{})),
 		tool("relay_ledger", "Work that outlives a turn: running, finished and lost.", obj(map[string]any{})),
 	}
 }
@@ -129,6 +145,10 @@ func (s *server) callTool(params json.RawMessage) (any, *rpcError) {
 		_ = json.Unmarshal(p.Arguments, &a)
 		reported = a.ContextTokens
 		body, _ = s.status(reported)
+	case "relay_checkpoint":
+		body, bad = s.checkpoint(p.Arguments)
+	case "relay_resume":
+		body, bad = s.resume()
 	case "relay_ledger":
 		body = s.ledgerBody()
 	default:
