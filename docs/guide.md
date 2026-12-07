@@ -455,10 +455,11 @@ the step and the status only. The guard rule `secrets-push` asks before an agent
 
 **In the hub** (`e`, Secrets). The view reads when it opens, never at hub start, and writes nothing on its own. It
 lists each name of `.aval/secrets.manifest` with its state: `√` in the keychain, `!` pending (with its reason) or `×`
-missing; it asks the keychain for the list of names only, never a value. Under it come the guard rules with their
-effective level and the layer that set it (built-in, global or project). `↑↓` picks a rule, `←→` picks a level and
-`enter` asks first: a destructive confirm that opens on Cancel, says it writes the private guard policy and names
-`aval guard level RULE OLD` as the undo. Only on confirm does it write, through the same code as `aval guard level`. A
+missing, and a `dev:` or `prod:` entry its environment beside the state; it asks the keychain for the list of names
+only, never a value. Under it come the guard rules (`secrets-prod` included) with their effective level and the layer
+that set it (built-in, global or project). `↑↓` picks a rule, `←→` picks a level and `enter` asks first: a destructive
+confirm that opens on Cancel, says it writes the private guard policy and names `aval guard level RULE OLD` as the
+undo. Only on confirm does it write, through the same code as `aval guard level`. A
 rule whose level comes from the project's `.aval/guard.policy` is locked: a project policy can only tighten a level
 (ADR 0012), so the view says to change it there.
 

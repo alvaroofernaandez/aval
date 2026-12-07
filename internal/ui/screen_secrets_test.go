@@ -33,6 +33,7 @@ func newSecretsFake() *secretsFake {
 			{Var: "API_TOKEN", Name: "API_TOKEN"},
 			{Var: "DB_PASS", Name: "DB_PASS", Pending: "staging database"},
 			{Var: "SENTRY", Name: "SENTRY_DSN"},
+			{Var: "DATABASE_URL", Name: "DB_PROD", Env: "prod"},
 		},
 		store: st,
 		rules: []GuardRule{
@@ -100,6 +101,24 @@ func rowOf(out, s string) string {
 		}
 	}
 	return ""
+}
+
+// A `prod:` or `dev:` manifest line shows its environment beside its state;
+// an unmarked one shows none.
+func TestSecretsViewTagsAnEnvironmentEntry(t *testing.T) {
+	f := newSecretsFake()
+	f.entries = append(f.entries, secrets.Entry{Var: "STRIPE", Name: "STRIPE_TEST", Env: "dev"})
+	_ = f.store.Set("STRIPE_TEST", secretsValue)
+	out := renderModelAt(secretsApp(t, f), 80, 40)
+	for name, want := range map[string]string{
+		"DB_PROD":     "DB_PROD × missing prod",
+		"STRIPE_TEST": "STRIPE_TEST √ in the keychain dev",
+		"API_TOKEN":   "API_TOKEN √ in the keychain",
+	} {
+		if got := rowOf(out, name); got != want {
+			t.Errorf("row of %s = %q, want %q", name, got, want)
+		}
+	}
 }
 
 func TestSecretsViewShowsEachState(t *testing.T) {
