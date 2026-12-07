@@ -1,0 +1,30 @@
+{
+  "doc": "After subscribe the core pushes events, which have no id. The client hands them over unchanged and in the order they arrived, so the events of each terminal keep their order.",
+  "client": [
+    {"call": "subscribe", "params": {"terminals": ["t1", "t2"]}},
+    {"events": 6}
+  ],
+  "script": [
+    {"recv": {"id": "@a", "method": "hello", "params": {"version": 1}}},
+    {"send": {"id": "@a", "result": {"version": 1}}},
+    {"recv": {"id": "@b", "method": "subscribe", "params": {"terminals": ["t1", "t2"]}}},
+    {"send": {"id": "@b", "result": {}}},
+    {"send": {"event": "terminal.output", "terminal": "t1", "data": "YQ=="}},
+    {"send": {"event": "terminal.output", "terminal": "t2", "data": "eA=="}},
+    {"send": {"event": "terminal.output", "terminal": "t1", "data": "Yg=="}},
+    {"send": {"event": "terminal.gap", "terminal": "t1", "dropped": 2}},
+    {"send": {"event": "agent.state", "terminal": "t2", "state": "working"}},
+    {"send": {"event": "terminal.output", "terminal": "t1", "data": "Yw=="}},
+    {"close": true}
+  ],
+  "expect": [
+    {"connect": "ok"},
+    {"result": {}},
+    {"event": {"event": "terminal.output", "terminal": "t1", "data": "YQ=="}},
+    {"event": {"event": "terminal.output", "terminal": "t2", "data": "eA=="}},
+    {"event": {"event": "terminal.output", "terminal": "t1", "data": "Yg=="}},
+    {"event": {"event": "terminal.gap", "terminal": "t1", "dropped": 2}},
+    {"event": {"event": "agent.state", "terminal": "t2", "state": "working"}},
+    {"event": {"event": "terminal.output", "terminal": "t1", "data": "Yw=="}}
+  ]
+}

@@ -18,7 +18,7 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/i18n"
 )
 
-const ctlHelp = "usage: aval ctl [--socket path] serve | ui-mcp | run [--bg] [--parent id] [--workspace id] <cmd...> | send <id> <text> | wait [--timeout d] <id> | ls [--json] | kill [--children] <id> | task new <name> [--base b] | task ls [--json] | task rm <name>"
+const ctlHelp = "usage: aval ctl [--socket path] serve | ui-mcp | run [--bg] [--parent id] [--workspace id] <cmd...> | send <id> <text> | wait [--timeout d] <id> | ls [--json] | kill [--children] <id> | task new <name> [--base b] | task ls [--json] | task rm <name> | conformance --protocol <n> <client...>"
 
 // The exit codes of aval ctl besides 0, 1 and wait's own: a usage error, no
 // core to talk to, and wait --timeout running out (timeout(1)'s code).
@@ -41,11 +41,8 @@ func runCtl(args []string, c cmdIO) error {
 		*sock = api.SocketPath(c.env, dir)
 	}
 	name, rest := fs.Arg(0), fs.Args()[1:]
-	if serve, ok := ctlServers[name]; ok { // the long-running ones, with no core to dial first
-		if len(rest) > 0 {
-			return ctlUsageErr(c)
-		}
-		return serve(dir, *sock, c, tr)
+	if handled, err := runCtlOwnCore(name, rest, dir, *sock, c, tr); handled {
+		return err
 	}
 	cmd, ok := ctlCommands[name]
 	if !ok {
@@ -95,6 +92,22 @@ var ctlServers = map[string]func(dir, sock string, c cmdIO, tr i18n.Translator) 
 	"ui-mcp": func(_, sock string, c cmdIO, _ i18n.Translator) error {
 		return genui.Serve(c.stdin, c.stdout, sock)
 	},
+}
+
+// runCtlOwnCore runs the subcommands that have no core to dial first: the
+// long-running ones, and conformance, which plays the core itself.
+func runCtlOwnCore(name string, rest []string, dir, sock string, c cmdIO, tr i18n.Translator) (handled bool, err error) {
+	if name == "conformance" {
+		return true, runCtlConformance(rest, c)
+	}
+	serve, ok := ctlServers[name]
+	if !ok {
+		return false, nil
+	}
+	if len(rest) > 0 {
+		return true, ctlUsageErr(c)
+	}
+	return true, serve(dir, sock, c, tr)
 }
 
 func ctlUsageErr(c cmdIO) error {

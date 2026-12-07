@@ -24,6 +24,7 @@ func (s *Server) subscribe(c *conn, params json.RawMessage) (any, *Error) {
 		return nil, errorf(ErrBadRequest, "already subscribed")
 	}
 	sub := &subscriber{q: newQueue()}
+	sub.q.lossless = p.Replay
 	if len(p.Terminals) > 0 {
 		sub.only = map[string]bool{}
 		for _, t := range p.Terminals {
@@ -32,6 +33,13 @@ func (s *Server) subscribe(c *conn, params json.RawMessage) (any, *Error) {
 	}
 	s.mu.Lock()
 	s.subs[c] = sub
+	if p.Replay { // queued under the lock, so no output slips between the replay and the live stream
+		for _, x := range s.terminals() {
+			if sub.only == nil || sub.only[string(x.ID)] {
+				sub.q.push(Event{Event: evReplay, Terminal: string(x.ID)})
+			}
+		}
+	}
 	s.mu.Unlock()
 	c.sub = sub // handle starts the writer once this answer is sent
 	return struct{}{}, nil
@@ -52,8 +60,11 @@ func (s *Server) publish(e Event) {
 	}
 }
 
-// write sends c's queued events until the connection ends.
+// write sends c's queued events until the connection ends. A replay or resync
+// marker becomes the terminal's replay buffer, and the queued outputs that
+// buffer already covers are skipped by their seq.
 func (s *Server) write(c *conn, done <-chan struct{}) {
+	covered := map[string]int64{} // per terminal: the seq the client is at after a replay
 	for {
 		select {
 		case <-c.sub.q.ready:
@@ -61,7 +72,15 @@ func (s *Server) write(c *conn, done <-chan struct{}) {
 			return
 		}
 		for _, e := range c.sub.q.pop() {
-			if c.send(e) != nil {
+			var err error
+			switch {
+			case e.Event == evReplay || e.Event == EvResync:
+				covered[e.Terminal], err = s.replay(c, e.Terminal, e.Event == EvResync)
+			case e.Event == EvOutput && e.Seq+int64(len(e.Data)) <= covered[e.Terminal]:
+			default:
+				err = c.send(e)
+			}
+			if err != nil {
 				return
 			}
 		}
@@ -69,9 +88,9 @@ func (s *Server) write(c *conn, done <-chan struct{}) {
 }
 
 // output and agentState publish what terminal id reported, while it lives.
-// Hold s.mu.
-func (s *Server) output(id string, p []byte) {
-	s.publish(Event{Event: EvOutput, Terminal: id, Data: slices.Clone(p)})
+// seq is the offset of p in the terminal's output. Hold s.mu.
+func (s *Server) output(id string, seq int64, p []byte) {
+	s.publish(Event{Event: EvOutput, Terminal: id, Seq: seq, Data: slices.Clone(p)})
 }
 
 func (s *Server) agentState(id, state string, spend *float64) {

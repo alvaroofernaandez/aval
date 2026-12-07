@@ -13,6 +13,7 @@ const (
 	EvAgentState = "agent.state"     // State, From, At, SpendUSD: the agent's change of state in the terminal
 	EvGap        = "terminal.gap"    // Dropped: outputs of the terminal lost here to backpressure
 	EvModel      = "model.changed"   // Change: the model event applied
+	EvResync     = "terminal.resync" // Seq: reset the emulator; the terminal's replay starts at Seq
 )
 
 // Event is a line the server pushes to a subscribed client. It has no id.
@@ -25,6 +26,7 @@ type Event struct {
 	At       time.Time    `json:"at,omitzero"`         // agent.state: when the change happened
 	SpendUSD *float64     `json:"spend_usd,omitempty"` // agent.state: the agent's session spend, when known
 	Dropped  int          `json:"dropped,omitempty"`
+	Seq      int64        `json:"seq,omitempty"` // terminal.output, terminal.resync: offset of the first byte
 	Change   *model.Event `json:"change,omitempty"`
 	UI       *UIPanel     `json:"ui,omitempty"`
 }
@@ -33,20 +35,28 @@ type Event struct {
 // wants; empty is every terminal. model.changed reaches every subscriber.
 type SubscribeParams struct {
 	Terminals []string `json:"terminals,omitempty"`
+	Replay    bool     `json:"replay,omitempty"` // lossless stream: replay on attach, resync instead of gap
 }
+
+// evReplay is a queue marker that never reaches the wire: the writer expands it
+// into the terminal's replay buffer, the attach case of a resync.
+const evReplay = "terminal.replay"
 
 // QueueMax bounds the events waiting for one client.
 const QueueMax = 256
 
 // queue holds the events waiting for one client. push never blocks: a full
 // queue drops its oldest terminal.output into a terminal.gap marker that
-// stands where the dropped outputs stood, so the order per terminal holds.
+// stands where the dropped outputs stood, so the order per terminal holds. A lossless
+// queue (a replay subscriber) uses a terminal.resync marker instead of a gap.
 // agent.state, model.changed and gaps are never dropped; a full queue with
 // nothing left to drop refuses the event and the client is closed.
 type queue struct {
 	mu     sync.Mutex
 	events []Event
-	ready  chan struct{} // signalled on each push; one signal is enough
+	// lossless marks a replay subscriber: it gets a resync, never a gap.
+	lossless bool
+	ready    chan struct{} // signalled on each push; one signal is enough
 }
 
 func newQueue() *queue { return &queue{ready: make(chan struct{}, 1)} }
@@ -73,16 +83,30 @@ func (q *queue) drop() bool {
 	last := map[string]int{} // each terminal's latest event so far
 	for i, e := range q.events {
 		if e.Event == EvOutput {
-			if j, ok := last[e.Terminal]; ok && q.events[j].Event == EvGap {
+			if j, ok := last[e.Terminal]; ok && q.marks(q.events[j]) {
 				q.events[j].Dropped++
 				q.events = append(q.events[:i], q.events[i+1:]...)
 				return true
 			}
-			q.events[i] = Event{Event: EvGap, Terminal: e.Terminal, Dropped: 1}
+			q.events[i] = q.marker(e.Terminal)
 		}
 		last[e.Terminal] = i
 	}
 	return false
+}
+
+// marker stands for the outputs of terminal t that were dropped: a gap, or for
+// a lossless queue a resync that makes the writer send the replay buffer.
+func (q *queue) marker(t string) Event {
+	if q.lossless {
+		return Event{Event: EvResync, Terminal: t, Dropped: 1}
+	}
+	return Event{Event: EvGap, Terminal: t, Dropped: 1}
+}
+
+// marks reports whether e is a marker of this queue (a replay marker too).
+func (q *queue) marks(e Event) bool {
+	return e.Event == q.marker("").Event || e.Event == evReplay
 }
 
 // pop takes every waiting event, oldest first.

@@ -1,0 +1,10 @@
+{
+  "doc": "The first request is hello with the protocol version; the client is connected once the answer repeats it.",
+  "client": [],
+  "script": [
+    {"recv": {"id": "@a", "method": "hello", "params": {"version": 1}}},
+    {"send": {"id": "@a", "result": {"version": 1}}},
+    {"close": true}
+  ],
+  "expect": [{"connect": "ok"}]
+}

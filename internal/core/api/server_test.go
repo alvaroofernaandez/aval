@@ -18,7 +18,7 @@ import (
 // start runs a server in a fresh dir and returns its socket. The socket path
 // is relative to that dir: macOS caps a socket path at 104 bytes, and
 // t.TempDir() can be longer.
-func start(t *testing.T, o api.Options) string {
+func start(t testing.TB, o api.Options) string {
 	t.Helper()
 	t.Chdir(t.TempDir())
 	serve(t, o)
@@ -27,7 +27,7 @@ func start(t *testing.T, o api.Options) string {
 
 // serve runs a server on core.sock in the current dir until the test ends or
 // stop is called.
-func serve(t *testing.T, o api.Options) (stop func()) {
+func serve(t testing.TB, o api.Options) (stop func()) {
 	t.Helper()
 	if o.StateDir == "" {
 		o.StateDir = "state"
@@ -51,7 +51,7 @@ func serve(t *testing.T, o api.Options) (stop func()) {
 	return stop
 }
 
-func dial(t *testing.T, sock string) *client.Conn {
+func dial(t testing.TB, sock string) *client.Conn {
 	t.Helper()
 	c, err := client.Dial(sock)
 	if err != nil {

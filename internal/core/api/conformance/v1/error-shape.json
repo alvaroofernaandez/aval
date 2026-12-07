@@ -1,0 +1,25 @@
+{
+  "doc": "A failed request answers with error {code, message} and the same id; the code and message reach the caller, and the connection stays usable.",
+  "client": [
+    {"call": "kill", "params": {"id": "t9"}},
+    {"call": "send", "params": {"id": "t1"}},
+    {"call": "ls"}
+  ],
+  "script": [
+    {"recv": {"id": "@a", "method": "hello", "params": {"version": 1}}},
+    {"send": {"id": "@a", "result": {"version": 1}}},
+    {"recv": {"id": "@b", "method": "kill", "params": {"id": "t9"}}},
+    {"send": {"id": "@b", "error": {"code": "not_found", "message": "no terminal t9"}}},
+    {"recv": {"id": "@c", "method": "send", "params": {"id": "t1"}}},
+    {"send": {"id": "@c", "error": {"code": "bad_request", "message": "data is missing"}}},
+    {"recv": {"id": "@d", "method": "ls"}},
+    {"send": {"id": "@d", "result": []}},
+    {"close": true}
+  ],
+  "expect": [
+    {"connect": "ok"},
+    {"error": {"code": "not_found", "message": "no terminal t9"}},
+    {"error": {"code": "bad_request", "message": "data is missing"}},
+    {"result": []}
+  ]
+}
