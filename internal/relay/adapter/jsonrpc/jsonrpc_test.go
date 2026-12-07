@@ -164,3 +164,29 @@ func TestConn_OmitVersion(t *testing.T) {
 		t.Fatalf("message = %+v, want no jsonrpc member", m)
 	}
 }
+
+// A peer that sends its request and closes its side still gets the answer.
+func TestDrain_AnswersRequestsOfAPeerThatClosed(t *testing.T) {
+	release := make(chan struct{})
+	c, p := pair(t, Options{Request: func(string, json.RawMessage) (any, error) {
+		<-release
+		return map[string]bool{"ok": true}, nil
+	}})
+	if _, err := io.WriteString(p.out, `{"jsonrpc":"2.0","id":1,"method":"m"}`+"\n"); err != nil {
+		t.Fatal(err)
+	}
+	p.out.Close()
+	drained := make(chan struct{})
+	go func() { c.Drain(); close(drained) }()
+	wait(t, c.Done())
+	select {
+	case <-drained:
+		t.Fatal("Drain returned while a request was still being answered")
+	default:
+	}
+	close(release)
+	if m := p.read(t); string(m.ID) != "1" || string(m.Result) != `{"ok":true}` {
+		t.Fatalf("answer = %+v, want the result of request 1 after the peer closed", m)
+	}
+	wait(t, drained)
+}
