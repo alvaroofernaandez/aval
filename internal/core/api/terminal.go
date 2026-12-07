@@ -20,8 +20,12 @@ type Sink interface {
 	Exit(code int)
 }
 
-// ErrSpawn is a command that did not start.
-var ErrSpawn = &Error{Code: "spawn", Message: "the command did not start"}
+// The errors of the terminal methods.
+var (
+	ErrNotRunning = &Error{Code: "not_running", Message: "the terminal has exited"}
+	ErrTimeout    = &Error{Code: "timeout", Message: "the terminal is still running"}
+	ErrSpawn      = &Error{Code: "spawn", Message: "the command did not start"}
+)
 
 // RunParams start Command in Cwd, in the background.
 type RunParams struct {
@@ -31,5 +35,29 @@ type RunParams struct {
 
 // RunResult names the new terminal.
 type RunResult struct {
+	ID string `json:"id"`
+}
+
+// SendParams type Data into terminal ID.
+type SendParams struct {
+	ID   string `json:"id"`
+	Data []byte `json:"data"`
+}
+
+// WaitParams wait for terminal ID to exit, at most TimeoutMS milliseconds
+// (0: no limit).
+type WaitParams struct {
+	ID        string `json:"id"`
+	TimeoutMS int64  `json:"timeout_ms,omitempty"`
+}
+
+// WaitResult is the exited terminal and the last bytes it printed.
+type WaitResult struct {
+	TerminalInfo
+	Tail []byte `json:"tail"`
+}
+
+// KillParams stop terminal ID.
+type KillParams struct {
 	ID string `json:"id"`
 }

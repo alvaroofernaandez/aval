@@ -192,8 +192,11 @@ func (c *conn) reply(id uint64, result any, e *Error) {
 type method func(s *Server, c *conn, params json.RawMessage) (any, *Error)
 
 var methods = map[string]method{
-	"ls":  (*Server).ls,
-	"run": (*Server).run,
+	"ls":   (*Server).ls,
+	"run":  (*Server).run,
+	"send": (*Server).send,
+	"wait": (*Server).wait,
+	"kill": (*Server).kill,
 }
 
 // handle serves one connection: a hello with this Version first, then any
@@ -251,23 +254,6 @@ func (s *Server) hello(params json.RawMessage) (any, *Error) {
 		return nil, errorf(ErrVersion, "the client speaks version %d, this core %d", h.Version, Version)
 	}
 	return Hello{Version: Version}, nil
-}
-
-// ls lists every terminal, workspace by workspace, tab by tab, in layout order.
-func (s *Server) ls(*conn, json.RawMessage) (any, *Error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	out := []TerminalInfo{}
-	for _, w := range s.model.Workspaces {
-		for _, t := range w.Tabs {
-			for _, p := range model.Panes(t.Layout) {
-				x := t.Panes[p]
-				out = append(out, TerminalInfo{ID: string(x.ID), Command: x.Command, Cwd: x.Cwd,
-					State: string(x.State), ExitCode: x.ExitCode})
-			}
-		}
-	}
-	return out, nil
 }
 
 // errNoPeerCred is an OS whose peer credentials syscall does not reach: the
