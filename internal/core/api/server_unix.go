@@ -20,6 +20,8 @@ import (
 type Options struct {
 	StateDir string // holds the lock and the model's store
 	Socket   string // where to listen; see SocketPath
+
+	peerUID func() int // the uid allowed to connect: os.Getuid unless a test sets it
 }
 
 // Server is aval core behind its socket. It owns the model: every change is
@@ -40,6 +42,9 @@ type Server struct {
 // o.Socket (mode 0600, in a 0700 directory when it creates one). A state dir
 // another server holds returns a *RunningError and touches nothing else.
 func Listen(o Options) (*Server, error) {
+	if o.peerUID == nil {
+		o.peerUID = os.Getuid
+	}
 	if err := os.MkdirAll(o.StateDir, 0o700); err != nil {
 		return nil, err
 	}
@@ -169,7 +174,7 @@ var methods = map[string]method{
 }
 
 // handle serves one connection: a hello with this Version first, then any
-// method. A failed handshake is answered, then closed.
+// method. A refused peer or a failed handshake is answered, then closed.
 func (s *Server) handle(nc *net.UnixConn) {
 	c := &conn{c: nc}
 	s.mu.Lock()
@@ -186,6 +191,8 @@ func (s *Server) handle(nc *net.UnixConn) {
 		s.mu.Unlock()
 		nc.Close()
 	}()
+	uid, err := peerUID(nc)
+	allowed := errors.Is(err, errNoPeerCred) || (err == nil && uid == s.o.peerUID())
 	r := bufio.NewScanner(nc)
 	r.Buffer(nil, MaxLine)
 	hello := false
@@ -196,6 +203,8 @@ func (s *Server) handle(nc *net.UnixConn) {
 		switch err := json.Unmarshal(r.Bytes(), &req); {
 		case err != nil:
 			e = errorf(ErrBadRequest, "%v", err)
+		case !allowed:
+			e = ErrPeer
 		case req.Method == "hello":
 			result, e = s.hello(req.Params)
 			hello = e == nil
@@ -236,4 +245,21 @@ func (s *Server) ls(*conn, json.RawMessage) (any, *Error) {
 		}
 	}
 	return out, nil
+}
+
+// errNoPeerCred is an OS whose peer credentials syscall does not reach: the
+// 0700 directory and the 0600 socket are the only check there.
+var errNoPeerCred = errors.New("api: peer credentials not available on this OS")
+
+// control runs f on the socket's file descriptor.
+func control(c *net.UnixConn, f func(fd int) error) error {
+	rc, err := c.SyscallConn()
+	if err != nil {
+		return err
+	}
+	var ferr error
+	if err := rc.Control(func(fd uintptr) { ferr = f(int(fd)) }); err != nil {
+		return err
+	}
+	return ferr
 }

@@ -168,3 +168,10 @@ func TestTheHandshakeChecksTheVersion(t *testing.T) {
 		t.Errorf("unknown method: %+v, want bad_request for id 2", resp)
 	}
 }
+
+func TestAnotherUserIsRefused(t *testing.T) {
+	sock := start(t, api.WithPeerUID(api.Options{}, os.Getuid()+1))
+	if _, err := client.Dial(sock); !errors.Is(err, api.ErrPeer) {
+		t.Fatalf("dial as another user: %v, want ErrPeer", err)
+	}
+}
