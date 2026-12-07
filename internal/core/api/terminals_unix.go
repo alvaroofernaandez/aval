@@ -22,6 +22,8 @@ const bg model.ID = "bg"
 type live struct {
 	pane model.ID
 	t    Terminal // nil until Spawn returns
+	cwd  string
+	at   time.Time // when the terminal started
 	done chan struct{}
 }
 
@@ -121,7 +123,7 @@ func (s *Server) run(_ *conn, params json.RawMessage) (any, *Error) {
 	}
 	id := model.ID(fmt.Sprintf("t%d", s.next))
 	s.next++
-	l := &live{pane: id + ".pane", done: make(chan struct{})}
+	l := &live{pane: id + ".pane", done: make(chan struct{}), cwd: p.Cwd, at: s.now()}
 	err := s.addTab(id, p)
 	if err == nil {
 		s.live[id] = l
@@ -305,6 +307,7 @@ func (s *Server) exited(id model.ID, code int) {
 		return
 	}
 	delete(s.live, id)
+	s.tracker.Forget(string(id))
 	err := s.apply(model.Event{Op: model.OpState, Pane: l.pane, State: model.Exited, Code: code, Tail: slices.Clone(s.streamOf(id).tail(model.TailMax))})
 	if err != nil && s.failed == nil {
 		s.failed = fmt.Errorf("api: recording the exit of %s: %w", id, err)
@@ -329,9 +332,16 @@ func (k sink) Output(p []byte) {
 
 func (k sink) AgentState(state string) {
 	k.s.mu.Lock()
+	l := k.s.live[k.id]
+	k.s.mu.Unlock()
+	if l == nil {
+		return
+	}
+	spend := k.s.spend(l.cwd, l.at) // reads transcripts: never under the lock
+	k.s.mu.Lock()
 	defer k.s.mu.Unlock()
 	if k.s.live[k.id] != nil {
-		k.s.agentState(string(k.id), state)
+		k.s.agentState(string(k.id), state, spend)
 	}
 }
 
