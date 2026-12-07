@@ -15,7 +15,7 @@ func TestParseManifest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []Entry{{"GH", "github_token"}, {"API_KEY", "api.key"}}
+	want := []Entry{{Var: "GH", Name: "github_token"}, {Var: "API_KEY", Name: "api.key"}}
 	if !slices.Equal(got, want) {
 		t.Errorf("got %v, want %v", got, want)
 	}
@@ -55,7 +55,7 @@ func TestLoadManifestMissingIsEmpty(t *testing.T) {
 }
 
 func TestExprs(t *testing.T) {
-	got := Exprs([]Entry{{"A", "b"}})
+	got := Exprs([]Entry{{Var: "A", Name: "b"}})
 	if !slices.Equal(got, []string{"A=b"}) {
 		t.Errorf("got %v", got)
 	}
@@ -77,7 +77,7 @@ func TestImportEnv(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []Entry{{"TOKEN", "TOKEN"}, {"Q", "Q"}, {"EMPTY", "EMPTY"}}; !slices.Equal(got, want) {
+	if want := []Entry{{Var: "TOKEN", Name: "TOKEN"}, {Var: "Q", Name: "Q"}, {Var: "EMPTY", Name: "EMPTY"}}; !slices.Equal(got, want) {
 		t.Errorf("entries %v, want %v", got, want)
 	}
 	if v, _ := store.Get("TOKEN"); v != envSentinel {
@@ -129,7 +129,7 @@ func TestImportEnvKeepsExistingEntries(t *testing.T) {
 		t.Fatal(err)
 	}
 	es, _ := LoadManifest(root)
-	if want := []Entry{{"OLD", "old_name"}, {"A", "A"}}; !slices.Equal(es, want) {
+	if want := []Entry{{Var: "OLD", Name: "old_name"}, {Var: "A", Name: "A"}}; !slices.Equal(es, want) {
 		t.Errorf("got %v, want %v", es, want)
 	}
 }

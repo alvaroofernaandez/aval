@@ -153,6 +153,10 @@ var englishCLI = catalog{
 	"cli.doctor.secret.moved":   {other: "moved to the keychain: {server} {key} as {name} (read it back: aval secrets get {name} --show)"},
 	"cli.doctor.secret.recover": {other: "the files hold no token now; redacted copies of the originals are in {dir}"},
 
+	// secrets
+	"cli.secrets.requested": {other: "aval: secret {name} requested and pending in .aval/secrets.manifest; store it with aval secrets set {name}"},
+	"cli.secrets.pending":   {other: "secret {name} is pending: it was requested and has no value yet; store it with aval secrets set {name}"},
+
 	// deps
 	"cli.deps.usage":          {other: "usage: aval deps [--json] [--layer harness|agent|env]"},
 	"cli.deps.unknown_layer":  {other: "unknown layer {layer}; use harness, agent or env"},

@@ -674,3 +674,23 @@ func TestMessagesRelay(t *testing.T) {
 		{name: "log in Spanish", args: []string{"relay", "log"}, env: []string{"AVAL_LANG=es"}, stdout: "aún no hay relays registrados en ~/.state/aval/relay\n"},
 	})
 }
+
+func TestMessagesSecrets(t *testing.T) {
+	repo := func(t *testing.T, dir, _ string) {
+		write(t, filepath.Join(dir, ".git", "HEAD"), "ref: refs/heads/main\n")
+	}
+	pending := func(t *testing.T, dir, home string) {
+		repo(t, dir, home)
+		write(t, filepath.Join(dir, ".aval", "secrets.manifest"), "GH=gh.token # pending: the release needs it\n")
+	}
+	runMessages(t, []msgCase{
+		{name: "request", setup: repo, args: []string{"secrets", "request", "GH", "the release needs it"}, env: []string{"AVAL_LANG=en"},
+			stderr: "aval: secret GH requested and pending in .aval/secrets.manifest; store it with aval secrets set GH\n"},
+		{name: "request in Spanish", setup: repo, args: []string{"secrets", "request", "GH", "the release needs it"}, env: []string{"AVAL_LANG=es"},
+			stderr: "aval: secreto GH pedido y pendiente en .aval/secrets.manifest; guárdelo con aval secrets set GH\n"},
+		{name: "exec of a pending secret", setup: pending, args: []string{"secrets", "exec", "--", "echo"}, env: []string{"AVAL_LANG=en"}, code: 1,
+			stderr: "error: secret gh.token is pending: it was requested and has no value yet; store it with aval secrets set gh.token\n"},
+		{name: "exec of a pending secret in Spanish", setup: pending, args: []string{"secrets", "exec", "--", "echo"}, env: []string{"AVAL_LANG=es"}, code: 1,
+			stderr: "error: el secreto gh.token está pendiente: se pidió y aún no tiene valor; guárdelo con aval secrets set gh.token\n"},
+	})
+}

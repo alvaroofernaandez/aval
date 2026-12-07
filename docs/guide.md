@@ -380,6 +380,12 @@ for the same variable is replaced, the others stay), saves a copy with every val
 in `~/.aval-backup/secrets/<UTC timestamp>/` (mode 0600, outside the repository) and then removes the `.env`. It prints
 the variable names, never a value; a key that is not a valid name aborts before anything changes.
 
+**Requesting a secret.** An agent that needs a secret it does not have runs `aval secrets request NAME "<why>"`. It
+stores no value: it adds `NAME=NAME # pending: <why>` to the manifest (or marks the entry that already names `NAME`)
+and prints one line on stderr telling the person to store it with `aval secrets set NAME`. While the mark is there,
+`aval secrets exec` refuses the name, from the manifest, a `NAME` list or a placeholder, with an error naming it, and
+the command does not start. Storing the value with `set` drops the mark. A manifest without marks reads as before.
+
 The real stores are tested in CI on Ubuntu (Secret Service through `gnome-keyring` and `secret-tool`, in a private
 `dbus-run-session`) and on Windows (Credential Manager) with `go test -tags integration ./internal/core/secrets/...`;
 macOS keeps the login keychain, which a runner cannot unlock, so run that command locally there. Latency: with the

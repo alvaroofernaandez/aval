@@ -13,6 +13,7 @@ This file keeps a short, dated summary per release and links the notes; the sect
 
 ### Features
 
+- **secrets:** `aval secrets request NAME "<why>"` marks NAME pending in `.aval/secrets.manifest` (`# pending: <why>`, no value stored) and prints one line telling the person to store it; `aval secrets exec` refuses a pending name with an error naming it, and `set` drops the mark
 - **secrets:** `{{secret-file:NAME}}` in the argv of `aval secrets exec` becomes the path of a 0600 temp file holding the value, removed when the command ends (also on error or SIGINT/SIGTERM); aval stays the parent and scrubs the output
 - **guard:** rule `secrets-push`, `ask` by default (`aval guard level` changes it), for a command that sends a protected file to a remote host (`curl -d @.env`, `scp`, `rsync`) or stores a secret remotely (`gh secret set`, `wrangler secret put`, `kubectl create secret`)
 - **guard:** `aval guard preset strict|balanced|relaxed` sets the level of every rule in the private policy in one step (terminal only; the guard denies it from an agent's Bash); a project policy still only tightens, and `secret-read`, `env-dump` and `guard-write` stay `deny` in every preset
