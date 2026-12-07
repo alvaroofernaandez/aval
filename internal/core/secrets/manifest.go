@@ -13,8 +13,9 @@ import (
 var ErrInvalidManifest = errors.New("invalid secrets manifest")
 
 // Entry maps an environment variable to the keychain secret that fills it.
-// Pending holds why the secret was requested while it has no value yet.
-type Entry struct{ Var, Name, Pending string }
+// Pending holds why the secret was requested while it has no value yet. Env
+// is dev or prod for an entry of that environment only; "" is every one.
+type Entry struct{ Var, Name, Pending, Env string }
 
 // ProjectRoot is the folder holding .git found by walking up from dir with
 // stats only; dir itself when there is none.
@@ -40,8 +41,9 @@ func ManifestPath(root string) string {
 const pendingMark = "# pending:"
 
 // ParseManifest reads the line format: VAR=NAME, `#` comments, blank lines.
-// A requested secret's line ends with `# pending: <why>`. `run <prefix>`
-// lines declare commands (ParseRuns) and are not entries.
+// A requested secret's line ends with `# pending: <why>`. A `dev:` or `prod:`
+// prefix limits an entry to that environment. `run <prefix>` lines declare
+// commands (ParseRuns) and are not entries.
 func ParseManifest(s string) ([]Entry, error) {
 	es, _, err := parseManifest(s)
 	return es, err
@@ -55,8 +57,15 @@ func parseManifest(s string) ([]Entry, []string, error) {
 		if line == "" || line[0] == '#' {
 			continue
 		}
+		env := ""
+		for _, e := range Envs {
+			if rest, ok := strings.CutPrefix(line, e+":"); ok {
+				env, line = e, strings.TrimSpace(rest)
+				break
+			}
+		}
 		if p, ok := runPrefix(line); ok {
-			if p == "" || strings.ContainsAny(p, shellSyntax) {
+			if p == "" || env != "" || strings.ContainsAny(p, shellSyntax) {
 				return nil, nil, ErrInvalidManifest
 			}
 			runs = append(runs, p)
@@ -68,7 +77,7 @@ func parseManifest(s string) ([]Entry, []string, error) {
 		if !ok || !ValidName(v) || !ValidName(n) || pending && why == "" {
 			return nil, nil, ErrInvalidManifest
 		}
-		es = append(es, Entry{Var: v, Name: n, Pending: why})
+		es = append(es, Entry{Var: v, Name: n, Pending: why, Env: env})
 	}
 	return es, runs, nil
 }
@@ -78,6 +87,9 @@ func FormatManifest(es []Entry) string {
 	var b strings.Builder
 	b.WriteString("# aval secrets manifest: ENV_VAR=KEYCHAIN_NAME. Names only, never values.\n")
 	for _, e := range es {
+		if e.Env != "" {
+			b.WriteString(e.Env + ": ")
+		}
 		fmt.Fprintf(&b, "%s=%s", e.Var, e.Name)
 		if e.Pending != "" {
 			fmt.Fprintf(&b, " %s %s", pendingMark, e.Pending)
@@ -162,7 +174,7 @@ func ImportEnv(s Store, root, envPath, backupDir string) ([]Entry, error) {
 	}
 	merged := existing[:0:0]
 	for _, e := range existing {
-		if !hasVar(imported, e.Var) {
+		if e.Env != "" || !hasVar(imported, e.Var) {
 			merged = append(merged, e)
 		}
 	}

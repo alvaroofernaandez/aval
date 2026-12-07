@@ -158,6 +158,7 @@ var spanishCLI = catalog{
 	// secrets
 	"cli.secrets.requested": {other: "aval: secreto {name} pedido y pendiente en .aval/secrets.manifest; guárdelo con aval secrets set {name} (o gen, o capture)"},
 	"cli.secrets.pending":   {other: "el secreto {name} está pendiente: se pidió y aún no tiene valor; guárdelo con aval secrets set {name} (o gen, o capture)"},
+	"cli.secrets.otherenv":  {other: "el secreto {name} no está en el entorno {env} de .aval/secrets.manifest; un secreto de prod necesita aval secrets exec --env prod"},
 	// secrets scan
 	"cli.secrets.scan.gen":      {other: "{name} {at} falta: aval secrets gen {name}"},
 	"cli.secrets.scan.request":  {other: "{name} {at} falta: aval secrets request {name} \"<motivo>\""},

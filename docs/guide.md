@@ -380,6 +380,23 @@ for the same variable is replaced, the others stay), saves a copy with every val
 in `~/.aval-backup/secrets/<UTC timestamp>/` (mode 0600, outside the repository) and then removes the `.env`. It prints
 the variable names, never a value; a key that is not a valid name aborts before anything changes.
 
+**Environments** (`dev`, `prod`). A `dev:` or `prod:` prefix limits an entry to that environment; a line with no
+prefix is injected in both, as before:
+
+```
+SENTRY_DSN=sentry.dsn
+dev: DATABASE_URL=db.dev
+prod: DATABASE_URL=db.prod
+```
+
+`aval secrets exec -- cmd` runs in `dev`; `aval secrets exec --env prod -- cmd` (or `--env=prod`) injects the
+unmarked and `prod:` entries. `--env` takes only `dev` or `prod`; any other value is a usage error. A name the manifest
+lists only under another environment is refused, from the manifest, a `NAME` list or a placeholder, with an error
+naming it, so a `prod:` secret never reaches a command run without `--env prod`. Prod is always explicit: a declared
+`run` command (below) is wrapped as `aval secrets exec --`, which is `dev`, and the guard asks before
+`aval secrets exec --env prod` (rule `secrets-prod`). `import`, `request`, `set`, `gen` and `capture` keep the
+prefixes when they rewrite the manifest; `import` replaces only the unmarked entry of a variable.
+
 **Requesting a secret.** An agent that needs a secret it does not have runs `aval secrets request NAME "<why>"`. It
 stores no value: it adds `NAME=NAME # pending: <why>` to the manifest (or marks the entry that already names `NAME`)
 and prints one line on stderr telling the person to store it with `aval secrets set NAME` (or `gen`, or `capture`).
