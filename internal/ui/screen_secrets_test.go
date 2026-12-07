@@ -163,3 +163,93 @@ func TestSecretsViewReadsOnOpenAndWritesNothing(t *testing.T) {
 		t.Errorf("opening wrote levels: %v", f.sets)
 	}
 }
+
+// pressKeys sends each key to a, in order.
+func pressKeys(a App, keys ...string) App {
+	for _, k := range keys {
+		m := key(k)
+		if k == "esc" {
+			m = escKey()
+		}
+		a, _ = routerStep(a, m)
+	}
+	return a
+}
+
+// A level changes only through the confirm step, which opens on Cancel and
+// names the undo; Cancel and esc write nothing.
+func TestSecretsViewWritesALevelOnlyAfterTheConfirm(t *testing.T) {
+	f := newSecretsFake()
+	a := pressKeys(secretsApp(t, f), "right")
+	if got := rowOf(renderModelAt(a, 80, 40), "docker-prune"); !strings.HasSuffix(got, "docker-prune ask built-in") {
+		t.Errorf("picked row = %q, want ask", got)
+	}
+	a = pressKeys(a, "enter")
+	out := renderModelAt(a, 80, 40)
+	for _, want := range []string{"Set docker-prune to ask", "Undo: aval guard level docker-prune deny"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("confirm lacks %q:\n%s", want, out)
+		}
+	}
+	a = pressKeys(a, "enter", "enter", "esc")
+	if len(f.sets) != 0 {
+		t.Fatalf("Cancel or esc wrote: %v", f.sets)
+	}
+	a = pressKeys(a, "enter", "up", "enter")
+	if got := strings.Join(f.sets, ","); got != "docker-prune ask" {
+		t.Fatalf("writes = %q, want docker-prune ask", got)
+	}
+	out = renderModelAt(a, 80, 40)
+	if got := rowOf(out, "docker-prune"); !strings.HasSuffix(got, "docker-prune ask global") {
+		t.Errorf("after the write the row is %q, want the reloaded level:\n%s", got, out)
+	}
+	if !strings.Contains(out, "√ docker-prune is now ask") {
+		t.Errorf("no done line:\n%s", out)
+	}
+}
+
+func TestSecretsViewEnterWithoutAChangeAsksNothing(t *testing.T) {
+	a := pressKeys(secretsApp(t, newSecretsFake()), "right", "left", "enter")
+	if out := renderModelAt(a, 80, 40); strings.Contains(out, "Set docker-prune") {
+		t.Errorf("enter on the current level opened a confirm:\n%s", out)
+	}
+}
+
+func TestSecretsViewWriteErrorIsShown(t *testing.T) {
+	f := newSecretsFake()
+	f.setErr = errors.New("disk is full")
+	out := renderModelAt(pressKeys(secretsApp(t, f), "down", "right", "enter", "up", "enter"), 80, 40)
+	if !strings.Contains(out, "× Cannot set kubectl-delete") || !strings.Contains(out, "disk is full") {
+		t.Errorf("write error not shown:\n%s", out)
+	}
+}
+
+// A level the project policy set is tighter than the rest, and only that file
+// can change it (ADR 0012): the hub offers no change and says why.
+func TestSecretsViewProjectLevelIsLocked(t *testing.T) {
+	f := newSecretsFake()
+	a := pressKeys(secretsApp(t, f), "down", "down")
+	for _, b := range a.top().keys() {
+		if b.action == actPrev || b.action == actNext {
+			t.Errorf("a project rule offers %v", b.keys)
+		}
+	}
+	a = pressKeys(a, "right", "enter", "enter")
+	out := renderModelAt(a, 80, 40)
+	if len(f.sets) != 0 {
+		t.Errorf("a project rule was written: %v", f.sets)
+	}
+	if !strings.Contains(out, ".aval/guard.policy") || !strings.Contains(out, "only tighten") {
+		t.Errorf("the lock is not explained:\n%s", out)
+	}
+}
+
+// A short terminal scrolls the body so the cursor rule and the confirm stay
+// in view.
+func TestSecretsViewKeepsTheCursorRuleInView(t *testing.T) {
+	a := pressKeys(secretsApp(t, newSecretsFake()), "up", "up", "right", "enter")
+	out := renderModelAt(a, 80, 16)
+	if rowOf(out, "kubectl-delete") == "" || !strings.Contains(out, "Cancel") {
+		t.Errorf("the cursor rule or the confirm scrolled away:\n%s", out)
+	}
+}
