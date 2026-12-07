@@ -81,6 +81,14 @@ func relayNotify(c cmdIO) error {
 		return nil
 	}
 	text := relay.NotifyText(relay.Outcome{Tier: tier, Before: e.TokensBefore, After: e.TokensAfter, Floor: e.Floor})
+	showNotification(c, text)
+	return nil
+}
+
+// showNotification shows text as an OS notification, or a terminal sequence
+// when nothing else is there. A failure is ignored: a notification never fails
+// its caller.
+func showNotification(c cmdIO, text string) {
 	d := notify.Plan(notifyPlatform(c.env), text)
 	switch {
 	case len(d.Argv) > 0:
@@ -90,5 +98,4 @@ func relayNotify(c cmdIO) error {
 	case d.OSC != "":
 		_ = notifyTTY(d.OSC)
 	}
-	return nil
 }
