@@ -88,7 +88,7 @@ func runCtl(args []string, c cmdIO) error {
 // process is stopped: the core itself, and the generative UI MCP server an
 // agent runtime starts.
 var ctlServers = map[string]func(dir, sock string, c cmdIO, tr i18n.Translator) error{
-	"serve": func(dir, sock string, c cmdIO, tr i18n.Translator) error { return serveCore(dir, sock, c.stderr, tr) },
+	"serve": func(dir, sock string, c cmdIO, tr i18n.Translator) error { return serveCore(dir, sock, c, tr) },
 	"ui-mcp": func(_, sock string, c cmdIO, _ i18n.Translator) error {
 		return genui.Serve(c.stdin, c.stdout, sock)
 	},
