@@ -29,6 +29,27 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
+// helperCmd re-executes the test binary as role. It runs no tests even if
+// the role is lost on the way (the #11 bench once re-ran itself that way and
+// left 249 processes behind).
+func helperCmd(role string, env ...string) *exec.Cmd {
+	cmd := exec.Command(os.Args[0], "-test.run=^$")
+	cmd.Env = append(append(os.Environ(), "PTY_HELPER="+role), env...)
+	return cmd
+}
+
+func TestHelperCmdRunsNoTestsAndKeepsItsRole(t *testing.T) {
+	cmd := helperCmd("agent", "EXTRA=1")
+	if !slices.Contains(cmd.Args, "-test.run=^$") {
+		t.Errorf("args = %q, want -test.run=^$ so a lost role runs no tests", cmd.Args)
+	}
+	for _, kv := range []string{"PTY_HELPER=agent", "EXTRA=1"} {
+		if !slices.Contains(cmd.Env, kv) {
+			t.Errorf("env lacks %s", kv)
+		}
+	}
+}
+
 var agentStates = []State{Working, Blocked, Done, Idle}
 
 // testAgent reads lines: "flood N" prints N bytes, flood-done and a done
@@ -58,9 +79,7 @@ func testAgent() {
 
 func startAgent(t *testing.T, ringSize int, onState func(State)) *Session {
 	t.Helper()
-	cmd := exec.Command(os.Args[0])
-	cmd.Env = append(os.Environ(), "PTY_HELPER=agent")
-	s, err := Start(cmd, ringSize, onState)
+	s, err := Start(helperCmd("agent"), ringSize, onState)
 	if err != nil {
 		t.Fatal(err)
 	}
