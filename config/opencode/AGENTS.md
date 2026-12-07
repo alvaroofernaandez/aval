@@ -323,6 +323,15 @@ and agents, `herdr-app` is the window. Delegate long, parallel or cross-agent
 work and slow commands to `hc run --bg`; never add agent hooks (status is
 native). Load the `aval-herdr` skill before any `hc` or `herdr-app` command.
 
+### secrets-by-name
+Secrets by NAME only. Never read, print or paste a value (no `cat .env`, no
+echo of a token). Run with them via `aval secrets exec -- cmd` or a `run`
+prefix declared in `.aval/secrets.manifest` (prod needs `--env prod`, which
+the guard asks about). A missing one: ask the person
+with `aval secrets request NAME "<why>"` and stop. Find hard-coded ones with
+`aval secrets scan` (names and `path:line`, never values). No value goes in
+code, logs or commits.
+
 ### tdd
 TDD of what is necessary. Logic, risk (money, security, persisted data), a bug
 fix or shared code: write the failing test first (it fails on an assertion),

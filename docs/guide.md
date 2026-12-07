@@ -556,7 +556,7 @@ denials; an overlay `allow` that covers a denial is discarded with a warning.
 ### 🪶 Fewer tokens, faster: lessons, budget and review
 
 **Lessons** (`aval hook lessons`). Rules that only matter alongside certain files or commands (UI,
-Docker/Kiri, headless browser, Herdr, commit attribution) do not travel in `CLAUDE.md` on every turn: they live
+Docker/Kiri, headless browser, Herdr, commit attribution, secrets by name) do not travel in `CLAUDE.md` on every turn: they live
 in `config/claude/lessons/*.md` (linked to `~/.claude/lessons`) and the PreToolUse hook
 (`Edit|Write|NotebookEdit|Bash`) injects them as `additionalContext` when they match.
 
