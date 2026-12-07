@@ -40,17 +40,11 @@ func runCtl(args []string, c cmdIO) error {
 		*sock = api.SocketPath(c.env, dir)
 	}
 	name, rest := fs.Arg(0), fs.Args()[1:]
-	if name == "serve" {
+	if serve, ok := ctlServers[name]; ok { // the long-running ones, with no core to dial first
 		if len(rest) > 0 {
 			return ctlUsageErr(c)
 		}
-		return serveCore(dir, *sock, c.stderr, tr)
-	}
-	if name == "ui-mcp" { // the generative UI MCP server: an agent runtime starts it
-		if len(rest) > 0 {
-			return ctlUsageErr(c)
-		}
-		return genui.Serve(c.stdin, c.stdout, *sock)
+		return serve(dir, *sock, c, tr)
 	}
 	cmd, ok := ctlCommands[name]
 	if !ok {
@@ -84,6 +78,16 @@ func runCtl(args []string, c cmdIO) error {
 		return localizedError{err, tr.T("cli.ctl.exited", i18n.Args{"id": sub.Arg(0)})}
 	}
 	return err
+}
+
+// ctlServers are the subcommands that run until their input ends or the
+// process is stopped: the core itself, and the generative UI MCP server an
+// agent runtime starts.
+var ctlServers = map[string]func(dir, sock string, c cmdIO, tr i18n.Translator) error{
+	"serve": func(dir, sock string, c cmdIO, tr i18n.Translator) error { return serveCore(dir, sock, c.stderr, tr) },
+	"ui-mcp": func(_, sock string, c cmdIO, _ i18n.Translator) error {
+		return genui.Serve(c.stdin, c.stdout, sock)
+	},
 }
 
 func ctlUsageErr(c cmdIO) error {
