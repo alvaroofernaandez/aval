@@ -45,6 +45,8 @@ var archRules = []archRule{
 		why: "the hub drives core use cases"},
 	{pkg: "internal/ui/cli", allow: []string{"internal/i18n", "internal/ui", "internal/ui/caps"}, why: "plain-terminal front end over the ui models"},
 	{pkg: "internal/ui/caps", why: "leaf: terminal capabilities"},
+	{pkg: "internal/core/api", allow: []string{"internal/core/*", "internal/diffreview", "internal/release"},
+		why: "the socket methods; the review methods use the diffreview leaf (ADR 0002, 2026-12-07)"},
 	{pkg: "internal/core/*", allow: []string{"internal/core/*", "internal/release"}, why: "domain: install, sync, doctor, update"},
 	{pkg: "internal/design/shot", why: "leaf"},
 	{pkg: "internal/agent/*", why: "leaf: agent hooks and helpers"},

@@ -82,6 +82,7 @@ flowchart TD
   cmd_aval --> ui_cli
   cmd_aval -.->|test| relay_adapter_jsonrpc
   cmd_aval -.->|test| testenv
+  core --> diffreview
   core --> release
   core -.->|test| testenv
   relay_adapter_acp --> relay
@@ -117,6 +118,7 @@ flowchart TD
 | `internal/ui` | `internal/core/*`, `internal/devmode`, `internal/i18n`, `internal/release`, `internal/ui/caps` | - | the hub drives core use cases |
 | `internal/ui/cli` | `internal/i18n`, `internal/ui`, `internal/ui/caps` | - | plain-terminal front end over the ui models |
 | `internal/ui/caps` | nothing internal | - | leaf: terminal capabilities |
+| `internal/core/api` | `internal/core/*`, `internal/diffreview`, `internal/release` | - | the socket methods; the review methods use the diffreview leaf (ADR 0002, 2026-12-07) |
 | `internal/core/*` | `internal/core/*`, `internal/release` | - | domain: install, sync, doctor, update |
 | `internal/design/shot` | nothing internal | - | leaf |
 | `internal/agent/*` | nothing internal | - | leaf: agent hooks and helpers |

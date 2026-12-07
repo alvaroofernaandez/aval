@@ -20,11 +20,12 @@ const bg model.ID = "bg"
 // live is a terminal whose process this server started and that has not
 // exited yet.
 type live struct {
-	pane model.ID
-	t    Terminal // nil until Spawn returns
-	cwd  string
-	at   time.Time // when the terminal started
-	done chan struct{}
+	pane  model.ID
+	t     Terminal // nil until Spawn returns
+	agent string   // the last agent state reported, empty until one is
+	cwd   string
+	at    time.Time // when the terminal started
+	done  chan struct{}
 }
 
 // apply applies e to the model, then appends it to the journal; the model
@@ -340,7 +341,8 @@ func (k sink) AgentState(state string) {
 	spend := k.s.spend(l.cwd, l.at) // reads transcripts: never under the lock
 	k.s.mu.Lock()
 	defer k.s.mu.Unlock()
-	if k.s.live[k.id] != nil {
+	if l = k.s.live[k.id]; l != nil {
+		l.agent = state
 		k.s.agentState(string(k.id), state, spend)
 	}
 }

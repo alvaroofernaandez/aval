@@ -57,6 +57,7 @@ type Server struct {
 	streams   map[model.ID]*stream // what each terminal printed, kept after it exits
 	replayMax int
 	panels    map[string]*panel // generative UI panels by id; memory only
+	review    reviewState
 	nextPanel int
 	next      int   // the number of the next terminal id
 	failed    error // the first change that could not be recorded
@@ -234,6 +235,13 @@ var methods = map[string]method{
 	"task.new": (*Server).taskNew,
 	"task.ls":  (*Server).taskLs,
 	"task.rm":  (*Server).taskRm,
+
+	"review.diff": (*Server).reviewDiff,
+	"review.ls":   (*Server).reviewLs,
+	"review.add":  (*Server).reviewAdd,
+	"review.edit": (*Server).reviewEdit,
+	"review.rm":   (*Server).reviewRm,
+	"review.send": (*Server).reviewSend,
 
 	"subscribe": (*Server).subscribe,
 
