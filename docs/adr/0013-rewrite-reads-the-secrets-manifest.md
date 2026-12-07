@@ -129,3 +129,17 @@ the same run has a p50 between 4.6 and 4.9 ms.
 - Under `AVAL_HOOK_PROFILE=minimal` both hook ids are off, and so is the wrap.
 - A user who also registers rtk's own Claude Code hook has two rewriting hooks
   again; that setup is outside aval.
+
+## Amendments
+
+### 2026-12-07
+
+Issue #184 adds environments to the manifest: a `dev:` or `prod:` prefix
+limits a `VAR=NAME` entry to that environment, and a line with no prefix
+stays in every environment (`internal/core/secrets/env.go`,
+`TestFormatManifestWithoutEnvironmentsIsUnchanged`). A `run` line takes no
+prefix. Point 3 of the decision is unchanged: a declared command is wrapped
+as `aval secrets exec --`, which runs in `dev`, and the hook never wraps in
+`prod`. `aval secrets exec --env prod` is always typed explicitly, and the
+guard rule `secrets-prod` asks before it by default
+(`internal/agent/guard/prod_test.go`).

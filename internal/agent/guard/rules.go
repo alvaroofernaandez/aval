@@ -94,6 +94,7 @@ var rules = []struct {
 	{ruleSecret, func(s scene) bool { return secretReaders[s.name] && readsSecret(s.name, s.args, s.c) }},
 	{ruleSecret, func(s scene) bool { return readsKeychain(s.name, s.args) }},
 	{ruleGuard, func(s scene) bool { return s.name == "aval" && editsGuard(s.args) }},
+	{ruleSecretsProd, func(s scene) bool { return s.name == "aval" && execsProd(s.args) }},
 	{ruleEnv, func(s scene) bool { return dumpsEnv(s.name, s.args) }},
 	{ruleSecret, func(s scene) bool { return scriptReadsSecret(s.name, s.args, s.c) }},
 	{ruleSecret, func(s scene) bool { return s.name == "aval" && printsAvalSecret(s.args) }},
@@ -139,6 +140,7 @@ const (
 	ruleGuard       = "guard-write"
 	ruleEnv         = "env-dump"
 	ruleSecretsPush = "secrets-push"
+	ruleSecretsProd = "secrets-prod"
 )
 
 // --- rm ----------------------------------------------------------------
