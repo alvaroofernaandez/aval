@@ -62,6 +62,12 @@ answer to `rev`, at once when it already came; it returns `stale` when the panel
 shown again meanwhile (the agent should show it again), and `timeout` when
 `timeout_ms` runs out. These methods were added within version 1.
 
+Agents reach them through `aval ctl ui-mcp`, a stdio MCP server with one tool,
+`aval_ui` (`kind`: `review`, `checklist`, `kanban`, `form` or `table`; `payload`; and
+`id` to show a panel again). The generated configuration registers it as the MCP server
+`aval-ui` for the runtimes whose adapter writes MCP servers (Pi today). The tool
+returns `{"id", "rev", "answer"}`; a `stale` failure tells the agent to show the panel again.
+
 ## Events
 
 | Event | Fields | Meaning |

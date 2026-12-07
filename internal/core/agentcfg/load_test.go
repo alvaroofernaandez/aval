@@ -49,6 +49,17 @@ func fixtureRepo(t *testing.T) string {
 	return repo
 }
 
+func TestLoadRegistersTheGenerativeUIServer(t *testing.T) {
+	cfg, err := agentcfg.Load(fixtureRepo(t))
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	want := []agentcfg.MCPServer{{Name: "aval-ui", Command: "aval", Args: []string{"ctl", "ui-mcp"}}}
+	if !reflect.DeepEqual(cfg.MCP.Servers, want) {
+		t.Errorf("MCP servers = %#v, want %#v", cfg.MCP.Servers, want)
+	}
+}
+
 func TestLoadReadsEveryPartOfTheRepo(t *testing.T) {
 	cfg, err := agentcfg.Load(fixtureRepo(t))
 	if err != nil {
