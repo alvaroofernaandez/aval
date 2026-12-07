@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -34,6 +35,7 @@ func (r *manifestRig) run(args ...string) error {
 		store: r.store,
 		dir:   r.root,
 		home:  r.home,
+		tty:   func(io.Writer) bool { return true },
 		exec: func(_ string, argv, env []string) error {
 			r.execArgv, r.execEnv = argv, env
 			return nil

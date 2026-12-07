@@ -23,7 +23,10 @@ const secretsUsage = "usage: aval secrets set NAME | get NAME [--show] | list | 
 type secretsDeps struct {
 	dir, home string // where the project manifest is looked up from, and the user home
 	store     secrets.Store
-	exec      func(path string, argv, env []string) error
+	// exec replaces the process (both streams are terminals); spawn runs the
+	// child as a child, so the parent can scrub its output.
+	exec  func(path string, argv, env []string) error
+	spawn func(path string, argv, env []string, in io.Reader, out, errw io.Writer) error
 	// tty reports whether a writer is an interactive terminal.
 	tty func(io.Writer) bool
 }
@@ -31,7 +34,7 @@ type secretsDeps struct {
 func realSecretsDeps() secretsDeps {
 	dir, _ := os.Getwd()
 	home, _ := userHomeDir(os.Getenv)
-	return secretsDeps{dir: dir, home: home, store: secrets.Default(), exec: execReplace, tty: isTerminal}
+	return secretsDeps{dir: dir, home: home, store: secrets.Default(), exec: execReplace, spawn: runChild, tty: isTerminal}
 }
 
 // errNotTerminal is a command that prints a secret, run with stdout captured.
@@ -84,7 +87,7 @@ func runSecrets(sub []string, c cmdIO, d secretsDeps) error {
 	case "import":
 		return secretsImport(sub[1:], c, d)
 	case "exec":
-		return secretsExec(sub[1:], d)
+		return secretsExec(sub[1:], c, d)
 	case "headers":
 		return secretsHeaders(sub[1:], c, d)
 	}
@@ -121,7 +124,12 @@ func secretsGet(args []string, c cmdIO, d secretsDeps) error {
 // secretsExec runs a command with secrets injected. Every {{secret:NAME}} in
 // the command's argv is expanded to the secret's value, whatever the command:
 // that is documented behaviour, not limited to arguments aval wrote itself.
-func secretsExec(args []string, d secretsDeps) error {
+//
+// When both stdout and stderr are terminals aval replaces itself with the
+// command. Otherwise it stays as the parent and scrubs every stream that is not
+// a terminal: an injected value is replaced by [secret:NAME] before the agent
+// reading the pipe sees it.
+func secretsExec(args []string, c cmdIO, d secretsDeps) error {
 	i := slices.Index(args, "--")
 	if i < 0 || i > 1 || i == len(args)-1 {
 		return newUsage(secretsUsage)
@@ -146,7 +154,43 @@ func secretsExec(args []string, d secretsDeps) error {
 	if err != nil {
 		return err
 	}
-	return d.exec(path, argv, env)
+	isTTY := func(w io.Writer) bool { return d.tty != nil && d.tty(w) }
+	if isTTY(c.stdout) && isTTY(c.stderr) {
+		return d.exec(path, argv, env)
+	}
+	vs, err := secrets.Injected(d.store, names, args[i+1:])
+	if err != nil {
+		return err
+	}
+	return spawnScrubbed(path, argv, env, vs, c, d)
+}
+
+// spawnScrubbed runs the command as a child and scrubs vs from every stream
+// that is not a terminal. A value too short to scrub safely is named on stderr.
+func spawnScrubbed(path string, argv, env []string, vs []secrets.Value, c cmdIO, d secretsDeps) (err error) {
+	for _, v := range vs {
+		if len(v.Value) < secrets.MinScrubLen {
+			fmt.Fprintf(c.stderr, "aval: secret %s is shorter than %d bytes: not scrubbed from the output\n", v.Name, secrets.MinScrubLen)
+		}
+	}
+	var scrubbers []io.Closer
+	wrap := func(w io.Writer) io.Writer {
+		if d.tty != nil && d.tty(w) {
+			return w
+		}
+		sc := secrets.NewScrubber(w, vs)
+		scrubbers = append(scrubbers, sc)
+		return sc
+	}
+	out, errw := wrap(c.stdout), wrap(c.stderr)
+	defer func() { // flush the held-back tails
+		for _, sc := range scrubbers {
+			if cerr := sc.Close(); err == nil {
+				err = cerr
+			}
+		}
+	}()
+	return d.spawn(path, argv, env, c.stdin, out, errw)
 }
 
 // secretsHeaders is the headersHelper of an http/sse MCP server: it prints the
