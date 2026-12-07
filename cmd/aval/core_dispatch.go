@@ -24,7 +24,7 @@ type cmdIO struct {
 	devcheck *devCheckEnv
 	// shot is the machine `aval shot` runs on; nil is the real one.
 	shot *shotDeps
-	// memory is the store `aval memory` runs on; nil is the real Engram.
+	// memory is the store `aval memory` runs on; nil opens the one --store names.
 	memory memory.Store
 }
 
