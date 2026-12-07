@@ -85,14 +85,22 @@ Rules that follow:
 
 - Hook cost. `aval hook rtk-rewrite` starts one rtk process per call, `rtk
   rewrite`; there is no version probe. An rtk too old for `rewrite`, or one
-  that prints nothing, is passthrough, silently. Measured with real rtk over 30
-  runs each, load average next to each run: at load 4.1 a median of 14.8 ms
-  (fastest 14.5 ms, p95 15.8 ms) and at load 4.6 14.8 ms (fastest 14.4 ms, p95
-  15.4 ms), against 4.9 ms without rtk. That meets the 20 ms budget. It is not
-  an idle figure: a later run at load 3.6 hit a noisy p50 of 21.3 ms (p95
-  36.0 ms) while the passthrough stayed at 5.5 ms, so the margin is real but
-  thin and load-sensitive. Before the probe was dropped the same hook measured
-  33.6 ms (fastest 25.8 ms) at load 17.
+  that prints nothing, is passthrough, silently. The budget of 20 ms is met
+  with real rtk at moderate load. Measured over 30 runs each, with the load
+  average at the start and end of each run:
+
+  | Load | Real rtk p50 / fastest / p95 | Without rtk p50 |
+  |---|---|---|
+  | 5.8 | 17.9 / 15.2 / 22.2 ms | 5.9 ms |
+  | 5.0 | 15.8 / 14.6 / 17.6 ms | 5.1 ms |
+  | 4.6 | 14.8 / 14.4 / 15.4 ms | 4.9 ms |
+  | 4.1 | 14.8 / 14.5 / 15.8 ms | 4.9 ms |
+  | 3.6 | 21.3 / 16.2 / 36.0 ms | 5.5 ms |
+
+  The last row is a noisy run while the passthrough stayed at 5.5 ms, so the
+  margin is real but thin and load-sensitive; an idle figure was not caught.
+  Before the probe was dropped the same hook measured p50 33.6 ms (fastest
+  25.8 ms) at load 17.
 - `aval bench context` is on demand and prints bytes and latency per command;
   it has no budget and always exits 0.
 - A native filter, if one is ever written, is a third `OutputFilter` adapter
