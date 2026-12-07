@@ -69,3 +69,4 @@ What changed and why.
 | [0013](0013-rewrite-reads-the-secrets-manifest.md) | Accepted (2026-12-07) | The Bash rewrite hook reads `.aval/secrets.manifest` on every call and wraps a declared command in `aval secrets exec --`. |
 | [0014](0014-secrets-push-to-dokploy.md) | Accepted (2026-12-07) | `aval secrets push dokploy` reads the app's env and merges the manifest secrets into it; the API key comes from the keychain. |
 | [0015](0015-memory-port-adopts-an-own-sqlite-store.md) | Accepted (2026-12-07) | `aval memory` is a port with an own SQLite store by default and Engram as an adapter. |
+| [0016](0016-context-tools-stay-behind-ports.md) | Accepted (2026-12-07) | RTK and code-review-graph stay behind ports as adapters with a passthrough fallback; measured savings keep RTK, and the graph is off the hot path. |
