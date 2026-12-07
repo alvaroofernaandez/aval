@@ -267,16 +267,17 @@ var ciExemptRunners = map[string]string{}
 // ciExemptTools: external tools a Go test needs that CI neither installs nor
 // finds preinstalled. The tests skip cleanly without them.
 var ciExemptTools = map[string]string{
-	"atuin":     "optional shell-history tool; its integration test skips when absent and CI does not install it",
-	"engram":    "the live half of the memory contract runs on a throwaway store only where engram is installed; the simulated binary runs everywhere",
-	"delta":     "optional diff pager; its test skips when absent and CI does not install it",
-	"fzf":       "optional fuzzy finder; its test skips when absent and CI does not install it",
-	"ghostty":   "GUI terminal, not available on CI runners; the test skips when absent",
-	"hyperfine": "optional benchmark tool; its test skips when absent and CI does not install it",
-	"rtk":       "optional output filter; its live contract test skips when absent and CI does not install it",
-	"pdffonts":  "poppler tool for the opt-in deck e2e test (AVAL_DECK_E2E), which CI does not run",
-	"yazi":      "optional file manager; the tmux e2e case that needs it skips when absent",
-	"zoxide":    "optional directory jumper; its test skips when absent and CI does not install it",
+	"atuin":             "optional shell-history tool; its integration test skips when absent and CI does not install it",
+	"engram":            "the live half of the memory contract runs on a throwaway store only where engram is installed; the simulated binary runs everywhere",
+	"delta":             "optional diff pager; its test skips when absent and CI does not install it",
+	"fzf":               "optional fuzzy finder; its test skips when absent and CI does not install it",
+	"ghostty":           "GUI terminal, not available on CI runners; the test skips when absent",
+	"hyperfine":         "optional benchmark tool; its test skips when absent and CI does not install it",
+	"code-review-graph": "optional code graph; its live contract test skips when absent and CI does not install it",
+	"rtk":               "optional output filter; its live contract test skips when absent and CI does not install it",
+	"pdffonts":          "poppler tool for the opt-in deck e2e test (AVAL_DECK_E2E), which CI does not run",
+	"yazi":              "optional file manager; the tmux e2e case that needs it skips when absent",
+	"zoxide":            "optional directory jumper; its test skips when absent and CI does not install it",
 }
 
 // ciPreinstalled: tools every GitHub-hosted runner image ships (or, with go and
