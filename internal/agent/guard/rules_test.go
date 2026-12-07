@@ -267,6 +267,8 @@ func TestGuardWriteRule(t *testing.T) {
 		{`aval guard why "cat .env"`, ""},
 		{`aval guard level secret-read allow`, rGuard},
 		{`aval guard protect ~/.kube`, rGuard},
+		{`aval guard preset relaxed`, rGuard},
+		{`sudo aval guard preset strict`, rGuard},
 		{`~/.local/bin/aval guard allow ls`, rGuard},
 		{`sudo aval guard level rm-outside-roots allow`, rGuard},
 		{`env X=1 aval guard protect a`, rGuard},

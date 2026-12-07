@@ -295,7 +295,7 @@ Full reference. `aval help` prints the usage, and so does a bare `aval` without 
 | `aval bench [--runs N] [--only hooks\|statusline] [--json]` | p50, p95 and max latency of the hooks and the status line against their budget (guard 10 ms, the rest 20 ms), in a temporary HOME; exits 1 when a p95 is over | no |
 | `aval usage [--by project\|session\|day\|consumer] [--window 5h\|7d] [--json] [--check] [--rate-limits <file\|->]` | Tokens, cost or plan share from the local agent transcripts; `--check` exits 1 when a budget is over | no |
 | `aval deps [--json] [--layer harness\|agent\|env]` | External tool inventory: layer, users, effect if missing, native substitute, and whether each is installed; exits 1 when a blocking tool is missing | no |
-| `aval guard list \| why <command> \| protect <path> \| level <rule> deny\|ask\|allow \| allow <command>\|--last` | Reads or edits the private guard policy and allow-list (atomic write, only from an interactive terminal; the guard denies these writes from an agent's Bash, `list` and `why` stay open). `why` prints the rule, level and layer that decide a command; `allow --last` allows the last denied command | no |
+| `aval guard list \| why <command> \| protect <path> \| level <rule> deny\|ask\|allow \| allow <command>\|--last \| preset strict\|balanced\|relaxed` | Reads or edits the private guard policy and allow-list (atomic write, only from an interactive terminal; the guard denies these writes from an agent's Bash, `list` and `why` stay open). `why` prints the rule, level and layer that decide a command; `allow --last` allows the last denied command | no |
 | `aval notes [add next\|gotcha\|decision <text> [--evidence <path>]]` | Per-repo notes the agent sees at session start, in `.aval/notes.md` (git-ignored) | no |
 | `aval review assess [--base <ref>] [--json]` | Risk level of the diff and reviewers | no |
 | `aval hook <name>` | Agent hooks (JSON on stdin): `lessons`, `guard`, `rate-guard`, `plan-gate`, `rtk-rewrite`, `repo-profile`, `pre-push`, `fmt` | no |
@@ -556,6 +556,22 @@ resolved against the working directory; symlinks are not followed.
 `-i` identity is used, not sent), and the CLIs that store a secret remotely (`gh secret set`, `wrangler secret put`,
 `fly secrets set`, `vercel env add`, `heroku config:set`, `kubectl create secret`, `aws secretsmanager put-secret-value`).
 Set it to `deny` or `allow` like any rule; a repo policy can tighten it but not relax it.
+
+*Presets.* `aval guard preset strict|balanced|relaxed`, from a terminal only (the guard denies it from an
+agent's Bash), rewrites the `level` line of every rule in the private `guard.policy` and keeps its comments
+and `protect` lines. A project `.aval/guard.policy` still only tightens whatever the preset sets.
+
+| Rule | strict | balanced | relaxed |
+| --- | --- | --- | --- |
+| `rm-outside-roots`, `git-force-push`, `sql-destructive` | deny | deny | ask |
+| `docker-prune` | deny | ask | allow |
+| `kubectl-delete`, `pipe-to-shell` | deny | ask | ask |
+| `secret-read`, `env-dump`, `guard-write` | deny | deny | deny |
+| `secrets-push` | deny | ask | ask |
+
+`strict` is the built-in behaviour with `secrets-push` raised from `ask` to `deny`. No preset goes below the
+built-in level of the rules that protect secrets and the policy itself; change those one by one with
+`aval guard level`. Custom presets are not supported.
 
 *Last deny.* When the guard denies a command it keeps the rule and the command in one private file,
 `guard.last-deny` next to `guard.allow` (mode 0600, replaced on each deny, nothing on a pass or an `ask`).

@@ -2,8 +2,90 @@ package guard
 
 import (
 	"errors"
+	"maps"
+	"strings"
 	"testing"
 )
+
+// presetGolden is the documented level of every rule per preset. Changing a
+// preset means changing this table and docs/guide.md together.
+var presetGolden = map[string]map[string]string{
+	"strict": {
+		"rm-outside-roots": "deny", "git-force-push": "deny", "sql-destructive": "deny",
+		"docker-prune": "deny", "kubectl-delete": "deny", "pipe-to-shell": "deny",
+		"secret-read": "deny", "env-dump": "deny", "guard-write": "deny", "secrets-push": "deny",
+	},
+	"balanced": {
+		"rm-outside-roots": "deny", "git-force-push": "deny", "sql-destructive": "deny",
+		"docker-prune": "ask", "kubectl-delete": "ask", "pipe-to-shell": "ask",
+		"secret-read": "deny", "env-dump": "deny", "guard-write": "deny", "secrets-push": "ask",
+	},
+	"relaxed": {
+		"rm-outside-roots": "ask", "git-force-push": "ask", "sql-destructive": "ask",
+		"docker-prune": "allow", "kubectl-delete": "ask", "pipe-to-shell": "ask",
+		"secret-read": "deny", "env-dump": "deny", "guard-write": "deny", "secrets-push": "ask",
+	},
+}
+
+func TestPresetLevelsGolden(t *testing.T) {
+	for name, want := range presetGolden {
+		got, ok := PresetLevels(name)
+		if !ok || !maps.Equal(got, want) {
+			t.Errorf("%s: PresetLevels = %v, %v; want %v", name, got, ok, want)
+		}
+	}
+	if _, ok := PresetLevels("nope"); ok {
+		t.Error("an unknown preset was found")
+	}
+}
+
+func TestPresetsCoverEveryRule(t *testing.T) {
+	for name := range presetGolden {
+		got, _ := PresetLevels(name)
+		for _, r := range Rules() {
+			if got[r] == "" {
+				t.Errorf("%s sets no level for %s", name, r)
+			}
+		}
+	}
+}
+
+func TestApplyPresetKeepsProtectAndComments(t *testing.T) {
+	got, err := ApplyPreset("# mine\nprotect ~/.kube\nlevel docker-prune deny\n", "relaxed")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := ParsePolicy(got, "/home/u", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !maps.Equal(p.Levels, presetGolden["relaxed"]) || len(p.Paths) != 1 || !strings.HasPrefix(got, "# mine\n") {
+		t.Errorf("result = %q", got)
+	}
+}
+
+func TestApplyPresetUnknown(t *testing.T) {
+	if _, err := ApplyPreset("", "nope"); !errors.Is(err, ErrPreset) {
+		t.Errorf("err = %v, want ErrPreset", err)
+	}
+}
+
+// A preset only writes the private global policy: a project policy still
+// tightens it, and the rules that guard secrets and the policy stay deny.
+func TestRelaxedPresetNeverWeakensTheProjectLayer(t *testing.T) {
+	global, err := ApplyPreset("", "relaxed")
+	if err != nil {
+		t.Fatal(err)
+	}
+	o := polOpts(map[string]string{globalPolicy: global, projectPolicy: "level docker-prune deny\n"})
+	if got := decision(runHook(payload("Bash", pruneCmd), o)); got != "deny" {
+		t.Errorf("project deny under relaxed = %s, want deny", got)
+	}
+	o = polOpts(map[string]string{globalPolicy: global})
+	if got := decision(runHook(payload("Bash", pruneCmd), o)); got != "allow" {
+		t.Errorf("relaxed docker-prune = %s, want allow", got)
+	}
+}
 
 func TestSetLevelReplacesOrAppends(t *testing.T) {
 	got, err := SetLevel("# mine\nlevel docker-prune ask\nprotect *.pem\n", "docker-prune", "allow")

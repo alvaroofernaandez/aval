@@ -122,6 +122,52 @@ func TestGuardOutputIsTranslated(t *testing.T) {
 	}
 }
 
+func TestGuardPresetNeedsATerminalAndWritesNothing(t *testing.T) {
+	g := newGuardRig(t)
+	if err := g.run(false, "en", "preset", "relaxed"); !errors.Is(err, errGuardNeedsTTY) {
+		t.Errorf("err = %v, want errGuardNeedsTTY", err)
+	}
+	if _, err := os.Stat(g.priv); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the private folder was created without a terminal: %v", err)
+	}
+}
+
+func TestGuardPresetWritesEveryLevelAndKeepsTheRest(t *testing.T) {
+	g := newGuardRig(t)
+	for _, args := range [][]string{{"protect", "~/.kube"}, {"preset", "relaxed"}} {
+		if err := g.run(true, "en", args...); err != nil {
+			t.Fatalf("%v: %v", args, err)
+		}
+	}
+	p, err := guard.ParsePolicy(g.file("guard.policy"), g.home, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, _ := guard.PresetLevels("relaxed")
+	for r, lv := range want {
+		if p.Levels[r] != lv {
+			t.Errorf("%s = %q, want %q", r, p.Levels[r], lv)
+		}
+	}
+	if len(p.Paths) != 1 {
+		t.Errorf("the protected path was lost: %v", p.Paths)
+	}
+}
+
+func TestGuardPresetRejectsAnUnknownNameWithoutWriting(t *testing.T) {
+	g := newGuardRig(t)
+	if err := g.run(true, "en", "preset", "nope"); !errors.Is(err, guard.ErrPreset) {
+		t.Errorf("err = %v, want ErrPreset", err)
+	}
+	var u *usageError
+	if err := g.run(true, "en", "preset"); !errors.As(err, &u) {
+		t.Errorf("no name: err = %v, want a usage error", err)
+	}
+	if _, err := os.Stat(g.priv); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("a rejected preset wrote: %v", err)
+	}
+}
+
 func TestGuardNeedsTerminalMessageIsTranslated(t *testing.T) {
 	g := newGuardRig(t)
 	var en, es localizedError

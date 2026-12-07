@@ -7,6 +7,67 @@ import (
 	"strings"
 )
 
+// ErrPreset marks a preset name that does not exist.
+var ErrPreset = fmt.Errorf("%w: unknown preset", ErrPolicy)
+
+// presets lists only what departs from DefaultLevel. No preset goes below the
+// built-in level of the rules that guard secrets and the policy itself
+// (secret-read, env-dump, guard-write, secrets-push).
+var presets = map[string]map[string]string{
+	"strict": {ruleSecretsPush: LevelDeny},
+	"balanced": {
+		ruleDocker: LevelAsk, ruleKubectl: LevelAsk, rulePipe: LevelAsk,
+	},
+	"relaxed": {
+		ruleRm: LevelAsk, rulePush: LevelAsk, ruleSQL: LevelAsk,
+		ruleDocker: LevelAllow, ruleKubectl: LevelAsk, rulePipe: LevelAsk,
+	},
+}
+
+// Presets lists the preset names, sorted.
+func Presets() []string {
+	out := make([]string, 0, len(presets))
+	for n := range presets {
+		out = append(out, n)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// PresetLevels is the level a preset sets for every rule; false for an
+// unknown name.
+func PresetLevels(name string) (map[string]string, bool) {
+	p, ok := presets[name]
+	if !ok {
+		return nil, false
+	}
+	out := make(map[string]string, len(ruleText))
+	for _, r := range Rules() {
+		out[r] = DefaultLevel(r)
+		if l, ok := p[r]; ok {
+			out[r] = l
+		}
+	}
+	return out, true
+}
+
+// ApplyPreset returns text with every rule's level set to the preset's.
+// Comments and protected paths are kept. It is for the private global policy:
+// a project policy still only tightens whatever the preset sets.
+func ApplyPreset(text, name string) (string, error) {
+	levels, ok := PresetLevels(name)
+	if !ok {
+		return "", fmt.Errorf("%w: %s", ErrPreset, name)
+	}
+	for _, r := range Rules() {
+		var err error
+		if text, err = SetLevel(text, r, levels[r]); err != nil {
+			return "", err
+		}
+	}
+	return text, nil
+}
+
 // The editors below take the text of a private file and return the new text,
 // so the CLI owns the I/O (and the TTY check) and these stay pure.
 
