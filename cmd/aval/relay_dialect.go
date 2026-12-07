@@ -24,7 +24,9 @@ const pendingWindow = 10 * time.Minute
 // relayDialect is `aval hook relay <runtime> <event>`: the one entry point of
 // the command-hook runtimes (#69). A hot path (ADR 0007): an event that is not
 // a compaction or a delivery point reads nothing and prints nothing, and
-// whatever goes wrong the runtime carries on as it would.
+// whatever goes wrong the runtime carries on as it would. It reads no config:
+// the relay is opt-in, so its hook entry exists only while `aval relay enable`
+// is on (installed by sync), and AVAL_RELAY=0 or a pause silence it.
 func relayDialect(args []string, c cmdIO) {
 	if len(args) != 2 || c.env("AVAL_RELAY") == "0" {
 		return

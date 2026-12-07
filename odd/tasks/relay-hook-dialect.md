@@ -25,11 +25,12 @@ Siblings #68 and #70 run in parallel; this plan touches only
   (`TakeBlock`). A second take finds nothing (A8).
 - D5. A visible capsule starts with `relay.CapsuleHeader`, a fixed one-line
   marker (A9). A relay refused by the brakes injects nothing (A3).
-- D6. The hook runs unless `AVAL_RELAY=0` or the repo is paused (OWNER
-  QUESTION: Claude's relay is opt-in through `aval relay enable`; these
-  runtimes have no env to carry the switch).
+- D6. The relay is opt-in: only `aval relay enable` turns it on. The hook
+  never reads config (hot path), so opt-in is enforced at install time: U3
+  writes a runtime's hook config only while the relay is enabled and removes
+  it on disable. `AVAL_RELAY=0` and a paused repo still silence the hook.
 - D7. Config install is `aval sync`: marked, idempotent merge into each
-  runtime's hook file, only when the runtime's config directory exists, never
+  runtime's hook file, only when the runtime's config directory exists and the relay is enabled, never
   touching entries without the aval marker.
 - D8. Spikes that need an uninstalled runtime are "not run"; that runtime is
   committed at T3 (floor) until the owner runs it.

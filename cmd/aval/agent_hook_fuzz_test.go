@@ -10,7 +10,7 @@ import (
 
 // fuzzHooks are the JSON hooks that do pure work on their input. rtk-rewrite
 // and pre-push are left out: they start processes.
-var fuzzHooks = []string{"lessons", "plan-gate", "rate-guard", "repo-profile", "relay-precompact", "relay-sessionstart", "secrets-wrap"}
+var fuzzHooks = []string{"lessons", "plan-gate", "rate-guard", "repo-profile", "relay-precompact", "relay-sessionstart", "relay codex SessionStart", "relay qwen PreCompact", "secrets-wrap"}
 
 // FuzzHookInput feeds arbitrary bytes to every JSON hook. A hook must never
 // panic or fail, must print nothing or one JSON value, and must never block
@@ -45,7 +45,7 @@ func FuzzHookInput(f *testing.F) {
 	f.Fuzz(func(t *testing.T, which uint8, payload []byte) {
 		name := fuzzHooks[int(which)%len(fuzzHooks)]
 		var out, errOut bytes.Buffer
-		if err := runHook([]string{name}, cmdIO{stdin: bytes.NewReader(payload), stdout: &out, stderr: &errOut, env: getenv}); err != nil {
+		if err := runHook(strings.Fields(name), cmdIO{stdin: bytes.NewReader(payload), stdout: &out, stderr: &errOut, env: getenv}); err != nil {
 			t.Fatalf("hook %s returned %v", name, err)
 		}
 		got := bytes.TrimSpace(out.Bytes())
