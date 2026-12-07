@@ -1,0 +1,47 @@
+{
+  "title": "aval memory",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · memory port", "title": "Your agent's memory stops depending on one tool", "lede": "aval memory saves, finds and moves what the agent remembers. Engram is the first engine behind it, not the only possible one."},
+    {"layout": "statement", "eyebrow": "First, one word", "title": "An observation is one thing worth remembering", "lede": "A title, the text, a kind (decision, bug, summary) and the project it belongs to."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "Memory today is tied to one external program", "items": [
+      {"title": "Rules point at Engram", "text": "Switching tools means touching rules, skills and hooks.", "tone": "warn"},
+      {"title": "Moving is a leap of faith", "text": "Nothing proves a migration kept every note.", "tone": "warn"},
+      {"title": "No contract", "text": "What save and search must do is only written in the tool.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "How it works", "title": "One command, any engine", "items": [
+      {"title": "You run aval memory", "text": "save, search, context, summary, export or import."},
+      {"title": "The port checks the input", "text": "Empty titles are refused with a clear error."},
+      {"title": "An adapter does the work", "text": "Engram today, anything that passes the contract tomorrow.", "tone": "good"},
+      {"title": "The answer comes back plain", "text": "Text for people, JSONL for moving data."}
+    ]},
+    {"layout": "timeline", "eyebrow": "An example", "title": "Saving a decision and finding it again", "items": [
+      {"tag": "10:02", "title": "aval memory save", "text": "Title, text and a topic key are stored."},
+      {"tag": "10:40", "title": "Same topic key again", "text": "The note is updated, not duplicated.", "tone": "good"},
+      {"tag": "next day", "title": "aval memory search", "text": "The decision is found by its words."}
+    ]},
+    {"layout": "checklist", "eyebrow": "What is guaranteed", "title": "What every engine must do the same", "items": [
+      {"title": "Save then search", "text": "A saved note is always found."},
+      {"title": "Upsert by topic key", "text": "One topic, one note."},
+      {"title": "Lossless export", "text": "Export then import gives the same notes."},
+      {"title": "Typed errors", "text": "Empty input and a missing engine are different errors."}
+    ]},
+    {"layout": "section", "eyebrow": "Part two", "title": "Inside: how it is built", "lede": "The port, its two adapters and the contract that binds them."},
+    {"layout": "flow", "eyebrow": "The pieces", "title": "A port with a contract", "items": [
+      {"title": "Store", "text": "The interface: save, search, context, summary, export, import."},
+      {"title": "Contract suite", "text": "One test run against every adapter.", "tone": "good"},
+      {"title": "Adapters", "text": "In-memory reference and the Engram CLI driver."}
+    ]},
+    {"layout": "table", "eyebrow": "Decisions", "title": "What we chose and what we left out", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["Package under agent/*", "It imports nothing, so the layering needs no change", "A new top-level package and an ADR amendment"],
+      ["Drive the Engram CLI", "It is the stable surface and easy to fake in CI", "Linking Engram or speaking MCP"],
+      ["Defer the SQLite adapter", "No measurement asks for it yet", "Adding a database dependency now"]
+    ]},
+    {"layout": "checklist", "eyebrow": "Safety", "title": "Tests never touch the real memory", "items": [
+      {"title": "Temporary data dir", "text": "Engram is always started with ENGRAM_DATA_DIR set to a temp folder."},
+      {"title": "Fake in CI", "text": "A simulated runner stands in for the binary."},
+      {"title": "Not on the hot path", "text": "No hook calls the memory CLI."}
+    ]},
+    {"layout": "closing", "eyebrow": "Next step", "title": "Contract first, then the Engram adapter", "lede": "Slice one: the port, the in-memory adapter and the contract test. Unverified until built: the 10,000-note latency."}
+  ]
+}
