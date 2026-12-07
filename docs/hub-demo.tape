@@ -19,9 +19,10 @@ Set Framerate 24
 Set Theme { "name": "Black", "background": "#000000", "foreground": "#ffffff", "black": "#000000", "red": "#e46876", "green": "#98bb6c", "yellow": "#e6c384", "blue": "#7e9cd8", "magenta": "#957fb8", "cyan": "#7aa89f", "white": "#c8c8c8", "brightBlack": "#727272", "brightRed": "#e46876", "brightGreen": "#98bb6c", "brightYellow": "#e6c384", "brightBlue": "#7e9cd8", "brightMagenta": "#957fb8", "brightCyan": "#7aa89f", "brightWhite": "#ffffff" }
 
 Hide
-# Throwaway HOME, binary built from this checkout, no update check. The
+# Throwaway HOME, binary built from this checkout, no update check, English
+# whatever the recorder's locale. The
 # install runs hidden so the panel has real data when the hub opens.
-Type "export AVAL_NO_UPDATE_CHECK=1 R=$PWD" Enter
+Type "export AVAL_NO_UPDATE_CHECK=1 AVAL_LANG=en R=$PWD" Enter
 Type "D=$(mktemp -d) && go build -o $D/aval ./cmd/aval && export PATH=$D:$PATH HOME=$(mktemp -d)" Enter
 # The repo is reached through a link inside the throwaway HOME, so the panel
 # shows ~/.aval instead of the absolute path of whoever records this.
