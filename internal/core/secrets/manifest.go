@@ -40,23 +40,37 @@ func ManifestPath(root string) string {
 const pendingMark = "# pending:"
 
 // ParseManifest reads the line format: VAR=NAME, `#` comments, blank lines.
-// A requested secret's line ends with `# pending: <why>`.
+// A requested secret's line ends with `# pending: <why>`. `run <prefix>`
+// lines declare commands (ParseRuns) and are not entries.
 func ParseManifest(s string) ([]Entry, error) {
+	es, _, err := parseManifest(s)
+	return es, err
+}
+
+func parseManifest(s string) ([]Entry, []string, error) {
 	var es []Entry
+	var runs []string
 	for _, line := range strings.Split(s, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" || line[0] == '#' {
+			continue
+		}
+		if p, ok := runPrefix(line); ok {
+			if p == "" || strings.ContainsAny(p, shellSyntax) {
+				return nil, nil, ErrInvalidManifest
+			}
+			runs = append(runs, p)
 			continue
 		}
 		v, n, ok := strings.Cut(line, "=")
 		n, why, pending := strings.Cut(n, pendingMark)
 		v, n, why = strings.TrimSpace(v), strings.TrimSpace(n), strings.TrimSpace(why)
 		if !ok || !ValidName(v) || !ValidName(n) || pending && why == "" {
-			return nil, ErrInvalidManifest
+			return nil, nil, ErrInvalidManifest
 		}
 		es = append(es, Entry{Var: v, Name: n, Pending: why})
 	}
-	return es, nil
+	return es, runs, nil
 }
 
 // FormatManifest renders entries, names only, never a value.
@@ -167,12 +181,21 @@ func ImportEnv(s Store, root, envPath, backupDir string) ([]Entry, error) {
 	return merged, os.Remove(envPath)
 }
 
+// saveManifest writes es and keeps the run lines the file already declares.
 func saveManifest(root string, es []Entry) error {
+	runs, err := LoadRuns(root)
+	if err != nil {
+		return err
+	}
 	man := ManifestPath(root)
 	if err := os.MkdirAll(filepath.Dir(man), 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(man, []byte(FormatManifest(es)), 0o644)
+	text := FormatManifest(es)
+	for _, r := range runs {
+		text += "run " + r + "\n"
+	}
+	return os.WriteFile(man, []byte(text), 0o644)
 }
 
 func hasVar(es []Entry, v string) bool {

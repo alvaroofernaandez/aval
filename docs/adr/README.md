@@ -66,3 +66,4 @@ What changed and why.
 | [0010](0010-secrets-live-in-the-os-keychain.md) | Accepted (2026-11-28) | Secrets live in the OS keychain behind a store port, with no plaintext fallback. |
 | [0011](0011-gpui-desktop-before-the-tui.md) | Accepted (2026-12-07) | The desktop is built with GPUI in its own repository and ships right after core, before the TUI. |
 | [0012](0012-guard-policy-levels.md) | Accepted (2026-12-07) | The guard reads a layered policy (built-in, private global, project that only tightens) with deny, ask and allow levels, loaded lazily. |
+| [0013](0013-rewrite-reads-the-secrets-manifest.md) | Accepted (2026-12-07) | The Bash rewrite hook reads `.aval/secrets.manifest` on every call and wraps a declared command in `aval secrets exec --`. |

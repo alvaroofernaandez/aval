@@ -96,3 +96,13 @@ exec. `AGENTS.md` carries a dated amendment.
 - The policy files are plain files an agent could edit with a redirect. The
   project one can only tighten; guarding the private one is the job of the
   `aval guard` write rule that follows this ADR.
+
+## Amendments
+
+### 2026-12-07
+
+The rejected alternative "Read the policy on every Bash call" no longer holds
+for the secrets manifest: the Bash rewrite hook walks up to `.git` and reads
+`.aval/secrets.manifest` on every call, to wrap declared commands. The guard
+policy itself is still loaded lazily as decided above. See
+[ADR 0013](0013-rewrite-reads-the-secrets-manifest.md).
