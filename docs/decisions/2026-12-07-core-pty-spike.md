@@ -144,5 +144,31 @@ runs on a socket inside the test's temporary directory (`-S`, not
 bench re-executes runs with `-test.run=^$`, so a helper that loses its role
 cannot start the bench again.
 
-The OSC 7501 format above is **provisional, to be verified against real
-agent output.** #234 tracks verifying or adapting it.
+The OSC 7501 format above is **superseded: see the amendment below.**
+
+## Amendment 2026-12-07: OSC 7501 verified against Claude Code (#234)
+
+The format defined above was wrong. Claude Code 2.1.337 emits OSC 7501
+itself (no Herdr hook is involved), and Herdr reads it. Captured in a PTY
+with a client that answered the probe, one trivial prompt:
+
+```text
+ESC ] 7501 ; ?                                   BEL   (Claude Code asks if the terminal listens)
+ESC ] 7501 ; state=idle:app=claude-code          BEL
+ESC ] 7501 ; state=working:app=claude-code       BEL
+ESC ] 7501 ; state=blocked:app=claude-code:kind=permission:msg=<base64> BEL
+ESC ] 7501 ; state=clear                         BEL
+```
+
+The payload is `key=value` fields joined by `:`, ended by `BEL` (or `ESC \`).
+`state` is `idle`, `working`, `done`, `blocked`, `error` or `clear`; the
+optional fields are `app`, `id`, `kind` (`permission`, `question`, `auth`),
+`progress`, `title` and `msg` (base64, up to 2048 bytes before encoding).
+Claude Code only reports after the terminal answers its query with
+`ESC ] 7501 ; ? : states=<list> : kinds=<list> ST`. The state list and the
+extra fields come from Claude Code's own code and Herdr's strings; the
+capture itself shows `idle`, `working`, `blocked` and `clear` (`done` and
+`error` not observed). `internal/term/pty` now parses this format; the
+capture, with user text replaced, is
+`internal/term/pty/testdata/claude-code-2.1.337.osc7501`. `Session` answers the probe itself, once per query, with exactly Herdr's
+reply, so a real Claude Code reports state to the core.

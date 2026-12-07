@@ -59,13 +59,15 @@ the numbers and the load per run, is
 
 Amended the same day by the owner: GO on an absolute criterion (p95
 key-to-echo under 2 ms, persistence and OSC 7501 unchanged). The prototype
-lands in the main tree in chained PRs; the OSC 7501 format below stays
-provisional until #234 verifies it.
+lands in the main tree in chained PRs; the OSC 7501 format below was
+replaced by the real one in #234 (see the report amendment).
 
-## OSC 7501 format (defined here; Herdr's own format is unverified)
+## OSC 7501 format (verified in #234)
 
-`ESC ] 7501 ; <state> BEL` or `ESC ] 7501 ; <state> ESC \`, with `<state>`
-one of `working`, `blocked`, `done`, `idle`. Anything else is ignored.
+`ESC ] 7501 ; state=<state>[:key=value...] BEL` (or `ESC \`), as Claude Code
+sends it; `<state>` is `idle`, `working`, `done`, `blocked`, `error` or
+`clear`. Anything else is ignored. The first guess (`ESC ] 7501 ; <state>`)
+was wrong.
 
 ## Go or no-go (the issue's criterion, applied literally)
 

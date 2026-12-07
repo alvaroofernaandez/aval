@@ -15,11 +15,13 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/charmbracelet/x/term"
 )
 
 // helperRoles are programs the test binary plays when re-executed with
 // PTY_HELPER set, so the tests need no shell script.
-var helperRoles = map[string]func(){"agent": testAgent}
+var helperRoles = map[string]func(){"agent": testAgent, "prober": testProber}
 
 func TestMain(m *testing.M) {
 	if role, ok := helperRoles[os.Getenv("PTY_HELPER")]; ok {
@@ -66,10 +68,10 @@ func testAgent() {
 			for ; n > 0; n -= len(chunk) {
 				os.Stdout.Write(chunk[:min(n, len(chunk))])
 			}
-			fmt.Print("\nflood-done\n\x1b]7501;done\a")
+			fmt.Print("\nflood-done\n\x1b]7501;state=done:app=claude-code\a")
 		case "states":
 			for i := range n {
-				fmt.Printf("\x1b]7501;%s\a", agentStates[i%len(agentStates)])
+				fmt.Printf("\x1b]7501;state=%s:app=claude-code\a", agentStates[i%len(agentStates)])
 			}
 		default:
 			fmt.Println("got:" + in.Text())
@@ -204,4 +206,34 @@ func TestClientCloseUnblocksNextFromAnotherGoroutine(t *testing.T) {
 	if !s.Alive() {
 		t.Fatal("closing a client ended the session")
 	}
+}
+
+// testProber plays Claude Code at startup: it asks whether the terminal
+// listens to OSC 7501 and prints, as reply:<quoted>, what comes back up to
+// the string terminator. The PTY is raw so the reply is not echoed or held.
+func testProber() {
+	if _, err := term.MakeRaw(os.Stdin.Fd()); err != nil {
+		fmt.Println("raw:", err)
+		return
+	}
+	fmt.Print("\x1b]7501;?\a")
+	var got []byte
+	b := make([]byte, 1)
+	for !bytes.HasSuffix(got, []byte("\x1b\\")) {
+		if _, err := os.Stdin.Read(b); err != nil {
+			return
+		}
+		got = append(got, b...)
+	}
+	fmt.Printf("reply:%q\r\n", got)
+}
+
+func TestSessionAnswersTheOSC7501Query(t *testing.T) {
+	s, err := Start(helperCmd("prober"), 64<<10, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { s.Close() })
+	want := `reply:"\x1b]7501;?:states=idle,working,done,blocked,error:kinds=permission,question,auth\x1b\\"`
+	readUntil(t, s.Attach(0), want)
 }
