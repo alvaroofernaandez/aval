@@ -263,6 +263,8 @@ func TestGuardWriteRule(t *testing.T) {
 	const rGuard = "guard-write"
 	runCases(t, []ruleCase{
 		{`aval guard allow "rm -rf /opt/x"`, rGuard},
+		{`aval guard allow --last`, rGuard},
+		{`aval guard why "cat .env"`, ""},
 		{`aval guard level secret-read allow`, rGuard},
 		{`aval guard protect ~/.kube`, rGuard},
 		{`~/.local/bin/aval guard allow ls`, rGuard},

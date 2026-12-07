@@ -115,6 +115,7 @@ func PolicyPath(getenv func(string) string, home string) string {
 // about a layer that was ignored.
 type effective struct {
 	levels map[string]string
+	layers map[string]string // the layer that set each level in levels
 	paths  Policy
 	notes  []string
 }
@@ -124,6 +125,14 @@ func (e effective) level(rule string) string {
 		return l
 	}
 	return LevelDeny
+}
+
+// layer names where the level of rule comes from.
+func (e effective) layer(rule string) string {
+	if l, ok := e.layers[rule]; ok {
+		return l
+	}
+	return "built-in"
 }
 
 // policyLoader reads the layers once, the first time a decision needs them.
@@ -145,11 +154,11 @@ func (l *policyLoader) get() effective {
 // load merges base < global < project. A layer that cannot be read or parsed
 // is skipped, never trusted: the layers below it stand and the reason says so.
 func (l *policyLoader) load() effective {
-	e := effective{levels: map[string]string{}}
+	e := effective{levels: map[string]string{}, layers: map[string]string{}}
 	g := PolicyPath(l.o.Getenv, l.o.Home)
 	if p, ok := l.layer(&e, g, ""); ok {
 		for r, lv := range p.Levels {
-			e.levels[r] = lv
+			e.levels[r], e.layers[r] = lv, "global"
 		}
 		e.paths.Paths = append(e.paths.Paths, p.Paths...)
 	}
@@ -157,7 +166,7 @@ func (l *policyLoader) load() effective {
 		if p, ok := l.layer(&e, filepath.Join(root, projectDir, policyFile), root); ok {
 			for r, lv := range p.Levels {
 				if levelRank[lv] > levelRank[e.level(r)] { // a project policy only tightens
-					e.levels[r] = lv
+					e.levels[r], e.layers[r] = lv, "project"
 				}
 			}
 			e.paths.Paths = append(e.paths.Paths, p.Paths...)

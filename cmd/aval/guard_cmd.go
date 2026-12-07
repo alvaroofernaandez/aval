@@ -17,6 +17,14 @@ import (
 // the policy is the user's to write, so an agent's shell never can.
 var errGuardNeedsTTY = errors.New("guard: changing the policy needs an interactive terminal")
 
+var (
+	// errGuardNoLast is `allow --last` with no readable last-deny record.
+	errGuardNoLast = errors.New("guard: no denied command to allow")
+	// errGuardLastRedacted is `allow --last` on a command that held a secret
+	// or was cut, so it cannot be allowed as it was run.
+	errGuardLastRedacted = errors.New("guard: the last denied command cannot be allowed as it was run")
+)
+
 // guardDeps is the machine `aval guard` writes on.
 type guardDeps struct {
 	// isTTY reports whether stdin is an interactive terminal; nil is the real one.
@@ -35,7 +43,7 @@ func runGuardPolicy(args []string, flags uiFlags, c cmdIO) error {
 	return runGuardCmd(args, flags, c, guardDeps{})
 }
 
-// runGuardCmd runs `aval guard list | protect PATH | level RULE LEVEL | allow COMMAND`.
+// runGuardCmd runs `aval guard list | why COMMAND | protect PATH | level RULE LEVEL | allow COMMAND|--last`.
 // The three writes edit the private files atomically and only from a terminal.
 func runGuardCmd(args []string, flags uiFlags, c cmdIO, d guardDeps) error {
 	ui, err := langOnlySettings(flags, c.env)
@@ -46,34 +54,54 @@ func runGuardCmd(args []string, flags uiFlags, c cmdIO, d guardDeps) error {
 	home, _ := userHomeDir(c.env)
 	policy, allow := guard.PolicyPath(c.env, home), guard.AllowPath(c.env, home)
 
-	if len(args) == 1 && args[0] == "list" {
-		return guardList(c, tr, home, policy, allow)
-	}
-	var file string
-	var edit func(text string) (string, error)
-	var done string
 	switch {
-	case len(args) == 3 && args[0] == "level":
-		file, done = policy, tr.T("cli.guard.level.set", i18n.Args{"rule": args[1], "level": args[2], "file": policy})
-		edit = func(t string) (string, error) { return guard.SetLevel(t, args[1], args[2]) }
-	case len(args) == 2 && args[0] == "protect":
-		file, done = policy, tr.T("cli.guard.protect.added", i18n.Args{"path": args[1], "file": policy})
-		edit = func(t string) (string, error) { return guard.AddProtect(t, args[1], home) }
-	case len(args) >= 2 && args[0] == "allow":
-		cmd := strings.Join(args[1:], " ")
-		file, done = allow, tr.T("cli.guard.allow.added", i18n.Args{"command": cmd, "file": allow})
-		edit = func(t string) (string, error) { return guard.AddAllow(t, cmd) }
-	default:
+	case len(args) == 1 && args[0] == "list":
+		return guardList(c, tr, home, policy, allow)
+	case len(args) >= 2 && args[0] == "why":
+		return guardWhy(strings.Join(args[1:], " "), c, tr, home)
+	}
+	w := guardPlan(args, c, tr, home, policy, allow)
+	if w == nil {
 		return newUsage(tr.T("cli.guard.usage", nil))
 	}
 	if !d.tty() {
 		return localizedError{err: errGuardNeedsTTY, text: tr.T("cli.guard.needs_tty", nil)}
 	}
-	if err := guardWrite(file, edit, tr); err != nil {
+	if err := guardWrite(w.file, w.edit, tr); err != nil {
 		return err
 	}
-	_, err = fmt.Fprintln(c.stdout, done)
+	_, err = fmt.Fprintln(c.stdout, w.done)
 	return err
+}
+
+// guardEdit is one policy write: the file, how its text changes, and what to
+// say once it is done (set by edit when only the edit knows it).
+type guardEdit struct {
+	file string
+	edit func(text string) (string, error)
+	done string
+}
+
+// guardPlan picks the write args ask for, or nil when they are not one.
+func guardPlan(args []string, c cmdIO, tr i18n.Translator, home, policy, allow string) *guardEdit {
+	w := &guardEdit{}
+	switch {
+	case len(args) == 3 && args[0] == "level":
+		w.file, w.done = policy, tr.T("cli.guard.level.set", i18n.Args{"rule": args[1], "level": args[2], "file": policy})
+		w.edit = func(t string) (string, error) { return guard.SetLevel(t, args[1], args[2]) }
+	case len(args) == 2 && args[0] == "protect":
+		w.file, w.done = policy, tr.T("cli.guard.protect.added", i18n.Args{"path": args[1], "file": policy})
+		w.edit = func(t string) (string, error) { return guard.AddProtect(t, args[1], home) }
+	case len(args) == 2 && args[0] == "allow" && args[1] == "--last":
+		w.file, w.edit = allow, allowLast(c, tr, home, allow, &w.done)
+	case len(args) >= 2 && args[0] == "allow":
+		cmd := strings.Join(args[1:], " ")
+		w.file, w.done = allow, tr.T("cli.guard.allow.added", i18n.Args{"command": cmd, "file": allow})
+		w.edit = func(t string) (string, error) { return guard.AddAllow(t, cmd) }
+	default:
+		return nil
+	}
+	return w
 }
 
 // guardWrite reads file, applies edit and replaces it atomically.
@@ -90,6 +118,41 @@ func guardWrite(file string, edit func(string) (string, error), tr i18n.Translat
 		return err
 	}
 	return writeAtomic(file, []byte(text))
+}
+
+// allowLast is the edit of `allow --last`: the last denied command, if the
+// guard kept it as it was run, joins the allow-list text. It sets done.
+func allowLast(c cmdIO, tr i18n.Translator, home, allow string, done *string) func(string) (string, error) {
+	return func(text string) (string, error) {
+		last, ok := guard.ParseDenied(readOrEmpty(guard.LastDenyPath(c.env, home)))
+		switch {
+		case !ok:
+			return "", localizedError{err: errGuardNoLast, text: tr.T("cli.guard.last.none", nil)}
+		case !last.Exact:
+			return "", localizedError{err: errGuardLastRedacted, text: tr.T("cli.guard.last.redacted", i18n.Args{"rule": last.Rule})}
+		}
+		*done = tr.T("cli.guard.allow.added", i18n.Args{"command": last.Command, "file": allow})
+		return guard.AddAllow(text, last.Command)
+	}
+}
+
+// guardWhy prints the rule, level and layer that decide cmd from the current
+// folder. It only reads, so it needs no terminal.
+func guardWhy(cmd string, c cmdIO, tr i18n.Translator, home string) error {
+	cwd, _ := os.Getwd()
+	o := guard.RunOptions{Home: home, Getenv: c.env, ReadFile: os.ReadFile, Exists: exists}
+	e, ok := guard.Explain(cmd, cwd, o)
+	if !ok {
+		_, err := fmt.Fprintln(c.stdout, tr.T("cli.guard.why.none", nil))
+		return err
+	}
+	a := i18n.Args{"rule": e.Rule, "level": e.Level, "layer": e.Layer}
+	text := tr.T("cli.guard.why.rule", a)
+	if e.Allowed {
+		text = tr.T("cli.guard.why.allowed", a)
+	}
+	_, err := fmt.Fprintln(c.stdout, text)
+	return err
 }
 
 func guardList(c cmdIO, tr i18n.Translator, home, policy, allow string) error {

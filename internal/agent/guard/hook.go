@@ -69,6 +69,15 @@ func realPath(p string) string {
 	}
 }
 
+// newContext is the rule context of one hook run, with the policy it loads.
+func newContext(cwd string, o RunOptions) (Context, *policyLoader) {
+	pl := &policyLoader{o: o, cwd: cwd}
+	return Context{Cwd: cwd, Home: o.Home, Tmp: tmpRoots(o), Real: realPath,
+		Level:     func(rule string) string { return pl.get().level(rule) },
+		Protected: func(abs string) bool { return pl.get().paths.protects(abs) },
+	}, pl
+}
+
 // Run reads a PreToolUse payload and writes a deny (or an ask, when the policy
 // says so) when a Bash command breaks a rule. Anything unexpected, a panic included, writes nothing.
 func Run(in io.Reader, out io.Writer, o RunOptions) {
@@ -87,11 +96,7 @@ func Run(in io.Reader, out io.Writer, o RunOptions) {
 	if json.Unmarshal(raw, &p) != nil || p.ToolName != "Bash" || p.ToolInput.Command == "" {
 		return
 	}
-	pl := &policyLoader{o: o, cwd: p.Cwd}
-	ctx := Context{Cwd: p.Cwd, Home: o.Home, Tmp: tmpRoots(o), Real: realPath,
-		Level:     func(rule string) string { return pl.get().level(rule) },
-		Protected: func(abs string) bool { return pl.get().paths.protects(abs) },
-	}
+	ctx, pl := newContext(p.Cwd, o)
 	d := Decide(p.ToolInput.Command, Options{Ctx: ctx, ReadAllow: readAllow(o), Note: pl.note})
 	decision := "deny"
 	switch {
