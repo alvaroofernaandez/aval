@@ -115,6 +115,8 @@ var englishCLI = catalog{
 	"cli.relay.doctor.ok":            {other: "no problems found"},
 	"cli.relay.doctor.mod":           {other: "the relay mod is not loaded: run aval install, then aval relay enable and restart Claude Code ({mod})"},
 	"cli.relay.doctor.window":        {other: "the compaction window does not match the relay threshold: run aval relay enable"},
+	"cli.relay.doctor.limit":         {other: "{runtime}: aval cannot compact before the runtime does; the relay only follows its own compaction"},
+	"cli.relay.doctor.limit.label":   {other: "limit"},
 	"cli.relay.doctor.slow":          {other: "a SessionStart hook runs after every relay and may be slow: {detail}"},
 	"cli.relay.log.row":              {other: "{at}  {trigger}  {action}  {before} to {after}"},
 	"cli.usage.cmd.review":           {other: "git-only risk tier and reviewer lenses"},
