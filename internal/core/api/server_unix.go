@@ -4,6 +4,7 @@ package api
 
 import (
 	"bufio"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"io/fs"
@@ -33,7 +34,8 @@ type Options struct {
 	// points its Focused at the clients' focus reports. Nil: no notifications.
 	Notify *agentstate.Dispatcher
 	// Now is the clock of agent states; time.Now when nil.
-	Now func() time.Time
+	Now       func() time.Time
+	ReplayMax int // bytes of output kept per terminal for replay; DefaultReplayMax when 0
 
 	connClosed func()     // called when a connection is done; tests set it
 	peerUID    func() int // the uid allowed to connect: os.Getuid unless a test sets it
@@ -52,6 +54,8 @@ type Server struct {
 	conns     map[*conn]bool
 	subs      map[*conn]*subscriber
 	live      map[model.ID]*live
+	streams   map[model.ID]*stream // what each terminal printed, kept after it exits
+	replayMax int
 	panels    map[string]*panel // generative UI panels by id; memory only
 	nextPanel int
 	next      int   // the number of the next terminal id
@@ -75,7 +79,7 @@ func Listen(o Options) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Server{o: o, lock: lock, conns: map[*conn]bool{}, subs: map[*conn]*subscriber{}, live: map[model.ID]*live{}, panels: map[string]*panel{}, tracker: agentstate.NewTracker()}
+	s := &Server{o: o, lock: lock, conns: map[*conn]bool{}, subs: map[*conn]*subscriber{}, live: map[model.ID]*live{}, streams: map[model.ID]*stream{}, replayMax: cmp.Or(o.ReplayMax, DefaultReplayMax), panels: map[string]*panel{}, tracker: agentstate.NewTracker()}
 	if o.Notify != nil {
 		o.Notify.Focused = func() bool { return s.focused.Load() > 0 }
 	}
