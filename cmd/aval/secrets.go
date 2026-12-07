@@ -146,8 +146,15 @@ func secretsExec(args []string, c cmdIO, d secretsDeps) error {
 	if err != nil {
 		return err
 	}
-	argv, err := secrets.ExpandArgs(d.store, args[i+1:])
+	// A {{secret-file:NAME}} file must be removed after the child exits, so
+	// aval stays the parent whenever one exists. Files go first: a value that
+	// happens to hold placeholder text is then never expanded again.
+	argv, cleanup, err := secrets.ExpandFiles(d.store, args[i+1:])
 	if err != nil {
+		return err
+	}
+	defer cleanup()
+	if argv, err = secrets.ExpandArgs(d.store, argv); err != nil {
 		return err
 	}
 	path, err := exec.LookPath(argv[0])
@@ -155,7 +162,7 @@ func secretsExec(args []string, c cmdIO, d secretsDeps) error {
 		return err
 	}
 	isTTY := func(w io.Writer) bool { return d.tty != nil && d.tty(w) }
-	if isTTY(c.stdout) && isTTY(c.stderr) {
+	if isTTY(c.stdout) && isTTY(c.stderr) && !slices.ContainsFunc(args[i+1:], hasFilePlaceholder) {
 		return d.exec(path, argv, env)
 	}
 	vs, err := secrets.Injected(d.store, names, args[i+1:])
@@ -164,6 +171,8 @@ func secretsExec(args []string, c cmdIO, d secretsDeps) error {
 	}
 	return spawnScrubbed(path, argv, env, vs, c, d)
 }
+
+func hasFilePlaceholder(a string) bool { return strings.Contains(a, "{{secret-file:") }
 
 // spawnScrubbed runs the command as a child and scrubs vs from every stream
 // that is not a terminal. A value too short to scrub safely is named on stderr.

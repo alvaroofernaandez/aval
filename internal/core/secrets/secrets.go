@@ -6,8 +6,11 @@ package secrets
 import (
 	"errors"
 	"maps"
+	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 )
@@ -143,4 +146,61 @@ func ExpandArgs(s Store, argv []string) ([]string, error) {
 		}
 	}
 	return out, nil
+}
+
+var filePlaceholder = regexp.MustCompile(`\{\{secret-file:([^}]*)\}\}`)
+
+// FilePlaceholder is the text an argument holds in place of the path of a file
+// with a secret in it; ExpandFiles creates the file at launch.
+func FilePlaceholder(name string) string { return "{{secret-file:" + name + "}}" }
+
+// ExpandFiles returns argv with every {{secret-file:NAME}} replaced by the path
+// of a file that holds the value of NAME, for tools that want a path (a
+// certificate, a key). The files are mode 0600 in a fresh 0700 directory under
+// the OS temp dir, one per NAME. The caller must call cleanup, which is never
+// nil and safe to call twice, once the child has exited; on an error nothing
+// is left behind. An unknown NAME is ErrNotFound.
+func ExpandFiles(s Store, argv []string) (out []string, cleanup func(), err error) {
+	var dir string
+	cleanup = func() {
+		if dir != "" {
+			_ = os.RemoveAll(dir)
+		}
+	}
+	paths := map[string]string{}
+	out = make([]string, len(argv))
+	for i, a := range argv {
+		out[i] = filePlaceholder.ReplaceAllStringFunc(a, func(m string) string {
+			name := filePlaceholder.FindStringSubmatch(m)[1]
+			if p, ok := paths[name]; ok || err != nil {
+				return p
+			}
+			var p string
+			if p, err = writeSecretFile(s, name, len(paths), &dir); err == nil {
+				paths[name] = p
+			}
+			return p
+		})
+		if err != nil {
+			cleanup()
+			return nil, func() {}, err
+		}
+	}
+	return out, cleanup, nil
+}
+
+// writeSecretFile stores the value of name in dir, which it creates on first
+// use, and returns the path. n makes the file name unique.
+func writeSecretFile(s Store, name string, n int, dir *string) (string, error) {
+	v, err := s.Get(name)
+	if err != nil {
+		return "", err
+	}
+	if *dir == "" {
+		if *dir, err = os.MkdirTemp("", "aval-secret-"); err != nil {
+			return "", err
+		}
+	}
+	p := filepath.Join(*dir, "secret-"+strconv.Itoa(n))
+	return p, os.WriteFile(p, []byte(v), 0o600)
 }
