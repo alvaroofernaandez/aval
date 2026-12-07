@@ -53,8 +53,12 @@ func (s *Session) pump() {
 			s.ring.Write(buf[:n])
 			s.notifyLocked()
 			s.mu.Unlock()
-			if s.onState != nil { // after the ring: a report never runs ahead of the output
-				for _, st := range osc.Feed(buf[:n]) {
+			states := osc.Feed(buf[:n]) // after the ring: a report never runs ahead of the output
+			for range osc.takeQueries() {
+				_, _ = s.ptmx.Write([]byte(capabilityReply))
+			}
+			if s.onState != nil {
+				for _, st := range states {
 					s.onState(st)
 				}
 			}

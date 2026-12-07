@@ -170,5 +170,5 @@ extra fields come from Claude Code's own code and Herdr's strings; the
 capture itself shows `idle`, `working`, `blocked` and `clear` (`done` and
 `error` not observed). `internal/term/pty` now parses this format; the
 capture, with user text replaced, is
-`internal/term/pty/testdata/claude-code-2.1.337.osc7501`. #13's daemon must
-answer the probe if it wants agents to report to it.
+`internal/term/pty/testdata/claude-code-2.1.337.osc7501`. `Session` answers the probe itself, once per query, with exactly Herdr's
+reply, so a real Claude Code reports state to the core.

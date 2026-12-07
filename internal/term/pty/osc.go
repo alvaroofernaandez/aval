@@ -22,6 +22,7 @@ type oscParser struct {
 	mode    oscMode
 	payload []byte
 	tooLong bool
+	queries int // capability queries seen since the last takeQueries
 }
 
 type oscMode uint8
@@ -85,6 +86,10 @@ func (o *oscParser) finish(out []State) []State {
 	if !ok {
 		return out
 	}
+	if rest == "?" {
+		o.queries++
+		return out
+	}
 	for _, f := range strings.Split(rest, ":") {
 		v, ok := strings.CutPrefix(f, "state=")
 		if !ok {
@@ -98,3 +103,17 @@ func (o *oscParser) finish(out []State) []State {
 	}
 	return out
 }
+
+// takeQueries returns how many "ESC ] 7501 ; ?" capability queries Feed saw
+// since the last call.
+func (o *oscParser) takeQueries() int {
+	n := o.queries
+	o.queries = 0
+	return n
+}
+
+// capabilityReply answers the query a program sends to learn whether its
+// terminal understands OSC 7501. Source: Claude Code 2.1.337 sends
+// "ESC ] 7501 ; ?" and reports only after a reply starting "7501;?", and
+// Herdr answers with exactly this state and kind list.
+const capabilityReply = "\x1b]7501;?:states=idle,working,done,blocked,error:kinds=permission,question,auth\x1b\\"
