@@ -5,9 +5,10 @@
 // next(e) and starts no process (ADR 0007). Any error, timeout or non-zero
 // exit falls to ladder level 1: Claude Code compacts natively, steered by the
 // fixed STEER text. A capsule that cannot be applied falls the same way.
-import { newSessionId, envelope, answer, steered, nextPending, measured, boundaryEnvelope, boundaryText } from "./logic.js";
+import { newSessionId, envelope, answer, steered, nextPending, measured, boundaryEnvelope, boundaryText, measureEnvelope } from "./logic.js";
 
 const TIMEOUT_MS = 2000;
+const MEASURE_MIN_TOKENS = 50000; // payload guard only: below any threshold, send no messages
 const NOTIFY_TIMEOUT_MS = 5000; // above aval's own 3 s bound on the notifier
 let session = newSessionId(Math.random);
 let commitPending = false;
@@ -30,6 +31,21 @@ async function aval($, args, input, timeoutMs = TIMEOUT_MS) {
 // event from a subagent carries agentId; it is left to Claude Code, so the
 // relay never replaces a subagent's context nor measures it as the main one.
 const fromSubagent = (e) => e.agentId !== undefined;
+
+// Turn-boundary trigger: when aval answers relay to a measure, start the
+// compaction the session.compact hook then answers. Refused outside an
+// interactive session or mid-turn; either leaves the context to Claude Code.
+// UNVERIFIED against a live interactive session (spike S1 `plugin`, #65).
+async function compactIfDue($) {
+  const usage = await $.session.usage();
+  if (((usage && usage.context && usage.context.tokens) || 0) < MEASURE_MIN_TOKENS) return;
+  const messages = await $.session.messages();
+  if (!Array.isArray(messages)) return; // a denied read
+  const resp = await aval($, ["compact"], measureEnvelope(messages, usage, session, lastPrompt));
+  if (resp && resp.version === 1 && resp.action === "relay") {
+    $.session.waitUntil($.session.compact().catch(() => {}), { label: "aval-relay compact" });
+  }
+}
 
 export const register = (on) => {
   on("session.compact", async ($, e, next) => {
@@ -72,7 +88,10 @@ export const register = (on) => {
         if (!submitPending) {
           const req = boundaryEnvelope(await $.session.messages({ last: 60 }), await $.session.usage());
           if (req) text = boundaryText(await aval($, ["boundary"], req));
-          if (!text) return next(e); // finally still resets clearing
+          if (!text) {
+            await compactIfDue($); // no clear: the context may still be due
+            return next(e); // finally still resets clearing
+          }
         }
         await $.command.run({ command: "clear" });
         // Read after the clear: compactions that ran while it waited may

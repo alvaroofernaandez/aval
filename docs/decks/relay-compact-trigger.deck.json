@@ -1,0 +1,23 @@
+{
+  "title": "Relay: compact between turns, and Windows",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · relay compact trigger", "title": "The relay can start a compaction on its own, between turns", "lede": "Today it only answers when Claude Code asks. We add the first push, and fix one Windows gap."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "Three things are still open on the relay", "items": [
+      {"title": "No push", "text": "The relay never starts a compaction; it waits for one.", "tone": "warn"},
+      {"title": "Helpers", "text": "A helper agent's compaction cannot be tested without a live session.", "tone": "warn"},
+      {"title": "Windows", "text": "Finding the Claude process uses ps, which Windows lacks.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "How", "title": "At the end of a turn, aval decides and the mod acts", "items": [
+      {"title": "Turn ends", "text": "The mod sends the context size to aval."},
+      {"title": "aval decides", "text": "Same thresholds and brakes as today."},
+      {"title": "Mod compacts", "text": "Only if aval says relay; a refusal is ignored.", "tone": "good"}
+    ]},
+    {"layout": "table", "eyebrow": "Decisions", "title": "Why it is built this way", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["Reuse the Go core", "Policy stays in one place", "A second rule in JS"],
+      ["Ship marked unverified", "The live check needs a logged-in session", "Waiting, or claiming it works"],
+      ["Leave helper capsule out", "v0.3.1 chose native for helpers", "Reversing it unasked"]
+    ]},
+    {"layout": "closing", "eyebrow": "Next step", "title": "Test first, then build", "lede": "The owner runs the interactive check afterwards."}
+  ]
+}

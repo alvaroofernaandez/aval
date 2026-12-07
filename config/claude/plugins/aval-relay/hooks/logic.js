@@ -170,3 +170,15 @@ export function boundaryText(response) {
   if (response.version !== PROTOCOL_VERSION || response.action !== "clear") return null;
   return typeof response.text === "string" && response.text ? response.text : null;
 }
+
+/**
+ * The envelope of a turn-boundary measure: `aval relay compact` answers
+ * `relay` when the policy wants a compaction now. It has no trigger; the full
+ * messages give aval the turn count and the fingerprint its brakes need.
+ */
+export function measureEnvelope(messages, usage, sessionId, prompt) {
+  const env = envelope({ messages }, usage, sessionId, prompt);
+  delete env.trigger;
+  env.event = "measure";
+  return env;
+}
