@@ -23,8 +23,8 @@ issue says `docs/decisions/`; ADRs live in `docs/adr/`.
 - [x] hook timing test under 20 ms with rtk adapter and passthrough
 
 ## Slice 2 — CodeGraph port and crg adapter
-- [ ] `CodeGraph` (Name, Available, Impact), `RunGraphContract`
-- [ ] `Passthrough` graph and `CRG` over `code-review-graph detect-changes`
+- [x] `CodeGraph` (Name, Available, Impact), `RunGraphContract`
+- [x] `Passthrough` graph and `CRG` over `code-review-graph detect-changes`
       (JSON); live test builds a graph in a temp repo with a throwaway HOME
 
 ## Slice 3 — `aval bench context`, ADR
