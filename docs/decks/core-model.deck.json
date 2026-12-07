@@ -44,10 +44,11 @@
       ["Budget guard", "tests/core_budget_test.go"],
       ["Model description", "docs/architecture/core-model.md"]
     ]},
-    {"layout": "steps", "eyebrow": "The road", "title": "Four chained pull requests", "items": [
+    {"layout": "steps", "eyebrow": "The road", "title": "Five chained pull requests", "items": [
+      {"title": "Plan", "text": "This plan and this deck."},
       {"title": "T1 layout", "text": "The tree and its pure operations, fuzzed.", "tone": "good"},
-      {"title": "T2 model", "text": "Entities, events and restore."},
-      {"title": "T3 store", "text": "Snapshot, journal, cut and version checks."},
+      {"title": "T2 model", "text": "Entities, events and terminal states."},
+      {"title": "T3 store", "text": "Snapshot, journal, cut, version checks and restore."},
       {"title": "T4 and T5", "text": "Budgets (50 terminals under 500 ms, an operation under 1 ms), docs."}
     ]},
     {"layout": "closing", "eyebrow": "Next step", "title": "Write the first failing test", "lede": "Split then close must leave no orphan pane."}
