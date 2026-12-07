@@ -1,0 +1,174 @@
+package main
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"text/tabwriter"
+	"time"
+
+	"github.com/alvaroofernaandez/aval/internal/core/api"
+	"github.com/alvaroofernaandez/aval/internal/core/client"
+	"github.com/alvaroofernaandez/aval/internal/i18n"
+)
+
+const ctlHelp = "usage: aval ctl [--socket path] serve | run [--bg] <cmd...> | send <id> <text> | wait [--timeout d] <id> | ls [--json] | kill <id>"
+
+// The exit codes of aval ctl besides 0, 1 and wait's own: a usage error, no
+// core to talk to, and wait --timeout running out (timeout(1)'s code).
+const (
+	ctlUsage      = exitCode(2)
+	ctlNotRunning = exitCode(3)
+	ctlTimeout    = exitCode(124)
+)
+
+// runCtl is `aval ctl`: it drives the terminals of aval core over its socket.
+func runCtl(args []string, c cmdIO) error {
+	tr := i18n.New(usageLang(c.env, ""))
+	fs := newFlagSet("ctl", io.Discard)
+	sock := fs.String("socket", "", "the core socket")
+	if err := fs.Parse(args); err != nil || fs.NArg() == 0 {
+		return ctlUsageErr(c)
+	}
+	dir := coreStateDir(c.env)
+	if *sock == "" {
+		*sock = api.SocketPath(c.env, dir)
+	}
+	name, rest := fs.Arg(0), fs.Args()[1:]
+	if name == "serve" {
+		if len(rest) > 0 {
+			return ctlUsageErr(c)
+		}
+		return serveCore(dir, *sock, c.stderr, tr)
+	}
+	cmd, ok := ctlCommands[name]
+	if !ok {
+		return ctlUsageErr(c)
+	}
+	sub := newFlagSet(name, io.Discard)
+	bg := sub.Bool("bg", false, "return at once with the terminal id")
+	asJSON := sub.Bool("json", false, "print JSON")
+	timeout := sub.Duration("timeout", 0, "give up waiting after this long")
+	if err := sub.Parse(rest); err != nil || !cmd.args(sub.NArg()) {
+		return ctlUsageErr(c)
+	}
+	conn, err := client.Dial(*sock)
+	if err != nil {
+		var ae *api.Error
+		if errors.As(err, &ae) {
+			return err
+		}
+		fmt.Fprintln(c.stderr, tr.T("cli.ctl.not_running", i18n.Args{"socket": *sock}))
+		return ctlNotRunning
+	}
+	defer conn.Close()
+	err = cmd.run(conn, ctlArgs{sub.Args(), *bg, *asJSON, *timeout}, c)
+	switch {
+	case errors.Is(err, api.ErrTimeout):
+		fmt.Fprintln(c.stderr, tr.T("cli.ctl.timeout", i18n.Args{"id": sub.Arg(0), "timeout": timeout.String()}))
+		return ctlTimeout
+	case errors.Is(err, api.ErrNotFound):
+		return localizedError{err, tr.T("cli.ctl.not_found", i18n.Args{"id": sub.Arg(0)})}
+	case errors.Is(err, api.ErrNotRunning):
+		return localizedError{err, tr.T("cli.ctl.exited", i18n.Args{"id": sub.Arg(0)})}
+	}
+	return err
+}
+
+func ctlUsageErr(c cmdIO) error {
+	fmt.Fprintln(c.stderr, ctlHelp)
+	return ctlUsage
+}
+
+type ctlArgs struct {
+	pos     []string
+	bg      bool
+	json    bool
+	timeout time.Duration
+}
+
+type ctlCommand struct {
+	args func(n int) bool
+	run  func(*client.Conn, ctlArgs, cmdIO) error
+}
+
+var ctlCommands = map[string]ctlCommand{
+	"run":  {func(n int) bool { return n > 0 }, ctlRun},
+	"send": {func(n int) bool { return n >= 2 }, ctlSend},
+	"wait": {func(n int) bool { return n == 1 }, func(k *client.Conn, a ctlArgs, c cmdIO) error { return ctlWait(k, a.pos[0], a.timeout, c) }},
+	"ls":   {func(n int) bool { return n == 0 }, ctlLs},
+	"kill": {func(n int) bool { return n == 1 }, func(k *client.Conn, a ctlArgs, _ cmdIO) error {
+		return k.Call("kill", api.KillParams{ID: a.pos[0]}, nil)
+	}},
+}
+
+// ctlRun starts a terminal; without --bg it waits for it like a shell does.
+func ctlRun(k *client.Conn, a ctlArgs, c cmdIO) error {
+	wd, err := os.Getwd()
+	if err != nil {
+		return err
+	}
+	var r api.RunResult
+	if err := k.Call("run", api.RunParams{Command: a.pos, Cwd: wd}, &r); err != nil {
+		return err
+	}
+	if a.bg {
+		fmt.Fprintln(c.stdout, r.ID)
+		return nil
+	}
+	return ctlWait(k, r.ID, 0, c)
+}
+
+// ctlSend types the words joined by spaces and a newline, as Enter would.
+func ctlSend(k *client.Conn, a ctlArgs, _ cmdIO) error {
+	data := strings.Join(a.pos[1:], " ") + "\n"
+	return k.Call("send", api.SendParams{ID: a.pos[0], Data: []byte(data)}, nil)
+}
+
+// ctlWait prints the end of the terminal's output and exits with its code.
+func ctlWait(k *client.Conn, id string, timeout time.Duration, c cmdIO) error {
+	var r api.WaitResult
+	if err := k.Call("wait", api.WaitParams{ID: id, TimeoutMS: timeout.Milliseconds()}, &r); err != nil {
+		return err
+	}
+	_, _ = c.stdout.Write(r.Tail)
+	if r.ExitCode != 0 {
+		return exitCode(r.ExitCode)
+	}
+	return nil
+}
+
+func ctlLs(k *client.Conn, a ctlArgs, c cmdIO) error {
+	ts := []api.TerminalInfo{}
+	if err := k.Call("ls", nil, &ts); err != nil {
+		return err
+	}
+	if a.json {
+		b, err := json.MarshalIndent(ts, "", "  ")
+		if err != nil {
+			return err
+		}
+		_, err = fmt.Fprintf(c.stdout, "%s\n", b)
+		return err
+	}
+	w := tabwriter.NewWriter(c.stdout, 0, 4, 2, ' ', 0)
+	fmt.Fprintln(w, i18n.New(usageLang(c.env, "")).T("cli.ctl.ls.header", nil))
+	for _, t := range ts {
+		fmt.Fprintf(w, "%s\t%s\t%d\t%s\n", t.ID, t.State, t.ExitCode, strings.Join(t.Command, " "))
+	}
+	return w.Flush()
+}
+
+// coreStateDir is model.StateDir over an injected environment.
+func coreStateDir(env func(string) string) string {
+	base := env("XDG_STATE_HOME")
+	if !filepath.IsAbs(base) {
+		home, _ := userHomeDir(env)
+		base = filepath.Join(home, ".local", "state")
+	}
+	return filepath.Join(base, "aval", "core")
+}

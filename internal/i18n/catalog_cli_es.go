@@ -48,6 +48,7 @@ var spanishCLI = catalog{
 	"cli.usage.cmd.deps":             {other: "herramientas externas de las que depende aval, y cuáles faltan"},
 	"cli.usage.cmd.relay":            {other: "relay de contexto: status, log, pause, enable"},
 	"cli.usage.cmd.secrets":          {other: "secretos en el llavero: set, get, list, rm, exec"},
+	"cli.usage.cmd.ctl":              {other: "maneja los terminales de aval core: serve, run, send, wait, ls, kill"},
 	"cli.usage.cmd.notes":            {other: "notas del repo que el agente ve al empezar la sesión"},
 	"cli.usage.cmd.guard":            {other: "qué hace el guard por regla: listar, proteger una ruta, fijar un nivel, permitir un comando"},
 	"cli.secrets.log.header":         {other: "HORA\tSESIÓN\tCOMANDO\tSECRETOS"},
@@ -166,6 +167,13 @@ var spanishCLI = catalog{
 	"cli.secrets.push.http":       {other: "Dokploy respondió HTTP {status} a {step}"},
 	"cli.secrets.push.unexpected": {other: "Dokploy no devolvió la app {app} con sus campos de entorno: no se escribió nada"},
 	"cli.secrets.push.line_break": {other: "el valor de {var} contiene un salto de línea; un entorno de Dokploy lleva una línea por variable"},
+
+	"cli.ctl.not_running": {other: "aval core no está en marcha en {socket}; arránquelo con aval ctl serve"},
+	"cli.ctl.serving":     {other: "aval core escuchando en {socket}"},
+	"cli.ctl.timeout":     {other: "{id} sigue en marcha tras {timeout}"},
+	"cli.ctl.not_found":   {other: "no hay ningún terminal {id}"},
+	"cli.ctl.exited":      {other: "{id} ha terminado"},
+	"cli.ctl.ls.header":   {other: "ID\tESTADO\tSALIDA\tCOMANDO"},
 	// secrets scan
 	"cli.secrets.scan.gen":      {other: "{name} {at} falta: aval secrets gen {name}"},
 	"cli.secrets.scan.request":  {other: "{name} {at} falta: aval secrets request {name} \"<motivo>\""},

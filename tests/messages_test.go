@@ -361,6 +361,8 @@ Plumbing
                             <subcommand>
   aval secrets            keychain secrets: set, get, list, rm, exec
                             <subcommand>
+  aval ctl                drive aval core's terminals: serve, run, send, wait, ls, kill
+                            serve | run [--bg] <cmd...> | send <id> <text> | wait [--timeout d] <id> | ls [--json] | kill <id>
   aval tmux               tmux, Ghostty and zsh helpers
                             <helper>
   aval macos              macOS defaults and LaunchAgents
@@ -464,6 +466,8 @@ Piezas internas
                             <subcommand>
   aval secrets            secretos en el llavero: set, get, list, rm, exec
                             <subcommand>
+  aval ctl                maneja los terminales de aval core: serve, run, send, wait, ls, kill
+                            serve | run [--bg] <cmd...> | send <id> <text> | wait [--timeout d] <id> | ls [--json] | kill <id>
   aval tmux               utilidades de tmux, Ghostty y zsh
                             <helper>
   aval macos              ajustes de macOS y LaunchAgents
