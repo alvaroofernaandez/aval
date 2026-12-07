@@ -1,0 +1,23 @@
+[
+  {
+    "id": "t1",
+    "command": [
+      "sh",
+      "-c",
+      "exit 2"
+    ],
+    "cwd": "/",
+    "state": "exited",
+    "exit_code": 2
+  },
+  {
+    "id": "t2",
+    "command": [
+      "sleep",
+      "60"
+    ],
+    "cwd": "/",
+    "state": "alive",
+    "exit_code": 0
+  }
+]
