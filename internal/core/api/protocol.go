@@ -69,11 +69,13 @@ type Hello struct {
 
 // TerminalInfo is one terminal in the ls result.
 type TerminalInfo struct {
-	ID       string   `json:"id"`
-	Command  []string `json:"command"`
-	Cwd      string   `json:"cwd"`
-	State    string   `json:"state"`
-	ExitCode int      `json:"exit_code"`
+	ID        string   `json:"id"`
+	Command   []string `json:"command"`
+	Cwd       string   `json:"cwd"`
+	State     string   `json:"state"`
+	ExitCode  int      `json:"exit_code"`
+	Parent    string   `json:"parent,omitempty"`
+	Workspace string   `json:"workspace,omitempty"`
 }
 
 // ErrRunning is another server holding the state dir.

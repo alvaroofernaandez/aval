@@ -17,7 +17,7 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/i18n"
 )
 
-const ctlHelp = "usage: aval ctl [--socket path] serve | ui-mcp | run [--bg] <cmd...> | send <id> <text> | wait [--timeout d] <id> | ls [--json] | kill <id>"
+const ctlHelp = "usage: aval ctl [--socket path] serve | ui-mcp | run [--bg] [--parent id] [--workspace id] <cmd...> | send <id> <text> | wait [--timeout d] <id> | ls [--json] | kill [--children] <id>"
 
 // The exit codes of aval ctl besides 0, 1 and wait's own: a usage error, no
 // core to talk to, and wait --timeout running out (timeout(1)'s code).
@@ -54,6 +54,9 @@ func runCtl(args []string, c cmdIO) error {
 	bg := sub.Bool("bg", false, "return at once with the terminal id")
 	asJSON := sub.Bool("json", false, "print JSON")
 	timeout := sub.Duration("timeout", 0, "give up waiting after this long")
+	parent := sub.String("parent", "", "the terminal starting this one")
+	workspace := sub.String("workspace", "", "the workspace of the new terminal")
+	children := sub.Bool("children", false, "also stop the live sub-agents")
 	if err := sub.Parse(rest); err != nil || !cmd.args(sub.NArg()) {
 		return ctlUsageErr(c)
 	}
@@ -67,7 +70,7 @@ func runCtl(args []string, c cmdIO) error {
 		return ctlNotRunning
 	}
 	defer conn.Close()
-	err = cmd.run(conn, ctlArgs{sub.Args(), *bg, *asJSON, *timeout}, c)
+	err = cmd.run(conn, ctlArgs{sub.Args(), *bg, *asJSON, *timeout, *parent, *workspace, *children}, c)
 	switch {
 	case errors.Is(err, api.ErrTimeout):
 		fmt.Fprintln(c.stderr, tr.T("cli.ctl.timeout", i18n.Args{"id": sub.Arg(0), "timeout": timeout.String()}))
@@ -100,6 +103,9 @@ type ctlArgs struct {
 	bg      bool
 	json    bool
 	timeout time.Duration
+
+	parent, workspace string
+	children          bool
 }
 
 type ctlCommand struct {
@@ -113,7 +119,7 @@ var ctlCommands = map[string]ctlCommand{
 	"wait": {func(n int) bool { return n == 1 }, func(k *client.Conn, a ctlArgs, c cmdIO) error { return ctlWait(k, a.pos[0], a.timeout, c) }},
 	"ls":   {func(n int) bool { return n == 0 }, ctlLs},
 	"kill": {func(n int) bool { return n == 1 }, func(k *client.Conn, a ctlArgs, _ cmdIO) error {
-		return k.Call("kill", api.KillParams{ID: a.pos[0]}, nil)
+		return k.Call("kill", api.KillParams{ID: a.pos[0], Children: a.children}, nil)
 	}},
 }
 
@@ -124,7 +130,7 @@ func ctlRun(k *client.Conn, a ctlArgs, c cmdIO) error {
 		return err
 	}
 	var r api.RunResult
-	if err := k.Call("run", api.RunParams{Command: a.pos, Cwd: wd}, &r); err != nil {
+	if err := k.Call("run", api.RunParams{Command: a.pos, Cwd: wd, Parent: a.parent, Workspace: a.workspace}, &r); err != nil {
 		return err
 	}
 	if a.bg {

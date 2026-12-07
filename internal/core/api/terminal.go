@@ -27,10 +27,18 @@ var (
 	ErrSpawn      = &Error{Code: "spawn", Message: "the command did not start"}
 )
 
-// RunParams start Command in Cwd, in the background.
+// ErrHasChildren is a kill of a terminal that has live sub-agents, without
+// KillParams.Children; its message lists their ids.
+var ErrHasChildren = &Error{Code: "has_children", Message: "the terminal has live children"}
+
+// RunParams start Command in Cwd, in the background. Parent is the terminal
+// starting it, a live one; Workspace is where its tab goes (created when it
+// does not exist), "bg" when empty.
 type RunParams struct {
-	Command []string `json:"command"`
-	Cwd     string   `json:"cwd"`
+	Command   []string `json:"command"`
+	Cwd       string   `json:"cwd"`
+	Parent    string   `json:"parent,omitempty"`
+	Workspace string   `json:"workspace,omitempty"`
 }
 
 // RunResult names the new terminal.
@@ -57,7 +65,9 @@ type WaitResult struct {
 	Tail []byte `json:"tail"`
 }
 
-// KillParams stop terminal ID.
+// KillParams stop terminal ID. A terminal with live sub-agents is refused
+// with ErrHasChildren unless Children is set, which stops them first.
 type KillParams struct {
-	ID string `json:"id"`
+	ID       string `json:"id"`
+	Children bool   `json:"children,omitempty"`
 }
