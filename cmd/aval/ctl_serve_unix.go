@@ -4,19 +4,30 @@ package main
 
 import (
 	"fmt"
-	"io"
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
+	"github.com/alvaroofernaandez/aval/internal/core/agentstate"
 	"github.com/alvaroofernaandez/aval/internal/core/api"
 	"github.com/alvaroofernaandez/aval/internal/i18n"
 )
 
 // serveCore is `aval ctl serve`: the core in the foreground until SIGINT or
 // SIGTERM, which closes it cleanly (terminals killed, model snapshotted).
-func serveCore(dir, sock string, stderr io.Writer, tr i18n.Translator) error {
-	s, err := api.Listen(api.Options{StateDir: dir, Socket: sock, Spawn: spawnPTY})
+func serveCore(dir, sock string, c cmdIO, tr i18n.Translator) error {
+	stderr := c.stderr
+	home, _ := userHomeDir(c.env) // without a home, spend and the config are the defaults
+	cfg, err := loadNotifyConfig(c.env, home)
+	if err != nil {
+		return err
+	}
+	n := newCoreNotifier(c.env)
+	s, err := api.Listen(api.Options{
+		StateDir: dir, Socket: sock, Spawn: spawnPTY, Spend: coreSpend(c.env, home),
+		Notify: &agentstate.Dispatcher{Notifier: n, Sounder: n, Config: cfg, Now: time.Now},
+	})
 	if err != nil {
 		return err
 	}

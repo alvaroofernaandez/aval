@@ -54,6 +54,8 @@ and the connection closes after either.
 | `ui.show` | `{"id": "u1", "kind": "form", "payload": {...}}`, `id` empty for a new panel | `{"id": "u1", "rev": 1}` |
 | `ui.answer` | `{"id": "u1", "rev": 1, "answer": {...}}` | `{}` |
 | `ui.wait` | `{"id": "u1", "rev": 1, "timeout_ms": 5000}` | `{"answer": {...}}` |
+| `agents` | none | `[{"terminal", "state", "since", "spend_usd"}]`, most urgent first |
+| `focus` | `{"focused": true}` | `{}` |
 
 `parent` and `workspace` of `run` are optional (added in version 1, older clients
 are unaffected). `parent` is a terminal that is still running; the new terminal
@@ -119,6 +121,30 @@ whose state is `working` or `blocked` `agent_busy` (the message says which). A n
 terminal that has exited is `not_running`. Sends are serialised, so no comment goes
 out twice.
 
+## Agents, spend and notifications
+
+`agents` lists the terminals that reported a state, most urgent first: `blocked`,
+`error`, `done`, `working`, then `idle`; in the same state the one that has waited
+longest comes first, then by id. `since` is when the agent entered its state. A
+terminal that exited is not listed. To stop an agent, `kill` it.
+
+`spend_usd` is the estimated cost of the transcripts `aval usage` reads (#29): the
+entries whose project is the terminal's `cwd`, from the time the terminal started.
+Core reads them in the background and answers from the last read (at most 30 s old),
+so the first events after `aval ctl serve` starts, and agents with no priced
+transcript, carry no `spend_usd`. Measured on the development machine, one full read
+of 123 transcript folders took 13.6 s; that is why a lookup never waits for it.
+
+Core notifies on its own, with no client connected: when an agent changes to `blocked`
+or `done`, it shows an OS notification and, if enabled, plays a sound. It stays quiet
+while any connected client has reported `focus` with `focused: true`; a client that
+hangs up stops holding the focus. It is quiet too inside the do-not-disturb hours. The
+notifier is asynchronous and gives up on a notification after 200 ms, so it never
+slows an event. Sounds, the sound names and the do-not-disturb hours come from
+`~/.config/aval/notify.toml` (template: `config/aval/notify.toml`); sounds are off by
+default and an invalid file stops `aval ctl serve` with an error naming the key.
+These methods and fields were added within version 1.
+
 ## Generative UI panels
 
 An agent shows a panel (a review, checklist, kanban, form or table; core stores `kind`
@@ -144,7 +170,7 @@ returns `{"id", "rev", "answer"}`; a `stale` failure tells the agent to show the
 | Event | Fields | Meaning |
 | --- | --- | --- |
 | `terminal.output` | `terminal`, `data` (base64), `seq` | bytes the terminal printed; `seq` is the offset of the first byte, absent for 0 |
-| `agent.state` | `terminal`, `state` | the agent's state in that terminal, as the PTY layer parses it from the output (#11) |
+| `agent.state` | `terminal`, `state`, `from`, `at`, `spend_usd` | the agent's state in that terminal, as the PTY layer parses it from the output (#11): `working`, `blocked`, `done`, `idle` (`error` and `clear` are passed on too). `from` is the state before (absent for the first one), `at` the time of the change (RFC 3339), `spend_usd` the agent's spend since its terminal started (absent when unknown) |
 | `terminal.gap` | `terminal`, `dropped` | that many outputs of the terminal were dropped here |
 | `terminal.resync` | `terminal`, `seq` | replay subscribers only: reset your emulator; the terminal.output events that follow restart at `seq` |
 | `ui.shown` | `ui` (`id`, `kind`, `rev`, `payload`) | a panel was shown or shown again; sent to every subscriber |

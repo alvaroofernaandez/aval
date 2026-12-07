@@ -2,6 +2,7 @@ package api
 
 import (
 	"sync"
+	"time"
 
 	"github.com/alvaroofernaandez/aval/internal/core/model"
 )
@@ -9,7 +10,7 @@ import (
 // The events a subscribed client receives.
 const (
 	EvOutput     = "terminal.output" // Data: bytes the terminal printed
-	EvAgentState = "agent.state"     // State: the agent's state in the terminal
+	EvAgentState = "agent.state"     // State, From, At, SpendUSD: the agent's change of state in the terminal
 	EvGap        = "terminal.gap"    // Dropped: outputs of the terminal lost here to backpressure
 	EvModel      = "model.changed"   // Change: the model event applied
 	EvResync     = "terminal.resync" // Seq: reset the emulator; the terminal's replay starts at Seq
@@ -21,6 +22,9 @@ type Event struct {
 	Terminal string       `json:"terminal,omitempty"`
 	Data     []byte       `json:"data,omitempty"`
 	State    string       `json:"state,omitempty"`
+	From     string       `json:"from,omitempty"`      // agent.state: the state before State
+	At       time.Time    `json:"at,omitzero"`         // agent.state: when the change happened
+	SpendUSD *float64     `json:"spend_usd,omitempty"` // agent.state: the agent's session spend, when known
 	Dropped  int          `json:"dropped,omitempty"`
 	Seq      int64        `json:"seq,omitempty"` // terminal.output, terminal.resync: offset of the first byte
 	Change   *model.Event `json:"change,omitempty"`

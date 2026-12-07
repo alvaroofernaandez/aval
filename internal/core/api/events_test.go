@@ -40,7 +40,8 @@ func exitedEvent(e api.Event) bool {
 
 func TestEventsArriveInOrderPerTerminal(t *testing.T) {
 	var fs fakes
-	sock := start(t, api.Options{Spawn: fs.spawn})
+	at := time.Date(2026, 12, 7, 10, 0, 0, 0, time.UTC)
+	sock := start(t, api.Options{Spawn: fs.spawn, Now: func() time.Time { return at }})
 	sub := dial(t, sock)
 	if err := sub.Subscribe(); err != nil {
 		t.Fatal(err)
@@ -53,7 +54,7 @@ func TestEventsArriveInOrderPerTerminal(t *testing.T) {
 	fs.term(0).exit(0)
 	want := []api.Event{
 		{Event: api.EvOutput, Terminal: "t1", Data: []byte("a")},
-		{Event: api.EvAgentState, Terminal: "t1", State: "working"},
+		{Event: api.EvAgentState, Terminal: "t1", State: "working", At: at},
 		{Event: api.EvOutput, Terminal: "t1", Seq: 1, Data: []byte("b")},
 	}
 	if got := until(t, sub, exitedEvent); !reflect.DeepEqual(got, want) {
