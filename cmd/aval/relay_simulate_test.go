@@ -150,8 +150,53 @@ func TestRelaySimulateTableAndJSONAgree(t *testing.T) {
 	}
 }
 
+func TestRelaySimulateSweepReportsTheBest(t *testing.T) {
+	root := simRoot(t, 6, 90)
+	out, _, code := simRun(t, "--root", root, "--sweep", "hard,coldmin")
+	if code != 0 {
+		t.Fatalf("exit %d", code)
+	}
+	for _, want := range []string{"sweep hard", "sweep coldmin", "best hard=", "best coldmin="} {
+		if !strings.Contains(out, want) {
+			t.Errorf("output lacks %q:\n%s", want, out)
+		}
+	}
+	raw, _, _ := simRun(t, "--root", root, "--sweep", "hard", "--json")
+	var got struct {
+		Sweeps []struct {
+			Param string `json:"param"`
+			Best  int    `json:"best"`
+		} `json:"sweeps"`
+	}
+	if err := json.Unmarshal([]byte(raw), &got); err != nil || len(got.Sweeps) != 1 || got.Sweeps[0].Param != "hard" {
+		t.Errorf("json sweeps = %+v (%v)", got.Sweeps, err)
+	}
+}
+
+func TestRelaySimulateBaselineMovesARowFirst(t *testing.T) {
+	root := simRoot(t, 6, 90)
+	raw, _, code := simRun(t, "--root", root, "--baseline", "native@267k", "--json")
+	var got struct {
+		Report struct {
+			Rows []struct {
+				Name     string  `json:"name"`
+				DeltaPct float64 `json:"delta_pct"`
+			} `json:"rows"`
+		} `json:"report"`
+	}
+	if code != 0 || json.Unmarshal([]byte(raw), &got) != nil || len(got.Report.Rows) < 2 {
+		t.Fatalf("exit %d, out %q", code, raw)
+	}
+	if first := got.Report.Rows[0]; first.Name != "native@267k" || first.DeltaPct != 0 {
+		t.Errorf("first row = %+v, want native@267k as the baseline", first)
+	}
+	if _, _, code := simRun(t, "--root", root, "--baseline", "nothing"); code == 0 {
+		t.Error("an unknown baseline was accepted")
+	}
+}
+
 func TestRelaySimulateRejectsBadArgs(t *testing.T) {
-	for _, args := range [][]string{{"--hard", "lots"}, {"--since", "soon"}, {"extra"}} {
+	for _, args := range [][]string{{"--hard", "lots"}, {"--sweep", "soft"}, {"--since", "soon"}, {"extra"}} {
 		var out, errb bytes.Buffer
 		err := relaySimulate(args, cmdIO{stdout: &out, stderr: &errb, env: func(string) string { return "" }})
 		var u *usageError

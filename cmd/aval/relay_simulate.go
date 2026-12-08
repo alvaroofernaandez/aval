@@ -16,15 +16,29 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/relay/simulate"
 )
 
-const relaySimulateUsage = "usage: aval relay simulate [--since 14d] [--until 0h] [--project X] [--root <dir>] [--hard N] [--cold-min N] [--compact-at N[,N]] [--floor N] [--seed N] [--json]  (N is tokens: 200000 or 200k)"
+const relaySimulateUsage = "usage: aval relay simulate [--since 14d] [--until 0h] [--project X] [--root <dir>] [--hard N] [--cold-min N] [--compact-at N[,N]] [--floor N] [--sweep hard,coldmin] [--baseline <row>] [--seed N] [--json]  (N is tokens: 200000 or 200k)"
+
+// sweepGrids are the values a sweep tries, in tokens.
+var sweepGrids = map[string][]int{
+	"hard":    grid(100_000, 400_000, 20_000),
+	"coldmin": grid(40_000, 200_000, 20_000),
+}
+
+func grid(from, to, step int) []int {
+	var g []int
+	for v := from; v <= to; v += step {
+		g = append(g, v)
+	}
+	return g
+}
 
 // simulateFlags are the parsed flags of `aval relay simulate`.
 type simulateFlags struct {
-	since, until, project, root string
-	hard, coldMin, floor        int
-	compactAt                   []int
-	seed                        uint64
-	asJSON                      bool
+	since, until, project, root, sweep, baseline string
+	hard, coldMin, floor                         int
+	compactAt                                    []int
+	seed                                         uint64
+	asJSON                                       bool
 }
 
 // tokens parses 200000 or 200k.
@@ -51,6 +65,8 @@ func parseSimulateFlags(args []string) (simulateFlags, bool) {
 	fl.StringVar(&cold, "cold-min", "", "ColdMinTokens of the relay policy")
 	fl.StringVar(&compact, "compact-at", "217k,267k", "native compaction points to compare")
 	fl.StringVar(&floor, "floor", "", "tokens a fresh context holds; default is measured per session")
+	fl.StringVar(&f.sweep, "sweep", "", "search hard, coldmin or both (hard,coldmin)")
+	fl.StringVar(&f.baseline, "baseline", "", "name of the row the changes are measured against; default is recorded")
 	fl.IntVar(&seed, "seed", 1, "seed of the bootstrap")
 	fl.BoolVar(&f.asJSON, "json", false, "print the report as JSON")
 	if fl.Parse(args) != nil || fl.NArg() > 0 || seed < 0 {
@@ -76,6 +92,11 @@ func parseSimulateFlags(args []string) (simulateFlags, bool) {
 			return f, false
 		}
 		f.compactAt = append(f.compactAt, n)
+	}
+	for _, p := range strings.Split(f.sweep, ",") {
+		if _, ok := sweepGrids[p]; !ok && f.sweep != "" {
+			return f, false
+		}
 	}
 	return f, true
 }
@@ -156,6 +177,20 @@ func simulateStrategies(f simulateFlags) []simulate.Strategy {
 		simulate.Strategy{Name: fmt.Sprintf("relay hard=%dk cold-min=%dk", f.hard/1000, f.coldMin/1000), Policy: &full})
 }
 
+// withBaseline moves the named strategy first, the baseline of the changes;
+// no name keeps the recorded run first.
+func withBaseline(st []simulate.Strategy, name string) ([]simulate.Strategy, bool) {
+	if name == "" {
+		return st, true
+	}
+	for i, s := range st {
+		if s.Name == name {
+			return append([]simulate.Strategy{s}, append(st[:i:i], st[i+1:]...)...), true
+		}
+	}
+	return st, false
+}
+
 // relaySimulate runs `aval relay simulate`: it replays the local Claude Code
 // transcripts against relay policies and prices each one. It only reads the
 // transcripts, never touches the network and changes no default.
@@ -179,11 +214,47 @@ func relaySimulate(args []string, c cmdIO) error {
 		fmt.Fprintf(c.stderr, "skipped %d unreadable transcripts\n", unreadable)
 	}
 	in := simulate.Input{Streams: streams, Price: simulatePrice, Seed: f.seed, Options: simulate.Options{Floor: f.floor}}
-	rep := simulate.Evaluate(in, simulateStrategies(f))
+	strategies, ok := withBaseline(simulateStrategies(f), f.baseline)
+	if !ok {
+		return newUsage(relaySimulateUsage)
+	}
+	rep := simulate.Evaluate(in, strategies)
+	sweeps, err := simulateSweeps(f, in)
+	if err != nil {
+		return err
+	}
 	if f.asJSON {
 		return json.NewEncoder(c.stdout).Encode(struct {
-			Report simulate.Report `json:"report"`
-		}{rep})
+			Report simulate.Report        `json:"report"`
+			Sweeps []simulate.SweepResult `json:"sweeps,omitempty"`
+		}{rep, sweeps})
 	}
-	return simulate.RenderTable(c.stdout, rep)
+	if err := simulate.RenderTable(c.stdout, rep); err != nil {
+		return err
+	}
+	for _, s := range sweeps {
+		fmt.Fprintln(c.stdout)
+		if err := simulate.RenderSweep(c.stdout, s); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// simulateSweeps runs the sweeps the flags ask for around the policy they set.
+func simulateSweeps(f simulateFlags, in simulate.Input) ([]simulate.SweepResult, error) {
+	base := relay.DefaultPolicy()
+	base.HardTokens, base.ColdMinTokens = f.hard, f.coldMin
+	var sweeps []simulate.SweepResult
+	for _, param := range strings.Split(f.sweep, ",") {
+		if param == "" {
+			continue
+		}
+		s, err := simulate.Sweep(in, base, param, sweepGrids[param])
+		if err != nil {
+			return nil, err
+		}
+		sweeps = append(sweeps, s)
+	}
+	return sweeps, nil
 }
