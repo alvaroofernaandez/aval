@@ -14,6 +14,7 @@ Layers, from the top: `cmd/aval` may import anything; `ui/cli` sits on `ui`, `ui
 | `internal/core/platform` | core | Detects the OS, the shell and what the machine can do. |
 | `internal/core/install` | core | Executes a plan; whatever it displaces goes to a backup first. |
 | `internal/core/backup` | core | Records every move under `~/.aval-backup`, so any change can be undone. |
+| `internal/core/bugreport` | core | Builds the redacted `aval bugreport` archive: an allow-list of members, anonymised paths, masked secrets, a final scan. |
 | `internal/core/sync` | core | Keeps live agent settings (`~/.claude/settings.json`) aligned with the repo. |
 | `internal/core/txsync` | core | Runs sync as a transaction: back up, apply, verify, undo on failure. |
 | `internal/core/doctor` | core | Audits the machine against the repo: links, settings, hooks, tools. |
