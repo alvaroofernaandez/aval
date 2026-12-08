@@ -41,4 +41,5 @@ type Report struct {
 	Skills        []Count     `json:"skills"`
 	Compactions   Compactions `json:"compactions"`
 	Interruptions int         `json:"interruptions"`
+	Ranking       []Finding   `json:"ranking"`
 }
