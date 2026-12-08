@@ -88,6 +88,7 @@ flowchart TD
   core --> diffreview
   core --> release
   core -.->|test| testenv
+  deck --> appdirs
   relay_adapter_acp --> relay
   relay_adapter_acp --> relay_adapter_jsonrpc
   relay_adapter_appserver --> relay
