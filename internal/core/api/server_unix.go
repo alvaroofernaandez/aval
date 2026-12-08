@@ -30,6 +30,9 @@ type Options struct {
 	// Spend is the session spend in USD of the agent that runs in cwd since
 	// the given time; false when it is not known. Nil: spend is never reported.
 	Spend func(cwd string, since time.Time) (float64, bool)
+	// Usage is the 7-day spend and limit share of each provider in use; the
+	// same report `aval usage --json` prints. Nil: the usage method returns [].
+	Usage func() ([]ProviderUsage, error)
 	// Notify tells the person about agents that are blocked or done; core
 	// points its Focused at the clients' focus reports. Nil: no notifications.
 	Notify *agentstate.Dispatcher
@@ -246,6 +249,7 @@ var methods = map[string]method{
 	"subscribe": (*Server).subscribe,
 
 	"agents": (*Server).agents,
+	"usage":  (*Server).usage,
 	"focus":  (*Server).focus,
 }
 
