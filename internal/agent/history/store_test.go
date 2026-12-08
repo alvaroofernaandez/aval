@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -95,7 +96,7 @@ func TestUpdateLeavesAnUnchangedIndexUntouched(t *testing.T) {
 	if !info.ModTime().Equal(old) {
 		t.Errorf("an unchanged index was rewritten: %v", info.ModTime())
 	}
-	if info.Mode().Perm() != 0o600 {
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
 		t.Errorf("index mode %v, want 0600", info.Mode().Perm())
 	}
 }
