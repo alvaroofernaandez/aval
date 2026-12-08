@@ -3,10 +3,10 @@
 // separators. Each function returns the base (the parent of "aval"); the
 // caller joins "aval" and the file.
 //
-// Rule, the same for the three: an absolute XDG_*_HOME wins on every system;
-// else on Windows %APPDATA% (config) or %LocalAppData% (cache and state); else
-// a dot folder under the home directory (~/.config, ~/.cache,
-// ~/.local/state).
+// Rule, the same for the three: a set XDG_*_HOME wins on every system; else
+// on Windows %APPDATA% for the config; else a dot folder under the home
+// directory (~/.config, ~/.cache, ~/.local/state). Cache and state stay under
+// the home directory on Windows too, where existing installs already keep them.
 package appdirs
 
 import "path/filepath"
@@ -21,29 +21,27 @@ type Env struct {
 
 // Config is the base of the config directory.
 func (e Env) Config() string {
-	return e.base("XDG_CONFIG_HOME", "APPDATA", ".config")
-}
-
-// Cache is the base of the cache directory.
-func (e Env) Cache() string {
-	return e.base("XDG_CACHE_HOME", "LOCALAPPDATA", ".cache")
-}
-
-// State is the base of the state directory.
-func (e Env) State() string {
-	return e.base("XDG_STATE_HOME", "LOCALAPPDATA", filepath.Join(".local", "state"))
-}
-
-// base is the XDG variable, else the Windows variable on Windows, else dot
-// under the home directory.
-func (e Env) base(xdg, windows, dot string) string {
-	if x := e.Getenv(xdg); filepath.IsAbs(x) {
+	if x := e.Getenv("XDG_CONFIG_HOME"); x != "" {
 		return x
 	}
 	if e.GOOS == "windows" {
-		if w := e.Getenv(windows); w != "" {
-			return w
+		if a := e.Getenv("APPDATA"); a != "" {
+			return a
 		}
+	}
+	return filepath.Join(e.Home, ".config")
+}
+
+// Cache is the base of the cache directory.
+func (e Env) Cache() string { return e.base("XDG_CACHE_HOME", ".cache") }
+
+// State is the base of the state directory.
+func (e Env) State() string { return e.base("XDG_STATE_HOME", filepath.Join(".local", "state")) }
+
+// base is the XDG variable when set, else dot under the home directory.
+func (e Env) base(xdg, dot string) string {
+	if x := e.Getenv(xdg); x != "" {
+		return x
 	}
 	return filepath.Join(e.Home, dot)
 }
