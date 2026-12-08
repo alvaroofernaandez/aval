@@ -1373,7 +1373,9 @@ aval relay doctor    # mod loaded, window matches, slow SessionStart hooks; exit
   hooks never read the config. With it, `aval relay boundary` adds `note_prompt` to a `clear`
   answer (and only to a clear, and not at 95% of the rate limit or more), and
   `aval relay note` stores the note under `relay/notes/<epoch>.json` (at most 300 words,
-  skipped when the transcript moved more than 20k tokens, never a failure). Each request
+  skipped when the transcript moved more than 20k tokens, never a failure). The next
+  `aval relay compact` of that epoch adds a fresh note to its capsule as a `## Note`
+  section; with no note, or a stale one, the capsule is unchanged. Each request
   leaves one `metrics.jsonl` line with `trigger` `note` and a `note` object: `state`
   (`ready`, `failed` or `skipped:<reason>`), `cost_usd`, `latency_ms`, `cache_read_input_tokens`
   and `cache_creation_input_tokens`. On a `note_prompt` the mod calls `$.model.fork` before the
