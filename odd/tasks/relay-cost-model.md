@@ -60,3 +60,19 @@ Source: a teammate's write-up, "El relevo de contexto, visto con nuestros datos"
 | #66 notifications | Tokens before and after plus the floor, instead of percentages |
 | #71 tuning | Note only with a warm cache; baseline capsule content; incremental transcript reader |
 | #74 (new) | Replay simulator and quality pilot |
+
+## Local evidence, 2026-12-08 (issue #393)
+
+The published table above comes from one teammate's week and its scripts are lost, so golden fixtures cannot reproduce it: there is nothing to replay against. Instead `aval relay simulate --since 30d --until 23d --baseline native@217k` was run read-only on this machine's own transcripts for the same calendar week (selected by write time, so a session resumed later is counted by its last write). Aggregates only, no transcript content:
+
+| Quantity | Published | Local replay |
+| :--- | :--- | :--- |
+| Sessions | 273 worker plus about 290 interactive | 542 |
+| Requests | 22k | 37.8k (the simulator counts every sub-agent stream; the published count rule is unknown) |
+| Actual cost | about $1,843 | $3,325 |
+| Native compaction at 217k versus 267k | about 200 to 230k is optimal | 217k is $2,612 against $2,642 at 267k: 267k costs 1.2% more (95% interval 0.4% to 2.0%) |
+| Relay at 200k, warm cache only, versus native at 217k | -4.6% to +1.1% | -2.3% (95% interval -2.8% to -1.9%) |
+| Relay at 200k with cold minimum 100k, versus native at 217k | not published | -3.9% (95% interval -4.6% to -3.2%) |
+| Relay to a new agent at 217k | $1,512 against $1,502 | not modelled: the simulator assumes the same work after a relay |
+
+Reading: the direction and size of the two relative results agree with the published ones (the warm-only relay result sits inside the published range); the absolute counts and dollars do not, because the populations differ. The published absolute figures are therefore kept as that teammate's measurement and are not claimed for other machines. The "relay to a new agent" row has no local counterpart and stays unverified. #64's defaults are unchanged: that decision belongs to the owner (#393 AC-9).
