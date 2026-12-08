@@ -303,8 +303,8 @@ Setup
   aval install            link the repo's configs into HOME (TUI; --yes for none)
                             [--dry-run] [--yes] [--copy] [--profile NAME]
   aval profiles           list the install profiles (minimal, web, go) with their entry counts
-  aval update             pull the repo, then re-apply
-                            [--dry-run]
+  aval update             update the binary from a release channel, or pull the repo and re-apply
+                            [--dry-run] [--channel stable|main] [--check] [--rollback] [--skip-attestation]
   aval sync               merge repo-managed settings into the live config
                             [--dry-run]
   aval config             show or change aval settings (theme, glyphs, motion)
@@ -429,8 +429,8 @@ Preparación
   aval install            enlaza las configuraciones del repositorio en HOME (TUI; --yes para omitirla)
                             [--dry-run] [--yes] [--copy] [--profile NAME]
   aval profiles           lista los perfiles de instalación (minimal, web, go) con su número de entradas
-  aval update             actualiza el repositorio y vuelve a aplicar
-                            [--dry-run]
+  aval update             actualiza el binario desde un canal de releases, o el repositorio y vuelve a aplicar
+                            [--dry-run] [--channel stable|main] [--check] [--rollback] [--skip-attestation]
   aval sync               fusiona los ajustes del repositorio en la configuración activa
                             [--dry-run]
   aval config             muestra o cambia los ajustes de aval (tema, glifos, animación)

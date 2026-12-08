@@ -245,6 +245,10 @@ func dispatch(argv []string, c cmdIO) error {
 		return runInstallCmd(c, uiCfg, *repoFlag, home, legacyInstall, opts)
 	}
 
+	if fs.Arg(0) == "update" { // channel flags work with no repository around
+		return runUpdateCmd(sub, home, *repoFlag, c, *dryRun, *forceCopy, i18n.New(uiCfg.Lang))
+	}
+
 	repo, err := resolveRepoWith(*repoFlag, c.env)
 	if err != nil {
 		return err
@@ -267,10 +271,6 @@ func dispatch(argv []string, c cmdIO) error {
 		return runRestore(repo, home, sub, *dryRun, c.stdout, i18n.New(uiCfg.Lang))
 	case "uninstall":
 		return runUninstall(repo, home, sub, *dryRun, *yes, c.stdin, c.stdout, i18n.New(uiCfg.Lang))
-	}
-
-	if fs.Arg(0) == "update" {
-		return runUpdate(repo, home, *dryRun, *forceCopy, c.stdout, c.stderr, i18n.New(uiCfg.Lang))
 	}
 
 	// Every command in the list dispatches above; install left earlier.
