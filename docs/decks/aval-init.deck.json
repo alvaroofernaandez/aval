@@ -1,0 +1,39 @@
+{
+  "title": "aval init",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · aval init", "title": "A new repo ready for agents in one command", "lede": "aval init looks at the project, shows what it would write, and writes only what you approve.", "note": "The promise: setup without copy-paste, and nothing written behind your back."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "Every new project is set up by hand", "items": [
+      {"title": "Instructions copied", "text": "CLAUDE.md is pasted from another repo and drifts.", "tone": "warn"},
+      {"title": "Local files lost", "text": "Worktrees forget .env because .worktreeinclude is missing.", "tone": "warn"},
+      {"title": "No plans folder", "text": "Substantial work is not tracked without odd/tasks.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "How it works", "title": "Detect, show, approve, write", "items": [
+      {"title": "Detect the stack", "text": "Node, Go or Python, with the real test and lint commands."},
+      {"title": "Show the diff", "text": "Every file as a patch, nothing touched yet."},
+      {"title": "You approve", "text": "Anything but yes writes nothing."},
+      {"title": "Write new files", "text": "Plus the odd/tasks folder and its template.", "tone": "good"}
+    ]},
+    {"layout": "compare", "eyebrow": "Safety", "title": "Existing files are never overwritten", "items": [
+      {"tag": "file is new", "title": "Written after approval", "text": "CLAUDE.md, AGENTS.md, .worktreeinclude.", "tone": "good"},
+      {"tag": "file exists", "title": "A patch is shown", "text": "Only the missing lines, for you to apply.", "tone": "muted"}
+    ]},
+    {"layout": "checklist", "eyebrow": "What is guaranteed", "title": "What every run keeps", "items": [
+      {"title": "Dry run", "text": "--dry-run prints the diff and stops."},
+      {"title": "Same result twice", "text": "A second run finds nothing to change."},
+      {"title": "Warns on leaks", "text": "A local file missing from .gitignore is flagged."},
+      {"title": "Under 500 ms", "text": "Detection and proposal, no network."}
+    ]},
+    {"layout": "table", "eyebrow": "Decisions taken", "title": "Why it is built this way", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["Planner inside repoprofile", "Reuses detection, adds no package or import edge", "A new init package"],
+      ["Template as .md.tmpl", "Plan gate and statusline never count it as open", "A template.md with open boxes"],
+      ["Approver interface", "Tests approve or decline without a terminal", "Reading stdin in the planner"]
+    ]},
+    {"layout": "steps", "eyebrow": "The road", "title": "Three small PRs, chained", "items": [
+      {"title": "1 Detect", "text": "Structured stack detection.", "tone": "good"},
+      {"title": "2 Propose", "text": "Files, diffs, approval, idempotence."},
+      {"title": "3 Command", "text": "aval init, docs, speed check."}
+    ]},
+    {"layout": "closing", "eyebrow": "Next step", "title": "Start with detection", "lede": "Unverified so far: the 500 ms budget, measured in PR 3."}
+  ]
+}
