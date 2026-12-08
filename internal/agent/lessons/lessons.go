@@ -194,24 +194,13 @@ func Parse(name, src string) (Lesson, bool) {
 // no compiling and no cut, so Validate can judge what the file really holds.
 // ok is false when there is no frontmatter.
 func ParseSpec(src string) (Spec, bool) {
-	lines := strings.Split(strings.ReplaceAll(src, "\r\n", "\n"), "\n")
-	if len(lines) == 0 || strings.TrimSpace(lines[0]) != "---" {
+	front, body, ok := splitFrontmatter(src)
+	if !ok {
 		return Spec{}, false
 	}
-	end := -1
-	for i := 1; i < len(lines); i++ {
-		if strings.TrimSpace(lines[i]) == "---" {
-			end = i
-			break
-		}
-	}
-	if end < 0 {
-		return Spec{}, false
-	}
-
 	var s Spec
 	key := ""
-	for _, ln := range lines[1:end] {
+	for _, ln := range front {
 		t := strings.TrimSpace(ln)
 		switch {
 		case t == "" || strings.HasPrefix(t, "#"):
@@ -232,8 +221,23 @@ func ParseSpec(src string) (Spec, bool) {
 			key = ""
 		}
 	}
-	s.Body = strings.TrimSpace(strings.Join(lines[end+1:], "\n"))
+	s.Body = body
 	return s, true
+}
+
+// splitFrontmatter returns the lines between the opening and closing `---` and
+// the trimmed text after them. ok is false without both fences.
+func splitFrontmatter(src string) (front []string, body string, ok bool) {
+	lines := strings.Split(strings.ReplaceAll(src, "\r\n", "\n"), "\n")
+	if strings.TrimSpace(lines[0]) != "---" {
+		return nil, "", false
+	}
+	for i := 1; i < len(lines); i++ {
+		if strings.TrimSpace(lines[i]) == "---" {
+			return lines[1:i], strings.TrimSpace(strings.Join(lines[i+1:], "\n")), true
+		}
+	}
+	return nil, "", false
 }
 
 // cutRunes returns s cut to at most n runes.

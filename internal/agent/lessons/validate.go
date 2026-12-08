@@ -77,24 +77,24 @@ func checkCommand(c string) error {
 	if re.MatchString("") {
 		return ErrTrivialTrigger
 	}
-	return checkRegex(c, regexBudget)
+	return checkRegex(c, regexBudget, time.Now)
 }
 
 // checkRegex runs the regex over adversarial probes and fails when it takes
 // longer than budget. Go's engine is linear, so this guards against a pattern
 // that is merely huge, not against exponential backtracking.
-func checkRegex(expr string, budget time.Duration) error {
+func checkRegex(expr string, budget time.Duration, now func() time.Time) error {
 	re, err := regexp.Compile(expr)
 	if err != nil {
 		return ErrBadRegex
 	}
-	start := time.Now()
+	start := now()
 	for _, probe := range []string{
 		strings.Repeat("a", 2048) + "!",
 		strings.Repeat("ab ", 700) + "/x",
 	} {
 		re.MatchString(probe)
-		if time.Since(start) > budget {
+		if now().Sub(start) > budget {
 			return ErrSlowRegex
 		}
 	}

@@ -78,14 +78,18 @@ func TestValidateReportsEveryProblem(t *testing.T) {
 }
 
 // Go's regexp is linear time, so a classic evil pattern is safe; the time
-// budget is what a slow pattern would trip. A 1 ns budget makes any real match
-// exceed it, deterministically.
+// budget is what a slow pattern would trip. The clock is injected: each read
+// advances it by step, so the verdict does not depend on the machine's speed.
 func TestRegexTimeBudget(t *testing.T) {
-	if err := checkRegex(`(a+)+$`, time.Second); err != nil {
-		t.Errorf("(a+)+$ is linear in Go and must pass: %v", err)
+	clock := func(step time.Duration) func() time.Time {
+		at := time.Unix(0, 0)
+		return func() time.Time { at = at.Add(step); return at }
 	}
-	if err := checkRegex(`(a+)+$`, time.Nanosecond); !errors.Is(err, ErrSlowRegex) {
-		t.Errorf("err = %v, want ErrSlowRegex", err)
+	if err := checkRegex(`(a+)+$`, time.Second, clock(time.Millisecond)); err != nil {
+		t.Errorf("a fast pattern must pass: %v", err)
+	}
+	if err := checkRegex(`(a+)+$`, time.Second, clock(time.Minute)); !errors.Is(err, ErrSlowRegex) {
+		t.Errorf("a slow pattern: err = %v, want ErrSlowRegex", err)
 	}
 }
 
