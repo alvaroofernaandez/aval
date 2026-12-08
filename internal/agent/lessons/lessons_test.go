@@ -157,7 +157,7 @@ func TestBodyIsCapped(t *testing.T) {
 	opt := fixture(t)
 	write(t, filepath.Join(opt.Dir, "big.md"), "---\ncommands:\n  - 'bigcmd'\n---\n"+strings.Repeat("x", 5000))
 	c := ctxOf(t, run(t, opt, `{"session_id":"c","tool_name":"Bash","tool_input":{"command":"bigcmd"}}`))
-	if len(c) > 700 {
-		t.Errorf("context is %d chars; a lesson body must be cut at 600", len(c))
+	if len(c) > MaxBody+100 {
+		t.Errorf("context is %d chars; a lesson body must be cut at MaxBody", len(c))
 	}
 }

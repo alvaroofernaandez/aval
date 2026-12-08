@@ -7,7 +7,6 @@ complexity|cmd/aval/hub.go|newHubServices|19
 complexity|cmd/aval/main.go|dispatch|40
 complexity|cmd/aval/main.go|runInstallWith|18
 complexity|internal/agent/budget/budget.go|frontmatter|19
-complexity|internal/agent/lessons/lessons.go|Parse|23
 complexity|internal/agent/rateguard/rateguard.go|Decide|36
 complexity|internal/agent/repoprofile/repoprofile.go|Profile|17
 complexity|internal/agent/review/review.go|tier|21

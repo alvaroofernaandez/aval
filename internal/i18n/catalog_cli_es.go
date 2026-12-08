@@ -62,6 +62,7 @@ var spanishCLI = catalog{
 	"cli.usage.cmd.run":              {other: "lanza un agente en una tarea de odd/tasks en su propio worktree y avisa cuando termina"},
 	"cli.usage.cmd.ctl":              {other: "maneja los terminales de aval core: serve, run, send, wait, ls, kill"},
 	"cli.usage.cmd.notes":            {other: "notas del repo que el agente ve al empezar la sesión"},
+	"cli.usage.cmd.lesson":           {other: "crea una lección con disparadores, valídala y pruébala con payloads: add, test, list"},
 	"cli.usage.cmd.memory":           {other: "memoria del agente tras un solo puerto: guardar, buscar, contexto, resumen, exportar e importar"},
 	"cli.usage.cmd.guard":            {other: "qué hace el guard por regla: listar, proteger una ruta, fijar un nivel, permitir un comando"},
 	"cli.secrets.log.header":         {other: "HORA\tSESIÓN\tCOMANDO\tSECRETOS"},

@@ -41,8 +41,8 @@ func FuzzLessonBody(f *testing.F) {
 		if !utf8.ValidString(l.Body) {
 			t.Errorf("body cut inside a character: %q", l.Body[max(0, len(l.Body)-4):])
 		}
-		if len(l.Body) > MaxBody {
-			t.Errorf("body is %d bytes, want at most %d", len(l.Body), MaxBody)
+		if utf8.RuneCountInString(l.Body) > MaxBody {
+			t.Errorf("body is %d runes, want at most %d", utf8.RuneCountInString(l.Body), MaxBody)
 		}
 	})
 }
