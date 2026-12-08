@@ -47,6 +47,17 @@ func short(home, p string) string {
 	return p
 }
 
+// doctorOptions is what `aval doctor` and `aval bugreport` check this machine
+// with, before the security flags.
+func doctorOptions(repo, home string) doctor.Options {
+	return doctor.Options{
+		Repo: repo, Home: home, PrivateDir: avalsync.PrivateDir(home), GOOS: runtime.GOOS,
+		ConfigPath:  config.Path(os.Getenv, home, runtime.GOOS),
+		DepsProber:  deps.SystemProber{GOOS: runtime.GOOS, Getenv: os.Getenv, NoVersion: true},
+		HookProfile: doctorHookProfile(os.Getenv),
+	}
+}
+
 // runDoctor is `aval doctor [--fix] [--json]`: offline, read-only unless --fix.
 func runDoctor(repo, home string, args []string, out io.Writer, ui uiSettings) error {
 	fs := newFlagSet("doctor", out)
@@ -60,13 +71,8 @@ func runDoctor(repo, home string, args []string, out io.Writer, ui uiSettings) e
 	}
 
 	tr := i18n.New(ui.Lang)
-	opt := doctor.Options{
-		Repo: repo, Home: home, PrivateDir: avalsync.PrivateDir(home), GOOS: runtime.GOOS,
-		Security: *security, Allow: allow,
-		ConfigPath:  config.Path(os.Getenv, home, runtime.GOOS),
-		DepsProber:  deps.SystemProber{GOOS: runtime.GOOS, Getenv: os.Getenv, NoVersion: true},
-		HookProfile: doctorHookProfile(os.Getenv),
-	}
+	opt := doctorOptions(repo, home)
+	opt.Security, opt.Allow = *security, allow
 
 	if *fix {
 		removed, err := doctor.Fix(opt)
