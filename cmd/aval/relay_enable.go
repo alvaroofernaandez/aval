@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/alvaroofernaandez/aval/internal/core/config"
 	"github.com/alvaroofernaandez/aval/internal/i18n"
 	"github.com/alvaroofernaandez/aval/internal/relay"
 	"github.com/alvaroofernaandez/aval/internal/relay/adapter/statefs"
@@ -32,6 +33,7 @@ const minCompactionWindow = 100_000
 // relayEnvKeys are the live settings env keys enable sets and disable removes.
 const (
 	envRelay      = "AVAL_RELAY"
+	envRelayNote  = "AVAL_RELAY_NOTE"
 	envWindow     = "CLAUDE_CODE_AUTO_COMPACT_WINDOW"
 	envPluginDirs = "CLAUDE_CODE_PLUGIN_DIRS"
 )
@@ -60,7 +62,7 @@ func relaySetEnabled(on bool, flags uiFlags, c cmdIO) error {
 	mod := filepath.Join(home, ".claude", "aval-relay")
 	window := relayPolicy(c.env).HardTokens + compactionBuffer
 	if claude {
-		if err := relayClaudeSettings(on, home, mod, window); err != nil {
+		if err := relayClaudeSettings(on, relayNoteOn(c.env, home), home, mod, window); err != nil {
 			return err
 		}
 	}
@@ -100,7 +102,7 @@ func dialectRuntimePresent(home string) bool {
 
 // relayClaudeSettings sets or removes the relay keys in the live Claude Code
 // settings; enabling needs the installed mod.
-func relayClaudeSettings(on bool, home, mod string, window int) error {
+func relayClaudeSettings(on, note bool, home, mod string, window int) error {
 	if on {
 		if _, err := os.Stat(mod); err != nil {
 			return fmt.Errorf("%w at %s: run aval install first", errRelayModMissing, mod)
@@ -120,7 +122,7 @@ func relayClaudeSettings(on bool, home, mod string, window int) error {
 			errRelayWindowTooSmall, window, minCompactionWindow, minCompactionWindow-compactionBuffer)
 	}
 	before := maps.Clone(env)
-	editRelayEnv(env, on, mod, window)
+	editRelayEnv(env, on, note, mod, window)
 	if !reflect.DeepEqual(before, env) {
 		if len(env) == 0 {
 			delete(settings, "env")
@@ -136,14 +138,20 @@ func relayClaudeSettings(on bool, home, mod string, window int) error {
 
 // editRelayEnv sets or removes the relay keys in env, leaving every other key
 // and every other plugin dir as it was.
-func editRelayEnv(env map[string]any, on bool, mod string, window int) {
+func editRelayEnv(env map[string]any, on, note bool, mod string, window int) {
 	dirs := splitDirs(env[envPluginDirs])
 	dirs = slicesDelete(dirs, mod)
 	if on {
 		env[envRelay] = "1"
 		env[envWindow] = strconv.Itoa(window)
 		dirs = append(dirs, mod)
+		if note {
+			env[envRelayNote] = "1"
+		} else {
+			delete(env, envRelayNote)
+		}
 	} else {
+		delete(env, envRelayNote)
 		delete(env, envRelay)
 		delete(env, envWindow)
 	}
@@ -152,6 +160,17 @@ func editRelayEnv(env map[string]any, on bool, mod string, window int) {
 	} else {
 		env[envPluginDirs] = strings.Join(dirs, string(os.PathListSeparator))
 	}
+}
+
+// relayNoteOn resolves relay.note for `aval relay enable`, which may read the
+// config; the hooks cannot, so enable hands the answer on as AVAL_RELAY_NOTE.
+func relayNoteOn(getenv func(string) string, home string) bool {
+	f, _, err := config.Load(config.Path(getenv, home, runtime.GOOS))
+	if err != nil {
+		return false
+	}
+	v, _ := f.Resolve("relay.note", nil, getenv)
+	return v == "on"
 }
 
 func splitDirs(v any) []string {

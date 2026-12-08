@@ -6,9 +6,11 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
+	"github.com/alvaroofernaandez/aval/internal/core/config"
 	"github.com/alvaroofernaandez/aval/internal/relay/adapter/statefs"
 )
 
@@ -82,6 +84,40 @@ func TestRelayEnableSetsEnvKeys(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(home, ".claude", "settings.json.aval-relay.bak")); err != nil {
 		t.Errorf("no backup of the live settings: %v", err)
+	}
+}
+
+func TestRelayEnable_PassesTheNoteOptInToTheHooks(t *testing.T) {
+	cfg := func(home, value string) {
+		t.Helper()
+		path := config.Path(func(string) string { return "" }, home, runtime.GOOS)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := config.Set(path, "relay.note", value); err != nil {
+			t.Fatal(err)
+		}
+	}
+	off := relayHome(t, `{}`, true)
+	if err := relayCmd(off, nil, "enable"); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := liveEnv(liveSettings(t, off))["AVAL_RELAY_NOTE"]; ok {
+		t.Error("relay.note is off by default: AVAL_RELAY_NOTE must not be set")
+	}
+	on := relayHome(t, `{}`, true)
+	cfg(on, "on")
+	if err := relayCmd(on, nil, "enable"); err != nil {
+		t.Fatal(err)
+	}
+	if got := liveEnv(liveSettings(t, on))["AVAL_RELAY_NOTE"]; got != "1" {
+		t.Errorf("AVAL_RELAY_NOTE = %v, want 1 with relay.note on", got)
+	}
+	if err := relayCmd(on, nil, "disable"); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := liveEnv(liveSettings(t, on))["AVAL_RELAY_NOTE"]; ok {
+		t.Error("disable must remove AVAL_RELAY_NOTE")
 	}
 }
 

@@ -14,6 +14,30 @@ func TestNote_StaleWhenTranscriptMovedTooFar(t *testing.T) {
 	}
 }
 
+func TestNote_WantedOnlyWhenOnForkingAndRoomLeft(t *testing.T) {
+	fork, none := Capabilities{Fork: true}, Capabilities{}
+	for _, c := range []struct {
+		name string
+		on   bool
+		caps Capabilities
+		rate int
+		want bool
+	}{
+		{"on, fork, room", true, fork, 40, true},
+		{"on, fork, rate unreported", true, fork, 0, true},
+		{"off", false, fork, 40, false},
+		{"no fork", true, none, 40, false},
+		{"near the rate limit", true, fork, NoteRateLimitPct, false},
+	} {
+		if got := WantNote(c.on, c.caps, c.rate); got != c.want {
+			t.Errorf("%s: got %v, want %v", c.name, got, c.want)
+		}
+	}
+	if len(strings.Fields(NotePrompt)) == 0 {
+		t.Error("the fork needs an instruction")
+	}
+}
+
 func TestNote_SkippedNearRateLimit(t *testing.T) {
 	if got := NoteSkip(100_000, 100_000, NoteRateLimitPct); got != NoteSkipRateLimit {
 		t.Errorf("at %d%% used: got %q, want %q", NoteRateLimitPct, got, NoteSkipRateLimit)

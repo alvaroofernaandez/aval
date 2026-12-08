@@ -26,6 +26,7 @@ type Capabilities struct {
 	Session    SessionControl
 	MCP        bool // the runtime loads an aval MCP server
 	Rules      bool // the runtime reads a generated rules file
+	Fork       bool // the runtime can run a background model fork of the session (the handoff note)
 }
 
 // RunMode is how the runtime is started.

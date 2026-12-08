@@ -22,7 +22,11 @@ const Source = "exact"
 // Capabilities is what the mods API lets the relay do on Claude Code:
 // replace the context (S1), steer the native summary (P1) and clear then
 // resubmit at a turn boundary (S6).
-var Capabilities = relay.Capabilities{Compaction: relay.CompactionReplace, Inject: true, Session: relay.SessionRestart}
+//
+// Fork is the mods API's background model call, `$.model.fork`. It is
+// UNVERIFIED against a live session (owner checklist of #71): the mod only
+// uses it when the call exists, so a host without it yields no note.
+var Capabilities = relay.Capabilities{Compaction: relay.CompactionReplace, Inject: true, Session: relay.SessionRestart, Fork: true}
 
 // ErrMalformed is returned for input that is not a mod envelope.
 var ErrMalformed = errors.New("claudemod: malformed envelope")
