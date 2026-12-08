@@ -65,6 +65,8 @@ type usageJSON struct {
 		SharePercent     *float64 `json:"share_percent"`
 	} `json:"block_5h"`
 	Week7d struct {
+		Total        int64
+		CostUSD      *float64 `json:"cost_usd"`
 		SharePercent *float64 `json:"share_percent"`
 	} `json:"week_7d"`
 	Over bool
