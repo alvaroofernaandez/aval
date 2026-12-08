@@ -101,6 +101,7 @@ flowchart TD
   relay_adapter_workfacts --> relay
   relay_runtime --> relay
   relay_runtime_hookdialect --> relay
+  relay_simulate --> relay
   ui --> core
   ui --> devmode
   ui --> i18n
