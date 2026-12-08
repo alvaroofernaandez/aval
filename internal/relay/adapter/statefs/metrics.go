@@ -24,6 +24,19 @@ type Metric struct {
 	After   int       `json:"tokens_after"`
 	Floor   int       `json:"floor"`
 	Repo    string    `json:"repo,omitempty"` // the repository root the relay ran in
+	// Note is set on the line of a handoff note request (trigger "note").
+	Note *NoteStats `json:"note,omitempty"`
+}
+
+// NoteStats is what a handoff note cost and how it ended, so its value can be
+// judged (issue #71): State is ready, failed, or skipped:<reason>.
+type NoteStats struct {
+	State         string  `json:"state"`
+	CostUSD       float64 `json:"cost_usd,omitempty"`
+	LatencyMs     int     `json:"latency_ms,omitempty"`
+	CacheRead     int     `json:"cache_read_input_tokens,omitempty"`
+	CacheCreation int     `json:"cache_creation_input_tokens,omitempty"`
+	Words         int     `json:"words,omitempty"`
 }
 
 // AppendMetric adds m to metrics.jsonl, creating it with mode 0600. One

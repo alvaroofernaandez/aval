@@ -18,7 +18,7 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/relay/adapter/statefs"
 )
 
-const relayUsage = "usage: aval relay status|log|doctor [--json] | pause|resume [--print]|enable|disable | mcp | appserver [--sock <path>] [--thread <id>] [--text <capsule>] [--compact] | run [--task <text>] [--approve] -- <agent...> | compact|commit|notify|boundary"
+const relayUsage = "usage: aval relay status|log|doctor [--json] | pause|resume [--print]|enable|disable | mcp | appserver [--sock <path>] [--thread <id>] [--text <capsule>] [--compact] | run [--task <text>] [--approve] -- <agent...> | compact|commit|notify|note|boundary"
 
 // Reasons only the command gives (the core's are in package relay).
 const (
@@ -60,6 +60,8 @@ func runRelay(sub []string, flags uiFlags, c cmdIO) error {
 		return relayBoundary(c)
 	case "notify":
 		return relayNotify(c)
+	case "note":
+		return relayNote(c)
 	case "commit":
 		return relayCommit(c)
 	case "pause", "resume":
