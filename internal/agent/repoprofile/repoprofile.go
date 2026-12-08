@@ -47,21 +47,8 @@ func Profile(dir string) []string {
 	exists := func(name string) bool { _, err := os.Stat(filepath.Join(dir, name)); return err == nil }
 
 	if b, err := os.ReadFile(filepath.Join(dir, "package.json")); err == nil {
-		var pkg struct {
-			Scripts map[string]string `json:"scripts"`
-			Deps    map[string]string `json:"dependencies"`
-			DevDeps map[string]string `json:"devDependencies"`
-		}
-		_ = json.Unmarshal(b, &pkg)
-		pm := "npm"
-		switch {
-		case exists("pnpm-lock.yaml"):
-			pm = "pnpm"
-		case exists("bun.lock"), exists("bun.lockb"):
-			pm = "bun"
-		case exists("yarn.lock"):
-			pm = "yarn"
-		}
+		pkg := readPackage(b)
+		pm := nodeManager(exists)
 		line := "Node project, package manager " + pm
 		if fw := frameworks(pkg.Deps, pkg.DevDeps); fw != "" {
 			line += " (" + fw + ")"
