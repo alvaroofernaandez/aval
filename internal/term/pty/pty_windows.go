@@ -119,6 +119,9 @@ func createProcessOn(console windows.Handle, cmd *exec.Cmd) (windows.Handle, err
 	var si windows.StartupInfoEx
 	si.Cb = uint32(unsafe.Sizeof(si))
 	si.ProcThreadAttributeList = attrs.List()
+	// Null std handles: without this flag a child of a redirected parent (go
+	// test, CI) writes to the parent's pipes instead of the pseudo console.
+	si.Flags = windows.STARTF_USESTDHANDLES
 	var pi windows.ProcessInformation
 	if err := windows.CreateProcess(app, line, nil, nil, false, flags, env, dir, &si.StartupInfo, &pi); err != nil {
 		return 0, fmt.Errorf("pty: start %s: %w", cmd.Path, err)

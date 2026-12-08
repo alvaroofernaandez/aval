@@ -106,7 +106,7 @@ func TestSystemProberChecksShareUnderEachPrefix(t *testing.T) {
 	if err := os.WriteFile(want, nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	s := SystemProber{GOOS: runtime.GOOS, Getenv: envWith(nil), SharePrefixes: []string{a, b}}
+	s := SystemProber{GOOS: "darwin", Getenv: envWith(nil), SharePrefixes: []string{a, b}} // share is never probed on Windows
 	if f, err := s.Probe(context.Background(), Probe{Kind: ProbeShare, Target: "plugin/plugin.zsh"}); err != nil || f.Path != want {
 		t.Errorf("share: %+v, %v", f, err)
 	}

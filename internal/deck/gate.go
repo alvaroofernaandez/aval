@@ -174,7 +174,7 @@ func PlanCacheDir() (string, error) { return PlanCacheDirFrom(os.Getenv, os.User
 // PlanCacheDirFrom is PlanCacheDir over an injected environment and home lookup.
 func PlanCacheDirFrom(getenv func(string) string, home func() (string, error)) (string, error) {
 	h, err := home()
-	if err != nil && !filepath.IsAbs(getenv("XDG_CACHE_HOME")) {
+	if err != nil && getenv("XDG_CACHE_HOME") == "" {
 		return "", err
 	}
 	return appdirs.Env{Getenv: getenv, Home: h, GOOS: runtime.GOOS}.Cache(), nil
