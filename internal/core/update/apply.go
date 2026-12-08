@@ -63,6 +63,8 @@ type Options struct {
 type Result struct {
 	Target  Target
 	Applied bool
+	// RolledBack is an update undone because the doctor failed.
+	RolledBack bool
 }
 
 // maxBinary caps what an archive may expand to.
@@ -89,11 +91,7 @@ func (e *Engine) Apply(ctx context.Context, opt Options) (Result, error) {
 	if err != nil {
 		return res, err
 	}
-	if err := e.FS.Replace(e.Exe, bin, 0o755); err != nil {
-		return res, fmt.Errorf("update: replace %s: %w", e.Exe, err)
-	}
-	res.Applied = true
-	return res, nil
+	return e.install(ctx, res, bin)
 }
 
 // fetch downloads the archive of a target and returns its binary once the
