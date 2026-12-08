@@ -1302,10 +1302,16 @@ aval relay doctor    # mod loaded, window matches, slow SessionStart hooks; exit
 - The estimator's learned ratio per model is `calibration.json` beside it, and `aval relay
   doctor` reports a `calibration-drift` finding when a ratio leaves the assumed 15% bound.
   Nothing writes the ratios yet: they come from the relay simulator.
-- `relay.note = on` (off by default; `aval config set relay.note on`) opts in to a short
-  handoff note written by the model before a boundary clear. The rules are in place (at most
-  300 words, skipped when the transcript moved more than 20k tokens or the rate limit is at
-  95% or more, never delays a relay); the background model call is not wired yet.
+- `relay.note = on` (off by default; `aval config set relay.note on`, then `aval relay enable`
+  again) opts in to a short handoff note written by the model before a boundary clear.
+  `enable` copies the setting to `AVAL_RELAY_NOTE=1` in the live Claude Code settings, because
+  hooks never read the config. With it, `aval relay boundary` adds `note_prompt` to a `clear`
+  answer (and only to a clear, and not at 95% of the rate limit or more), and
+  `aval relay note` stores the note under `relay/notes/<epoch>.json` (at most 300 words,
+  skipped when the transcript moved more than 20k tokens, never a failure). Each request
+  leaves one `metrics.jsonl` line with `trigger` `note` and a `note` object: `state`
+  (`ready`, `failed` or `skipped:<reason>`), `cost_usd`, `latency_ms`, `cache_read_input_tokens`
+  and `cache_creation_input_tokens`.
 - After that first measure the mod starts `aval relay notify`, without waiting for it: a
   notification such as `Relayed 201k → 38k` through osascript on macOS, notify-send on
   Linux (an OSC 9 terminal sequence without it), or a PowerShell toast on Windows and WSL.
