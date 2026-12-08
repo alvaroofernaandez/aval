@@ -20,7 +20,7 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/relay/adapter/statefs"
 )
 
-const relayUsage = "usage: aval relay status|log|doctor [--json] | pause|resume [--print]|enable|disable | mcp | appserver [--sock <path>] [--thread <id>] [--text <capsule>] [--compact] | run [--task <text>] [--approve] -- <agent...> | compact|commit|notify|note|boundary"
+const relayUsage = "usage: aval relay status|log|doctor [--json] | pause|resume [--print]|enable|disable | mcp | appserver [--sock <path>] [--thread <id>] [--text <capsule>] [--compact] | run [--task <text>] [--approve] -- <agent...> | simulate [--since 14d] [--sweep hard,coldmin] [--json] | compact|commit|notify|note|boundary"
 
 // Reasons only the command gives (the core's are in package relay).
 const (
@@ -49,7 +49,7 @@ var relayClock = time.Now
 
 // runRelay runs `aval relay <sub>`.
 func runRelay(sub []string, flags uiFlags, c cmdIO) error {
-	if len(sub) > 0 && (sub[0] == "run" || sub[0] == "appserver") {
+	if len(sub) > 0 && (sub[0] == "run" || sub[0] == "appserver" || sub[0] == "simulate") {
 		return relayWithArgs(sub[0], sub[1:], c)
 	}
 	if len(sub) == 2 {
@@ -85,8 +85,11 @@ var relayHooks = map[string]func(cmdIO) error{
 
 // relayWithArgs runs the subcommands that take a free-form argument list.
 func relayWithArgs(name string, args []string, c cmdIO) error {
-	if name == "run" {
+	switch name {
+	case "run":
 		return relayRun(args, c)
+	case "simulate":
+		return relaySimulate(args, c)
 	}
 	return relayAppServer(args, c)
 }
