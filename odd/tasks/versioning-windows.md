@@ -52,7 +52,7 @@ and zsh tools that do not exist on Windows). Startup budget has no gate.
       tested with a simulated probe; symlink stays the default where it works.
 - [x] `feat(doctor)`: the deps check skips tools with no Windows version
       (Homebrew share plugins, zsh, tmux); doctor test with a Windows profile.
-- [ ] `test`: startup budget gate (< 100 ms, non-PTY command) running on
+- [x] `test`: startup budget gate (< 100 ms, non-PTY command) running on
       every OS in CI.
 
 Out of scope: MSI, Windows-specific shells, tools with no Windows version.
