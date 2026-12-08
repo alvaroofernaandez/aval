@@ -167,6 +167,13 @@ type Options struct {
 	Tree          func(cwd string, since time.Time) *relay.TreeFacts                // working tree facts since the session began; nil for none
 	Now           time.Time                                                         // the clock of SessionEnd and SessionStart(clear)
 	Owner         func() string                                                     // id of the Claude Code process, the handoff key beside cwd; nil or "" for cwd only
+	Calibration   Calibrations                                                      // where PreCompact learns the estimator ratio; nil for none
+}
+
+// Calibrations keeps the estimator's learned ratio per model.
+type Calibrations interface {
+	ReadCalibration() (map[string]float64, error)
+	WriteCalibration(map[string]float64) error
 }
 
 func (o Options) owner() string {
@@ -218,11 +225,14 @@ const maxReply = relay.BoundaryReplyMax
 // (plain stdout is the instruction channel of PreCompact). Input it cannot
 // use prints nothing: the native compaction runs as it would.
 func PreCompact(in io.Reader, out io.Writer, opt Options) {
-	c, cwd, ok := read(in, "", opt)
-	if !ok {
+	raw, err := io.ReadAll(io.LimitReader(in, 1<<20))
+	if err != nil {
 		return
 	}
-	_, _ = io.WriteString(out, relay.SteerText(opt.withRepo(c, cwd)))
+	if c, cwd, ok := read(bytes.NewReader(raw), "", opt); ok {
+		_, _ = io.WriteString(out, relay.SteerText(opt.withRepo(c, cwd)))
+	}
+	opt.calibrate(raw)
 }
 
 // SessionStart prints the capsule as additionalContext after a compaction

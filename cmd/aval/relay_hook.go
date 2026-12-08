@@ -30,7 +30,7 @@ func relayHook(name string, c cmdIO) {
 	}
 	opt := claudehook.Options{Repo: facts.Repo, CapsuleTokens: relayPolicy(c.env).CapsuleTokens, Now: time.Now(), Owner: facts.OwnerID, Plans: workfacts.Plans, Tree: workfacts.Tree}
 	if store, ok := relayStore(c.env); ok {
-		opt.Handoff = store
+		opt.Handoff, opt.Calibration = store, store
 		opt.Paused = func(dir string) bool { return store.Paused(repoRootOr(dir)) }
 		opt.Relayed = name == "relay-sessionstart" && store.RelayedSince(time.Now().Add(-relayHookRecent))
 	}
