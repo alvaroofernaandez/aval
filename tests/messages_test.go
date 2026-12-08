@@ -323,6 +323,8 @@ Health
                             [--by project|session|day|consumer] [--window 5h|7d] [--json] [--check]
   aval insights           audit of past sessions: complaints, errors, denials, skills, without content
                             [--since 30d] [--project X] [--json] [--out <file>]
+  aval history            fuzzy search across past sessions of every project, with the command to resume each
+                            <query> [--project X] [--since 90d] [--limit 10] [--json]
   aval deps               external tools aval relies on, and which are missing
                             [--json] [--layer harness|agent|env]
   aval bugreport          redacted archive of doctor, deps, versions and recent denials, to share
@@ -447,6 +449,8 @@ Salud
                             [--by project|session|day|consumer] [--window 5h|7d] [--json] [--check]
   aval insights           auditoría de sesiones pasadas: quejas, errores, bloqueos y skills, sin contenido
                             [--since 30d] [--project X] [--json] [--out <file>]
+  aval history            búsqueda difusa en las sesiones pasadas de todos los proyectos, con el comando para reanudar cada una
+                            <query> [--project X] [--since 90d] [--limit 10] [--json]
   aval deps               herramientas externas de las que depende aval, y cuáles faltan
                             [--json] [--layer harness|agent|env]
   aval bugreport          archivo redactado con doctor, deps, versiones y denegaciones recientes, para compartir

@@ -50,6 +50,7 @@ var englishCLI = catalog{
 	"cli.shot.ok":                    {other: "shot: OK - {count} screenshots in {dir}; no horizontal overflow, clipped text or overlapping controls. Look at them before claiming the fix."},
 	"cli.usage.cmd.usage":            {other: "tokens, cost or plan share per project, session, day and consumer"},
 	"cli.usage.cmd.insights":         {other: "audit of past sessions: complaints, errors, denials, skills, without content"},
+	"cli.usage.cmd.history":          {other: "fuzzy search across past sessions of every project, with the command to resume each"},
 	"cli.usage.cmd.deps":             {other: "external tools aval relies on, and which are missing"},
 	"cli.usage.cmd.bugreport":        {other: "redacted archive of doctor, deps, versions and recent denials, to share"},
 	"cli.usage.cmd.lint":             {other: "validate skills, links, hooks, MCP files and agent rules, offline"},
