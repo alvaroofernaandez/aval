@@ -8,6 +8,9 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
+
+	"github.com/alvaroofernaandez/aval/internal/appdirs"
 )
 
 // Version is the snapshot format this build reads and writes.
@@ -31,18 +34,16 @@ func (e *VersionError) Error() string {
 
 func (e *VersionError) Is(target error) bool { return target == ErrUnknownVersion }
 
-// StateDir is where aval core keeps its state: $XDG_STATE_HOME/aval/core, or
-// ~/.local/state/aval/core when the variable is unset or not absolute.
+// StateDir is where aval core keeps its state: aval/core under the state base
+// of internal/appdirs ($XDG_STATE_HOME, %LocalAppData% on Windows, else
+// ~/.local/state).
 func StateDir() (string, error) {
-	base := os.Getenv("XDG_STATE_HOME")
-	if !filepath.IsAbs(base) {
-		home, err := os.UserHomeDir()
-		if err != nil {
-			return "", err
-		}
-		base = filepath.Join(home, ".local", "state")
+	home, err := os.UserHomeDir()
+	if err != nil && !filepath.IsAbs(os.Getenv("XDG_STATE_HOME")) {
+		return "", err
 	}
-	return filepath.Join(base, "aval", "core"), nil
+	env := appdirs.Env{Getenv: os.Getenv, Home: home, GOOS: runtime.GOOS}
+	return filepath.Join(env.State(), "aval", "core"), nil
 }
 
 const (

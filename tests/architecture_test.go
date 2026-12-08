@@ -37,7 +37,7 @@ type archRule struct {
 
 // archRules is the allowlist. The first rule whose pkg matches wins; a package
 // no rule matches is itself a violation, so a new package forces a decision.
-// internal/testenv is allowed from any test import and from no production one;
+// internal/appdirs is allowed from any import; internal/testenv from any test import and from no production one;
 // nothing may import cmd/aval. Changing this table needs an ADR (docs/adr).
 var archRules = []archRule{
 	{pkg: "cmd/aval", allow: []string{"internal/*"}, why: "composition root: wires every package"},
@@ -69,6 +69,7 @@ var archRules = []archRule{
 	{pkg: "internal/relay/adapter/acp", allow: []string{"internal/relay", "internal/relay/adapter/jsonrpc"}, why: "ACP client: shares the JSON-RPC transport (ADR 0002, 2026-12-07)"},
 	{pkg: "internal/relay/adapter/appserver", allow: []string{"internal/relay", "internal/relay/adapter/jsonrpc"}, why: "Codex app-server client: shares the JSON-RPC transport (ADR 0002, 2026-12-07)"},
 	{pkg: "internal/relay/*", allow: []string{"internal/relay"}, why: "relay adapters: state files, runtime shims, facts"},
+	{pkg: "internal/appdirs", why: "leaf: config, cache and state directories per system, importable from anywhere (ADR 0002, 2026-12-08)"},
 	{pkg: "internal/testenv", why: "leaf: test-only helpers"},
 	{pkg: "tools/*", why: "leaf: build-time tools"},
 	{pkg: "tests", why: "repository checks: drive the binary, import nothing internal"},
@@ -88,6 +89,7 @@ const archMaxExceptions = 0
 const (
 	archCmd     = "cmd/aval"
 	archTestenv = "internal/testenv"
+	archAppdirs = "internal/appdirs"
 )
 
 // --- the graph ------------------------------------------------------------------
@@ -238,6 +240,8 @@ func archCheck(g *archGraph) []archViolation {
 			switch {
 			case to == archCmd:
 				ok = false
+			case to == archAppdirs:
+				ok = true
 			case to == archTestenv:
 				ok = !prod
 			default:
@@ -444,7 +448,7 @@ func archModel(g *archGraph) string {
 		}
 		fmt.Fprintf(&b, "| `%s` | %s | %s | %s |\n", r.pkg, code(r.allow), tests, r.why)
 	}
-	b.WriteString("\nEverywhere: `internal/testenv` only from test files, and nothing imports `cmd/aval`.\n\n")
+	b.WriteString("\nEverywhere: `internal/appdirs` from any package, `internal/testenv` only from test files, and nothing imports `cmd/aval`.\n\n")
 	fmt.Fprintf(&b, "## Exceptions\n\n%d counted exceptions. The list may shrink, never grow.\n", len(archExceptions))
 	for _, k := range archSorted(archExceptions) {
 		fmt.Fprintf(&b, "\n- `%s`: %s\n", k, archExceptions[k])

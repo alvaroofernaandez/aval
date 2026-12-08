@@ -22,6 +22,7 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/agent/rateguard"
 	"github.com/alvaroofernaandez/aval/internal/agent/repoprofile"
 	"github.com/alvaroofernaandez/aval/internal/agent/rtkhook"
+	"github.com/alvaroofernaandez/aval/internal/appdirs"
 	"github.com/alvaroofernaandez/aval/internal/core/doctor"
 	"github.com/alvaroofernaandez/aval/internal/core/secrets"
 	"github.com/alvaroofernaandez/aval/internal/deck"
@@ -125,12 +126,9 @@ func lessonsOptions(getenv func(string) string) lessons.Options {
 	if dir == "" && home != "" {
 		dir = filepath.Join(home, ".claude", "lessons")
 	}
-	state := getenv("XDG_STATE_HOME")
-	if state == "" && home != "" {
-		state = filepath.Join(home, ".local", "state")
-	}
-	if state != "" {
-		state = filepath.Join(state, "aval", "lessons")
+	state := ""
+	if base := (appdirs.Env{Getenv: getenv, Home: home, GOOS: runtime.GOOS}).State(); home != "" || filepath.IsAbs(base) {
+		state = filepath.Join(base, "aval", "lessons")
 	}
 	return lessons.Options{Dir: dir, StateDir: state}
 }

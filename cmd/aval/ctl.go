@@ -7,10 +7,12 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"text/tabwriter"
 	"time"
 
+	"github.com/alvaroofernaandez/aval/internal/appdirs"
 	"github.com/alvaroofernaandez/aval/internal/core/api"
 	"github.com/alvaroofernaandez/aval/internal/core/client"
 	"github.com/alvaroofernaandez/aval/internal/core/genui"
@@ -269,10 +271,6 @@ func ctlLs(k *client.Conn, a ctlArgs, c cmdIO) error {
 
 // coreStateDir is model.StateDir over an injected environment.
 func coreStateDir(env func(string) string) string {
-	base := env("XDG_STATE_HOME")
-	if !filepath.IsAbs(base) {
-		home, _ := userHomeDir(env)
-		base = filepath.Join(home, ".local", "state")
-	}
-	return filepath.Join(base, "aval", "core")
+	home, _ := userHomeDir(env)
+	return filepath.Join(appdirs.Env{Getenv: env, Home: home, GOOS: runtime.GOOS}.State(), "aval", "core")
 }
