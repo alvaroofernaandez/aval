@@ -101,6 +101,9 @@ func readRelayDoctor(c cmdIO) (relayDoctorReport, error) {
 	if _, err := os.Stat(mod); err == nil {
 		facts.ModInstalled = true
 	}
+	if store, ok := relayStore(c.env); ok {
+		facts.Ratios, _ = store.ReadCalibration()
+	}
 	if w, ok := env[envWindow].(string); ok {
 		facts.Window, _ = strconv.Atoi(w)
 	}
@@ -163,9 +166,10 @@ func relayDoctorCmd(asJSON bool, flags uiFlags, c cmdIO) error {
 }
 
 var doctorKeys = map[string]string{
-	relay.FindModNotLoaded:    i18n.Key("cli.relay.doctor.mod"),
-	relay.FindWindowMismatch:  i18n.Key("cli.relay.doctor.window"),
-	relay.FindSlowSessionHook: i18n.Key("cli.relay.doctor.slow"),
+	relay.FindModNotLoaded:     i18n.Key("cli.relay.doctor.mod"),
+	relay.FindWindowMismatch:   i18n.Key("cli.relay.doctor.window"),
+	relay.FindSlowSessionHook:  i18n.Key("cli.relay.doctor.slow"),
+	relay.FindCalibrationDrift: i18n.Key("cli.relay.doctor.drift"),
 }
 
 func printRelayDoctor(rep relayDoctorReport, flags uiFlags, c cmdIO) error {

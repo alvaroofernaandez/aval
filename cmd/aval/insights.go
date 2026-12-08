@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/alvaroofernaandez/aval/internal/agent/insights"
+	"github.com/alvaroofernaandez/aval/internal/agent/skills"
 	"github.com/alvaroofernaandez/aval/internal/agent/transcript"
 	"github.com/alvaroofernaandez/aval/internal/agent/usage"
 )
@@ -69,6 +70,20 @@ func insightsRoots(c cmdIO, home string) []fs.FS {
 	return roots
 }
 
+// installedSkillNames lists the user and plugin skills that are not switched
+// off; project skills depend on the directory and stay out, so the report does
+// not change with where the command runs.
+func installedSkillNames(home string) []string {
+	k := skillsCtx{home: home}
+	var names []string
+	for _, s := range skills.Discover(k.sources(), k.overrides()) {
+		if s.State != skills.Off {
+			names = append(names, s.Name)
+		}
+	}
+	return names
+}
+
 // runInsights is `aval insights`: a content-free audit of the local Claude
 // Code transcripts. It only reads them, never touches the network, and writes
 // a file only with --out, --propose (a patch in the cache) or --apply (new
@@ -100,6 +115,7 @@ func runInsights(args []string, c cmdIO) error {
 	if err != nil {
 		return err
 	}
+	rep.MarkUnused(installedSkillNames(home))
 	var buf bytes.Buffer
 	if f.asJSON {
 		err = insights.RenderJSON(&buf, rep)

@@ -27,7 +27,7 @@ func TestRelayCommit_AppendsOneMetric(t *testing.T) {
 		t.Fatalf("metrics %+v, %v; want exactly one", got, err)
 	}
 	m := got[0]
-	if m.Session != "session-a" || m.Trigger != "auto" || m.Action != "replace" || m.Source != "exact" ||
+	if m.Session != "session-a" || m.Trigger != "auto-compact" || m.Action != "replace" || m.Source != "exact" ||
 		m.Before != 63_795 || m.After != 61_000 || m.At.IsZero() || m.Repo == "" {
 		t.Fatalf("metric %+v", m)
 	}

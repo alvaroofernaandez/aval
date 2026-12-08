@@ -43,6 +43,7 @@
       "count": 1
     }
   ],
+  "unused_skills": [],
   "compactions": {
     "auto": 1,
     "manual": 0,

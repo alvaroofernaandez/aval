@@ -125,6 +125,7 @@ var spanishCLI = catalog{
 	"cli.relay.doctor.limit":         {other: "{runtime}: aval no puede compactar antes que el runtime; el relay solo sigue su propia compactacion"},
 	"cli.relay.doctor.limit.label":   {other: "limite"},
 	"cli.relay.doctor.slow":          {other: "un hook de SessionStart se ejecuta tras cada relay y puede ser lento: {detail}"},
+	"cli.relay.doctor.drift":         {other: "la estimación de tokens de {detail} se alejó del recuento real más allá del margen asumido; el relay puede dispararse pronto o tarde"},
 	"cli.relay.doctor.limit.user":    {other: "{runtime}: model_auto_compact_token_limit es tuyo, asi que aval lo dejo; el relay compacta donde lo fijaste"},
 	"cli.relay.log.row":              {other: "{at}  {trigger}  {action}  {before} a {after}"},
 	"cli.usage.cmd.review":           {other: "nivel de riesgo según git y lentes de revisión"},

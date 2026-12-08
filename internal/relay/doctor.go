@@ -1,10 +1,18 @@
 package relay
 
+import (
+	"fmt"
+	"maps"
+	"math"
+	"slices"
+)
+
 // Finding codes the doctor reports.
 const (
-	FindModNotLoaded    = "mod-not-loaded"
-	FindWindowMismatch  = "window-mismatch"
-	FindSlowSessionHook = "slow-session-start"
+	FindModNotLoaded     = "mod-not-loaded"
+	FindWindowMismatch   = "window-mismatch"
+	FindSlowSessionHook  = "slow-session-start"
+	FindCalibrationDrift = "calibration-drift"
 )
 
 // SlowHookSeconds is the declared timeout above which a third-party
@@ -20,11 +28,12 @@ type Finding struct {
 // Facts is what the doctor reads; every field comes from local state.
 type Facts struct {
 	Enabled      bool
-	ModListed    bool     // the mod directory is in CLAUDE_CODE_PLUGIN_DIRS
-	ModInstalled bool     // the mod directory exists
-	Window       int      // CLAUDE_CODE_AUTO_COMPACT_WINDOW, 0 unset
-	WantWindow   int      // hard tokens plus the engine's buffer
-	SlowHooks    []string // SessionStart commands declared slower than SlowHookSeconds
+	ModListed    bool               // the mod directory is in CLAUDE_CODE_PLUGIN_DIRS
+	ModInstalled bool               // the mod directory exists
+	Window       int                // CLAUDE_CODE_AUTO_COMPACT_WINDOW, 0 unset
+	WantWindow   int                // hard tokens plus the engine's buffer
+	SlowHooks    []string           // SessionStart commands declared slower than SlowHookSeconds
+	Ratios       map[string]float64 // learned estimator ratio per model
 }
 
 // Diagnose returns the findings for f; a relay that is off has none.
@@ -41,6 +50,18 @@ func Diagnose(f Facts) []Finding {
 	}
 	for _, h := range f.SlowHooks {
 		out = append(out, Finding{Code: FindSlowSessionHook, Detail: h})
+	}
+	return append(out, drift(f.Ratios)...)
+}
+
+// drift flags a model whose learned ratio left the error bound the estimate
+// assumes: the transcript reading is then off by more than the relay allows.
+func drift(ratios map[string]float64) []Finding {
+	var out []Finding
+	for _, m := range slices.Sorted(maps.Keys(ratios)) {
+		if r := ratios[m]; math.Abs(r-1) > transcriptErrPct {
+			out = append(out, Finding{Code: FindCalibrationDrift, Detail: fmt.Sprintf("%s x%.2f", m, r)})
+		}
 	}
 	return out
 }

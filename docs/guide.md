@@ -767,7 +767,8 @@ the window consumed, not to the plan); `usage.budget.daemon.5h 2000000` is a pla
 **Insights** (`aval insights [--since 30d] [--project X] [--json] [--out <file>]`). An audit of how the harness behaves, from
 the Claude Code transcripts already on disk (`projects/**/*.jsonl` under `CLAUDE_CONFIG_DIR`, else `~/.config/claude` and
 `~/.claude`). It counts six things: complaint signals in Spanish (`otra vez`, `te dije`, `no era eso`, `revierte`, and
-`para` as a whole message), tool errors by tool and type, guard and hook denials by rule, skills used, compactions and
+`para` as a whole message), tool errors by tool and type, guard and hook denials by rule, skills used (and, as
+`unused_skills`, the installed user and plugin skills that were never invoked), compactions and
 interruptions. It then ranks them by count times the turns one occurrence is estimated to cost, with one suggestion each.
 The report holds counters and tool, rule and skill names only: the text of a prompt, a command or a result never reaches
 it. Lines that are not valid JSON are skipped and counted under `corrupt`. It reads one line at a time, opens no network
@@ -1318,6 +1319,19 @@ aval relay doctor    # mod loaded, window matches, slow SessionStart hooks; exit
   - An agent that sends no `usage_update` is measured from the text it streams.
 - Each applied relay is one line of `~/.local/state/aval/relay/metrics.jsonl` (mode 0600),
   written when the mod first measures the new context; `status` and `log` read it.
+  The format is stable (the relay simulator reads it): `at`, `session_id`, `trigger`,
+  `action`, `source`, `tokens_before`, `tokens_after`, `floor` and `repo`. `trigger` is one
+  of `boundary-commit`, `boundary-plan`, `auto-compact` or `manual-clear` (`cold-cache` is
+  reserved and not written yet); the mod's own `relay` trigger and the `plugin` and `measure`
+  records keep their names. Fields are only ever added, never renamed. Appending is one write
+  with no config read.
+- The estimator's learned ratio per model is `calibration.json` beside it, and `aval relay
+  doctor` reports a `calibration-drift` finding when a ratio leaves the assumed 15% bound.
+  Nothing writes the ratios yet: they come from the relay simulator.
+- `relay.note = on` (off by default; `aval config set relay.note on`) opts in to a short
+  handoff note written by the model before a boundary clear. The rules are in place (at most
+  300 words, skipped when the transcript moved more than 20k tokens or the rate limit is at
+  95% or more, never delays a relay); the background model call is not wired yet.
 - After that first measure the mod starts `aval relay notify`, without waiting for it: a
   notification such as `Relayed 201k → 38k` through osascript on macOS, notify-send on
   Linux (an OSC 9 terminal sequence without it), or a PowerShell toast on Windows and WSL.

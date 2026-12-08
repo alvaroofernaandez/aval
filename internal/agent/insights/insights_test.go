@@ -22,6 +22,19 @@ func use(id, name string) transcript.Event {
 	return transcript.Event{Role: "assistant", ToolUses: []transcript.ToolUse{{ID: id, Name: name}}}
 }
 
+func TestMarkUnusedListsInstalledSkillsWithoutInvocations(t *testing.T) {
+	r := Report{Skills: []Count{{"aval-tdd", 2}, {"plug:review", 1}}}
+	r.MarkUnused([]string{"zeta", "aval-tdd", "review", "alpha", "bad name", "alpha"})
+	if want := []string{"alpha", "other", "zeta"}; !reflect.DeepEqual(r.UnusedSkills, want) {
+		t.Errorf("unused = %+v, want %+v", r.UnusedSkills, want)
+	}
+	var empty Report
+	empty.MarkUnused(nil)
+	if empty.UnusedSkills == nil || len(empty.UnusedSkills) != 0 {
+		t.Errorf("no installed skills must give an empty list, got %#v", empty.UnusedSkills)
+	}
+}
+
 func collect(evs ...transcript.Event) Report {
 	c := NewCollector()
 	for _, e := range evs {

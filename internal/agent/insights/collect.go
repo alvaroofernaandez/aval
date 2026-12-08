@@ -8,6 +8,28 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/agent/transcript"
 )
 
+// MarkUnused records which of the installed skills no transcript invoked. A
+// plugin skill is invoked as "plugin:name", so that counts as use of "name".
+func (r *Report) MarkUnused(installed []string) {
+	used := map[string]bool{}
+	for _, c := range r.Skills {
+		used[c.Name] = true
+		if i := strings.LastIndex(c.Name, ":"); i >= 0 {
+			used[c.Name[i+1:]] = true
+		}
+	}
+	seen := map[string]bool{}
+	r.UnusedSkills = []string{}
+	for _, n := range installed {
+		n = safeName(n)
+		if !used[n] && !seen[n] {
+			seen[n] = true
+			r.UnusedSkills = append(r.UnusedSkills, n)
+		}
+	}
+	sort.Strings(r.UnusedSkills)
+}
+
 // Collect streams the transcripts under fsys into a Report.
 func Collect(fsys fs.FS, opt transcript.Options) (Report, error) {
 	return CollectAll([]fs.FS{fsys}, opt)

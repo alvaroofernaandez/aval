@@ -119,6 +119,27 @@ func TestInsightsWritesOnlyWithOutAndOpensNoNetwork(t *testing.T) {
 	}
 }
 
+func TestInsightsReportsInstalledSkillsNeverUsed(t *testing.T) {
+	fixedInsightsClock(t)
+	env, home := insightsEnv(t)
+	for _, n := range []string{"aval-tdd", "never-used"} {
+		dir := filepath.Join(home, ".claude", "skills", n)
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "SKILL.md"), []byte("---\nname: "+n+"\ndescription: d\n---\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r := runIn(t, env, "", "insights", "--json")
+	if r.code != 0 || !strings.Contains(r.stdout, `"unused_skills": [`+"\n"+`    "never-used"`+"\n  ]") {
+		t.Fatalf("exit %d stdout %s stderr %q", r.code, r.stdout, r.stderr)
+	}
+	if txt := runIn(t, env, "", "insights"); !strings.Contains(txt.stdout, "never-used") {
+		t.Errorf("text report lacks the unused skill:\n%s", txt.stdout)
+	}
+}
+
 func TestInsightsRejectsBadArguments(t *testing.T) {
 	env, _ := insightsEnv(t)
 	for _, args := range [][]string{{"insights", "--since", "soon"}, {"insights", "extra"}, {"insights", "--bogus"}} {
