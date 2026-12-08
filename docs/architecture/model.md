@@ -76,6 +76,7 @@ flowchart TD
   cmd_aval --> relay_adapter_workfacts
   cmd_aval --> relay_runtime
   cmd_aval --> relay_runtime_hookdialect
+  cmd_aval --> relay_simulate
   cmd_aval --> release
   cmd_aval --> term
   cmd_aval --> ui
