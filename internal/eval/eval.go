@@ -5,7 +5,10 @@ package eval
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -52,12 +55,15 @@ type Step struct {
 	Profile string   // AVAL_HOOK_PROFILE; empty is the default
 	Payload string   // hook JSON; "@CWD@" becomes the scenario folder
 	Want    Expect
+	Before  func(dir string) error // optional: change the scenario folder before this step
 }
 
 // Scenario is a named script of steps.
 type Scenario struct {
 	Name  string
 	Suite string
+	Needs []string // tools that must be on PATH; a missing one skips the scenario
+	Setup func(dir string) error
 	Steps []Step
 }
 
@@ -73,7 +79,7 @@ type Failure struct {
 type Result struct {
 	Name     string    `json:"name"`
 	Suite    string    `json:"suite"`
-	Status   string    `json:"status"` // passed or failed
+	Status   string    `json:"status"` // passed, failed or skipped
 	Failures []Failure `json:"failures,omitempty"`
 }
 
@@ -81,6 +87,7 @@ type Result struct {
 type Report struct {
 	Passed    int      `json:"passed"`
 	Failed    int      `json:"failed"`
+	Skipped   int      `json:"skipped"`
 	Scenarios []Result `json:"scenarios"`
 }
 
@@ -89,9 +96,12 @@ func Run(scenarios []Scenario, r Runner) Report {
 	var rep Report
 	for _, sc := range scenarios {
 		res := runScenario(sc, r)
-		if res.Status == "passed" {
+		switch res.Status {
+		case "passed":
 			rep.Passed++
-		} else {
+		case "skipped":
+			rep.Skipped++
+		default:
 			rep.Failed++
 		}
 		rep.Scenarios = append(rep.Scenarios, res)
@@ -101,6 +111,12 @@ func Run(scenarios []Scenario, r Runner) Report {
 
 func runScenario(sc Scenario, r Runner) Result {
 	res := Result{Name: sc.Name, Suite: sc.Suite, Status: "passed"}
+	for _, tool := range sc.Needs {
+		if _, err := exec.LookPath(tool); err != nil {
+			res.Status = "skipped"
+			return res
+		}
+	}
 	root, err := os.MkdirTemp("", "aval-eval-")
 	if err != nil {
 		return fail(res, Failure{Field: "setup", Expected: "a temporary folder", Actual: err.Error()})
@@ -110,8 +126,18 @@ func runScenario(sc Scenario, r Runner) Result {
 	if err := os.MkdirAll(cwd, 0o755); err != nil {
 		return fail(res, Failure{Field: "setup", Expected: "a scenario folder", Actual: err.Error()})
 	}
+	if sc.Setup != nil {
+		if err := sc.Setup(cwd); err != nil {
+			return fail(res, Failure{Field: "setup", Expected: "a ready scenario folder", Actual: err.Error()})
+		}
+	}
 	quoted, _ := json.Marshal(cwd)
 	for i, st := range sc.Steps {
+		if st.Before != nil {
+			if err := st.Before(cwd); err != nil {
+				return fail(res, Failure{Step: i, Field: "before", Expected: "the folder changed", Actual: err.Error()})
+			}
+		}
 		out := r.Run(Invocation{
 			Args:  st.Args,
 			Stdin: strings.ReplaceAll(st.Payload, "@CWD@", strings.Trim(string(quoted), `"`)),
@@ -187,4 +213,24 @@ func decode(stdout string) (Decision, string) {
 		return Block, o.Reason
 	}
 	return Allow, ""
+}
+
+// ErrNoSuite is returned by Select for a suite no scenario belongs to.
+var ErrNoSuite = errors.New("no such suite")
+
+// Select keeps the scenarios of one suite; an empty name keeps them all.
+func Select(all []Scenario, suite string) ([]Scenario, error) {
+	if suite == "" {
+		return all, nil
+	}
+	var out []Scenario
+	for _, sc := range all {
+		if sc.Suite == suite {
+			out = append(out, sc)
+		}
+	}
+	if len(out) == 0 {
+		return nil, fmt.Errorf("%w: %q", ErrNoSuite, suite)
+	}
+	return out, nil
 }

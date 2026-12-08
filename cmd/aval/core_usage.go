@@ -45,7 +45,7 @@ var commands = []command{
 	{"deps", "[--json] [--layer harness|agent|env]", "Health"},
 	{"bugreport", "[--out FILE] [--preview] [--no-logs]", "Health"},
 	{"lint", "[path] [--json]", "Health"},
-	{"eval", "[--json]", "Health"},
+	{"eval", "[--suite X] [--json]", "Health"},
 	{"review", "assess [--base] [--json]", "Agent tooling"},
 	{"config", "[list | get <key> | set <key> <value> | path]", "Setup"},
 	{"restore", "[--list | latest | <id> | --pin <id>]", "Undo"},

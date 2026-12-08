@@ -21,7 +21,7 @@ func (hookRunner) Run(in eval.Invocation) eval.Output {
 	return eval.Output{Stdout: out.String(), Stderr: errb.String(), Exit: code}
 }
 
-// runEval is `aval eval [--json]`: it replays the default suite of
+// runEval is `aval eval [--suite X] [--json]`: it replays the default suite of
 // scripted agent actions against the real hooks and exits 1 (errChecksFailed)
 // when a scenario's reaction differs from the expected one. No network, no model.
 func runEval(args []string, flags uiFlags, c cmdIO) error {
@@ -35,6 +35,7 @@ func runEval(args []string, flags uiFlags, c cmdIO) error {
 func runEvalWith(args []string, c cmdIO, r eval.Runner, tr i18n.Translator) error {
 	fs := newFlagSet("eval", io.Discard)
 	asJSON := fs.Bool("json", false, "print the report as JSON")
+	suite := fs.String("suite", "", "run only this suite")
 	usage := tr.T("cli.eval.usage", nil)
 	if err := fs.Parse(args); err != nil {
 		return &usageError{msg: usage + ": " + err.Error(), err: err}
@@ -42,7 +43,11 @@ func runEvalWith(args []string, c cmdIO, r eval.Runner, tr i18n.Translator) erro
 	if fs.NArg() > 0 {
 		return newUsage(fmt.Sprintf("%s: unexpected argument %q", usage, strings.Join(fs.Args(), " ")))
 	}
-	rep := eval.Run(eval.Default(), r)
+	scenarios, err := eval.Select(eval.Default(), *suite)
+	if err != nil {
+		return err
+	}
+	rep := eval.Run(scenarios, r)
 	if *asJSON {
 		enc := json.NewEncoder(c.stdout)
 		enc.SetIndent("", "  ")
@@ -65,5 +70,5 @@ func printEvalText(w io.Writer, rep eval.Report, tr i18n.Translator) {
 			fmt.Fprintf(w, "       step %d %s: expected %s, actual %s\n", f.Step, f.Field, f.Expected, f.Actual)
 		}
 	}
-	fmt.Fprintln(w, tr.T("cli.eval.summary", i18n.Args{"passed": rep.Passed, "failed": rep.Failed}))
+	fmt.Fprintln(w, tr.T("cli.eval.summary", i18n.Args{"passed": rep.Passed, "failed": rep.Failed, "skipped": rep.Skipped}))
 }
