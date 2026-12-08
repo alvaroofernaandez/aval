@@ -3,6 +3,7 @@ package plan
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/alvaroofernaandez/aval/internal/core/manifest"
@@ -172,5 +173,23 @@ func TestCountsAreReportedForTheUI(t *testing.T) {
 	}
 	if got := p.Total(); got != 6 { // 1 + 1 + 4
 		t.Errorf("Total() = %d, want 6", got)
+	}
+}
+
+func TestPreselectKeepsOnlyTheNamedGroups(t *testing.T) {
+	repo := t.TempDir()
+	p, err := Build(testManifest(t, repo), Options{Repo: repo, Home: "/home/u", GOOS: "linux"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.Preselect([]string{"claude", "skills", "absent-on-this-os"})
+	var got []string
+	for _, g := range p.Groups {
+		if g.Selected {
+			got = append(got, g.ID)
+		}
+	}
+	if strings.Join(got, ",") != "claude,skills" {
+		t.Errorf("selected = %v, want claude,skills", got)
 	}
 }

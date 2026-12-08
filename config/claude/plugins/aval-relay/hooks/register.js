@@ -5,7 +5,7 @@
 // next(e) and starts no process (ADR 0007). Any error, timeout or non-zero
 // exit falls to ladder level 1: Claude Code compacts natively, steered by the
 // fixed STEER text. A capsule that cannot be applied falls the same way.
-import { newSessionId, envelope, answer, steered, nextPending, measured, boundaryEnvelope, boundaryText, measureEnvelope, withCompactionWindow, refusedEnvelope } from "./logic.js";
+import { newSessionId, envelope, answer, steered, nextPending, measured, boundaryEnvelope, boundaryText, measureEnvelope, withCompactionWindow, refusedEnvelope, compactTrigger } from "./logic.js";
 
 const TIMEOUT_MS = 2000;
 const MEASURE_MIN_TOKENS = 50000; // payload guard only: below any threshold, send no messages
@@ -15,6 +15,7 @@ let commitPending = false;
 let submitPending = null; // ladder level 3: the prompt of the new session
 let clearing = false; // a level 3 clear is waiting in Claude Code's queue
 let lastPrompt = ""; // the latest prompt submitted, the request in flight
+let ownCompact = false; // compactIfDue's $.session.compact() is pending (#348)
 
 async function relayOn($) {
   return (await $.env.get("AVAL_RELAY")) === "1";
@@ -47,10 +48,13 @@ async function compactIfDue($) {
   if (!Array.isArray(messages)) return; // a denied read
   const resp = await aval($, ["compact"], measureEnvelope(messages, usage, session, lastPrompt));
   if (resp && resp.version === 1 && resp.action === "relay") {
+    ownCompact = true;
     const work = $.session.compact().then(
       (r) => r && r.skip && reportRefused($, usage, `skipped: ${r.skip}`),
       (err) => reportRefused($, usage, String((err && err.message) || err)),
-    );
+    ).finally(() => {
+      ownCompact = false;
+    });
     $.session.waitUntil(work, { label: "aval-relay compact" });
   }
 }
@@ -67,10 +71,12 @@ async function reportRefused($, usage, reason) {
 export const register = (on) => {
   on("session.compact", async ($, e, next) => {
     if (fromSubagent(e) || !(await relayOn($))) return next(e);
+    const own = ownCompact && e.trigger === "plugin";
+    if (own) ownCompact = false;
     let resp;
     try {
       const usage = await $.session.usage();
-      resp = await aval($, ["compact"], envelope(e, usage, session, lastPrompt));
+      resp = await aval($, ["compact"], envelope({ ...e, trigger: compactTrigger(e.trigger, own) }, usage, session, lastPrompt));
     } catch {
       return next(steered(e, null));
     }

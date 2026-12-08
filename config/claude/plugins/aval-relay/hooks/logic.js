@@ -202,3 +202,12 @@ export function refusedEnvelope(usage, sessionId, reason) {
   env.reason = reason;
   return env;
 }
+
+/**
+ * The trigger to forward for a session.compact: `relay` when it is the
+ * compaction the mod started itself (`$.session.compact()` reaches every hook
+ * as `plugin`), as received otherwise, so another mod's compaction passes.
+ */
+export function compactTrigger(trigger, own) {
+  return own && trigger === "plugin" ? "relay" : trigger;
+}

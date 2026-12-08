@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"time"
@@ -23,6 +24,8 @@ type Target struct {
 	Args   []string
 	Stdin  []byte
 	Budget time.Duration
+	Exe    string // runs this program instead of aval (zsh)
+	Skip   string // why the target is not measured here; empty when it is
 }
 
 // Measure runs a target once and returns how long it took.
@@ -46,6 +49,7 @@ type BenchRow struct {
 	MaxMs    float64 `json:"max_ms"`
 	BudgetMs float64 `json:"budget_ms"`
 	Over     bool    `json:"over"`
+	Skipped  bool    `json:"skipped,omitempty"`
 }
 
 // BenchReport is the result of Bench.
@@ -77,6 +81,10 @@ func Bench(opt BenchOptions) (*BenchReport, error) {
 	}
 	rep := &BenchReport{}
 	for _, t := range targets {
+		if t.Skip != "" {
+			rep.Rows = append(rep.Rows, BenchRow{Group: t.Group, Name: t.Name, BudgetMs: ms(t.Budget), Skipped: true})
+			continue
+		}
 		if _, err := opt.Measure(t); err != nil {
 			return nil, fmt.Errorf("%s: %w", t.Name, err)
 		}
@@ -94,7 +102,7 @@ func Bench(opt BenchOptions) (*BenchReport, error) {
 			P50Ms:    round(percentile(samples, 0.50)),
 			P95Ms:    round(percentile(samples, 0.95)),
 			MaxMs:    round(samples[len(samples)-1]),
-			BudgetMs: float64(t.Budget) / float64(time.Millisecond),
+			BudgetMs: ms(t.Budget),
 		}
 		row.Over = row.P95Ms > row.BudgetMs
 		rep.Over = rep.Over || row.Over
@@ -134,6 +142,7 @@ func BenchTargets(home string, hookBudget time.Duration) []Target {
 		"session_id": "aval-budget", "hook_event_name": "PreToolUse", "tool_name": "Bash",
 		"cwd": benchRepo(home), "tool_input": map[string]string{"command": benchDeclared},
 	})
+	root := filepath.Dir(benchRepo(home))
 	return append(out, Target{
 		Group: "hooks", Name: "hook secrets-wrap (declared)",
 		Args: []string{"hook", "secrets-wrap"}, Stdin: declared,
@@ -141,22 +150,56 @@ func BenchTargets(home string, hookBudget time.Duration) []Target {
 	}, Target{
 		Group: "statusline", Name: "statusline", Args: []string{"statusline"},
 		Stdin: []byte(statuslinePayload), Budget: hookBudget,
-	})
+	}, Target{
+		Group: "doctor", Name: "doctor", Args: []string{"--repo", root, "doctor"}, Budget: cliBudget,
+	}, Target{
+		Group: "sync", Name: "sync --dry-run", Args: []string{"--repo", root, "sync", "--dry-run"}, Budget: cliBudget,
+	}, zshTarget())
 }
+
+func ms(d time.Duration) float64 { return float64(d) / float64(time.Millisecond) }
+
+// zshTarget is the interactive shell startup. zsh runs on macOS and Linux
+// only; anywhere else, or without zsh on PATH, the target is reported skipped.
+func zshTarget() Target {
+	t := Target{Group: "zsh", Name: "zsh startup", Args: []string{"-i", "-c", "exit"}, Budget: zshBudget}
+	if runtime.GOOS != "darwin" && runtime.GOOS != "linux" {
+		t.Skip = "zsh startup is measured on macOS and Linux only"
+		return t
+	}
+	exe, err := exec.LookPath("zsh")
+	if err != nil {
+		t.Skip = "zsh not found on PATH"
+		return t
+	}
+	t.Exe = exe
+	return t
+}
+
+// cliBudget is the offline ceiling of a CLI command (v0.3.0); zshBudget is the
+// interactive startup budget of tests/shell_startup_test.go.
+const (
+	cliBudget = time.Second
+	zshBudget = 80 * time.Millisecond
+)
 
 // benchDeclared is the command the bench repository's manifest declares.
 const benchDeclared = "npm run deploy"
 
 func benchRepo(home string) string { return filepath.Join(home, "bench-repo", "web") }
 
-// SeedBenchRepo writes the repository the declared-rewrite target runs in: a
-// .git folder and a manifest that declares benchDeclared, one level up.
+// SeedBenchRepo writes the repository the bench targets run in: a .git folder,
+// an empty install.manifest (doctor and sync) and, one level up, a secrets
+// manifest that declares benchDeclared.
 func SeedBenchRepo(home string) error {
 	root := filepath.Dir(benchRepo(home))
 	for _, d := range []string{filepath.Join(root, ".git"), filepath.Join(root, ".aval"), benchRepo(home)} {
 		if err := os.MkdirAll(d, 0o755); err != nil {
 			return err
 		}
+	}
+	if err := os.WriteFile(filepath.Join(root, "install.manifest"), []byte("# bench\n"), 0o644); err != nil {
+		return err
 	}
 	return os.WriteFile(filepath.Join(root, ".aval", "secrets.manifest"), []byte("run "+benchDeclared+"\n"), 0o644)
 }
@@ -191,6 +234,9 @@ func ExecMeasure(exe, home string, timeout time.Duration) Measure {
 	return func(t Target) (time.Duration, error) {
 		ctx, cancel := context.WithTimeout(context.Background(), timeout)
 		defer cancel()
+		if t.Exe != "" {
+			exe = t.Exe
+		}
 		cmd := exec.CommandContext(ctx, exe, t.Args...)
 		cmd.Stdin = bytes.NewReader(t.Stdin)
 		cmd.Dir = home

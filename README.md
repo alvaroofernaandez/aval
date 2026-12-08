@@ -221,7 +221,11 @@ Views:
 aval install                  # TUI: welcome, select, install, done
 aval install --yes --dry-run  # no TUI: shows what it would do, touches nothing
 aval install --yes            # no TUI: installs everything that applies (--copy copies instead of linking)
+aval profiles                 # the install profiles: minimal, web and go, with their entry counts
+aval install --profile go     # TUI with that profile's groups ticked; add --yes to install only them
 ```
+
+A profile is a named set of groups declared in `install.manifest` (at most three). Without `--profile`, nothing changes: every group is offered and `--yes` installs them all.
 
 Nothing is deleted: anything in the way moves to `~/.aval-backup` first. Without a terminal and without `--yes`, `aval install` stops with a clear error instead of opening a TUI.
 

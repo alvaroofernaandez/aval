@@ -138,3 +138,15 @@ among the leaves: the parsing is a port of the herdr-app `diff-review` mod and
 not core domain, and no other `core/*` package needs it. `archRules` gets a
 rule of its own for `internal/core/api` ahead of the `internal/core/*`
 wildcard, which keeps its rule for every other core package.
+
+### 2026-12-08 (transcript reader)
+
+`internal/agent/transcript` is the one reader of Claude Code session transcripts
+(issue #28, plan `odd/tasks/v07-milestones.md`): a streaming JSONL scanner that
+yields normalized events and imports nothing internal. `internal/agent/insights`
+may import it, and nothing else: the extractors fold its events, and the later
+readers (`aval history`, `aval insights --propose`) must read transcripts through
+the same scanner instead of each carrying a copy of the line handling, the size
+caps and the corrupt-line accounting. `archRules` gets a rule of its own for
+`insights` ahead of the `internal/agent/*` wildcard; the reader stays under that
+wildcard.

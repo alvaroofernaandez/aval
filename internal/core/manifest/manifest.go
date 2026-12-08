@@ -66,7 +66,84 @@ func (g Group) AppliesTo(goos string) bool {
 // preserved deliberately: the TUI renders them in file order, and a map would
 // shuffle the list between runs.
 type Manifest struct {
-	Groups []Group
+	Groups   []Group
+	Profiles []Profile
+}
+
+// MaxProfiles is how many profiles install.manifest may declare. A fourth is
+// a parse error: profiles are a short menu, not a second group list.
+const MaxProfiles = 3
+
+// profilePrefix marks a section header as a profile: [profile.web].
+const profilePrefix = "profile."
+
+// Profile is a named selection of groups, declared in [profile.<id>].
+type Profile struct {
+	ID     string
+	Label  string
+	Detail string
+	// Groups are group ids from the same file, in the order written.
+	Groups []string
+}
+
+var (
+	// ErrUnknownGroup is a profile naming a group the file does not declare.
+	ErrUnknownGroup = errors.New("profile names an unknown group")
+	// ErrDuplicateProfile is two [profile.<id>] sections with one id.
+	ErrDuplicateProfile = errors.New("duplicate profile")
+	// ErrTooManyProfiles is more than MaxProfiles profiles.
+	ErrTooManyProfiles = errors.New("too many profiles")
+	// ErrEmptyProfile is a profile that enables no group.
+	ErrEmptyProfile = errors.New("profile enables no group")
+	// ErrUnknownProfile is a lookup of a profile the file does not declare.
+	ErrUnknownProfile = errors.New("unknown profile")
+)
+
+// UnknownProfileError carries the id asked for and the ids that exist.
+type UnknownProfileError struct {
+	ID    string
+	Valid []string
+}
+
+func (e *UnknownProfileError) Error() string {
+	return fmt.Sprintf("manifest: unknown profile %q (valid: %s)", e.ID, strings.Join(e.Valid, ", "))
+}
+
+func (e *UnknownProfileError) Unwrap() error { return ErrUnknownProfile }
+
+// Profile returns the profile with the given id.
+func (m *Manifest) Profile(id string) (Profile, error) {
+	valid := make([]string, 0, len(m.Profiles))
+	for _, p := range m.Profiles {
+		if p.ID == id {
+			return p, nil
+		}
+		valid = append(valid, p.ID)
+	}
+	return Profile{}, &UnknownProfileError{ID: id, Valid: valid}
+}
+
+// validateProfiles checks the profiles against the groups once the whole file
+// is read, so a profile may precede the groups it names.
+func (m *Manifest) validateProfiles() error {
+	if len(m.Profiles) > MaxProfiles {
+		return fmt.Errorf("manifest: %w: %d declared, at most %d", ErrTooManyProfiles, len(m.Profiles), MaxProfiles)
+	}
+	known := map[string]bool{}
+	for _, g := range m.Groups {
+		known[g.ID] = true
+	}
+	for _, p := range m.Profiles {
+		if len(p.Groups) == 0 {
+			return fmt.Errorf("manifest: profile %q: %w", p.ID, ErrEmptyProfile)
+		}
+		for _, g := range p.Groups {
+			if !known[g] {
+				return fmt.Errorf("manifest: profile %q: %w %q", p.ID, ErrUnknownGroup, g)
+			}
+		}
+	}
+	return nil
 }
 
 // Load reads and parses the manifest at path.
@@ -83,12 +160,16 @@ func Load(path string) (*Manifest, error) {
 func Parse(r io.Reader) (*Manifest, error) {
 	m := &Manifest{}
 	var cur *Group
+	var curP *Profile
 	// Tracks whether the open group named its platform. Defaulting silently
 	// would install a Unix-only group on Windows, which is exactly the bug the
 	// platform key exists to prevent.
 	seenPlatforms := false
 
 	flush := func() error {
+		if curP != nil {
+			return m.addProfile(*curP)
+		}
 		if cur == nil {
 			return nil
 		}
@@ -116,8 +197,15 @@ func Parse(r io.Reader) (*Manifest, error) {
 			if err := flush(); err != nil {
 				return nil, err
 			}
-			cur = &Group{ID: strings.Trim(text, "[]")}
+			cur, curP = newSection(strings.Trim(text, "[]"))
 			seenPlatforms = false
+			continue
+		}
+
+		if curP != nil {
+			if err := parseProfileLine(curP, line, text); err != nil {
+				return nil, err
+			}
 			continue
 		}
 
@@ -126,30 +214,11 @@ func Parse(r io.Reader) (*Manifest, error) {
 		}
 
 		if key, value, ok := strings.Cut(text, "="); ok {
-			key = strings.TrimSpace(key)
-			value = strings.TrimSpace(value)
-			switch key {
-			case "label":
-				cur.Label = value
-			case "detail":
-				cur.Detail = value
-			case "platforms":
-				switch value {
-				case "unix":
-					cur.Platforms = PlatformUnix
-				case "all":
-					cur.Platforms = PlatformAll
-				default:
-					return nil, fmt.Errorf("manifest: line %d: %w %q", line, errUnknownPlatform, value)
-				}
-				seenPlatforms = true
-			case "fanout-source":
-				cur.FanoutSource = value
-			case "fanout-dests":
-				cur.FanoutDests = strings.Fields(value)
-			default:
-				return nil, fmt.Errorf("manifest: line %d: unknown key %q", line, key)
+			declared, err := cur.setKey(line, strings.TrimSpace(key), strings.TrimSpace(value))
+			if err != nil {
+				return nil, err
 			}
+			seenPlatforms = seenPlatforms || declared
 			continue
 		}
 
@@ -165,7 +234,79 @@ func Parse(r io.Reader) (*Manifest, error) {
 	if err := flush(); err != nil {
 		return nil, err
 	}
+	if err := m.validateProfiles(); err != nil {
+		return nil, err
+	}
 	return m, nil
+}
+
+// newSection opens the section a header names: a profile for [profile.<id>],
+// a group otherwise. Exactly one of the results is non-nil.
+func newSection(id string) (*Group, *Profile) {
+	if pid, ok := strings.CutPrefix(id, profilePrefix); ok {
+		return nil, &Profile{ID: pid}
+	}
+	return &Group{ID: id}, nil
+}
+
+// setKey applies one "key = value" line to the group and reports whether it
+// was the platforms key.
+func (g *Group) setKey(line int, key, value string) (platformsDeclared bool, err error) {
+	switch key {
+	case "label":
+		g.Label = value
+	case "detail":
+		g.Detail = value
+	case "platforms":
+		switch value {
+		case "unix":
+			g.Platforms = PlatformUnix
+		case "all":
+			g.Platforms = PlatformAll
+		default:
+			return false, fmt.Errorf("manifest: line %d: %w %q", line, errUnknownPlatform, value)
+		}
+		return true, nil
+	case "fanout-source":
+		g.FanoutSource = value
+	case "fanout-dests":
+		g.FanoutDests = strings.Fields(value)
+	default:
+		return false, fmt.Errorf("manifest: line %d: unknown key %q", line, key)
+	}
+	return false, nil
+}
+
+// addProfile appends p, refusing a second profile with the same id.
+func (m *Manifest) addProfile(p Profile) error {
+	for _, have := range m.Profiles {
+		if have.ID == p.ID {
+			return fmt.Errorf("manifest: %w %q", ErrDuplicateProfile, p.ID)
+		}
+	}
+	m.Profiles = append(m.Profiles, p)
+	return nil
+}
+
+// parseProfileLine reads one line of a [profile.<id>] section: label, detail
+// and groups only.
+func parseProfileLine(p *Profile, line int, text string) error {
+	key, value, ok := strings.Cut(text, "=")
+	if !ok {
+		return fmt.Errorf("manifest: line %d: profile %q takes keys only, got %q", line, p.ID, text)
+	}
+	value = strings.TrimSpace(value)
+	switch strings.TrimSpace(key) {
+	case "label":
+		p.Label = value
+	case "detail":
+		p.Detail = value
+	case "groups":
+		p.Groups = strings.Fields(value)
+	default:
+		return fmt.Errorf("manifest: line %d: unknown key %q in profile %q", line, strings.TrimSpace(key), p.ID)
+	}
+	return nil
 }
 
 // ParseLinks reads a flat links manifest: one "<source> <dest>" pair per line,
