@@ -40,6 +40,15 @@ type Metric struct {
 	Brake string `json:"brake,omitempty"`
 	// Note is set on the line of a handoff note request (trigger "note").
 	Note *NoteStats `json:"note,omitempty"`
+	// Quality is set on the line of post-relay proxies (trigger "quality").
+	Quality *QualityStats `json:"quality,omitempty"`
+}
+
+// QualityStats are the proxies of the first tool calls after a relay.
+type QualityStats struct {
+	Calls   int `json:"calls"`
+	Rereads int `json:"rereads"` // Read calls of a file already read or edited
+	Repeats int `json:"repeats"` // Bash commands already run
 }
 
 // NoteStats is what a handoff note cost and how it ended, so its value can be

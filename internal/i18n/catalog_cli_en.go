@@ -135,6 +135,7 @@ var englishCLI = catalog{
 	"cli.relay.log.row":              {other: "{at}  {trigger}  {action}  {before} to {after}"},
 	"cli.relay.log.detail":           {other: "    {tier}  relay {relay}, installed {install}, freed {freed}%, capsule {capsule}, tail {tail}"},
 	"cli.relay.log.cache":            {other: "{detail}, cache read {read}, cache write {write}"},
+	"cli.relay.log.quality":          {other: "    first {calls} tool calls after a relay: {rereads} files re-read, {repeats} commands repeated"},
 	"cli.relay.log.total":            {other: "{relays} relays, {rate} epochs/h"},
 	"cli.usage.cmd.review":           {other: "git-only risk tier and reviewer lenses"},
 	"cli.usage.cmd.config":           {other: "show or change aval settings (theme, glyphs, motion)"},

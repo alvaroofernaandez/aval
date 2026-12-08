@@ -38,6 +38,7 @@ type block struct {
 	Name  string `json:"name"`
 	Input struct {
 		FilePath string `json:"file_path"`
+		Command  string `json:"command"`
 	} `json:"input"`
 }
 
@@ -167,6 +168,7 @@ type Options struct {
 	Tree          func(cwd string, since time.Time) *relay.TreeFacts                // working tree facts since the session began; nil for none
 	Now           time.Time                                                         // the clock of SessionEnd and SessionStart(clear)
 	Owner         func() string                                                     // id of the Claude Code process, the handoff key beside cwd; nil or "" for cwd only
+	Quality       func(session string, q Quality)                                   // receives the post-relay proxies of PreCompact and SessionEnd; nil for none
 	Calibration   Calibrations                                                      // where PreCompact learns the estimator ratio; nil for none
 }
 
@@ -198,7 +200,11 @@ const handoffMaxAge = 24 * time.Hour
 // It reads the transcript once and does no other work: SessionEnd has 1.5 s.
 func SessionEnd(in io.Reader, opt Options) {
 	var h input
-	if opt.Handoff == nil || json.NewDecoder(io.LimitReader(in, 1<<20)).Decode(&h) != nil ||
+	decoded := json.NewDecoder(io.LimitReader(in, 1<<20)).Decode(&h) == nil
+	if decoded {
+		opt.quality(h)
+	}
+	if opt.Handoff == nil || !decoded ||
 		h.Reason != "clear" || h.TranscriptPath == "" || h.CWD == "" || (opt.Paused != nil && opt.Paused(h.CWD)) {
 		return
 	}
@@ -233,6 +239,10 @@ func PreCompact(in io.Reader, out io.Writer, opt Options) {
 		_, _ = io.WriteString(out, relay.SteerText(opt.withRepo(c, cwd)))
 	}
 	opt.calibrate(raw)
+	var h input
+	if json.Unmarshal(raw, &h) == nil {
+		opt.quality(h)
+	}
 }
 
 // SessionStart prints the capsule as additionalContext after a compaction
@@ -280,6 +290,7 @@ func context(out io.Writer, text string) {
 }
 
 type input struct {
+	SessionID      string `json:"session_id"`
 	CWD            string `json:"cwd"`
 	TranscriptPath string `json:"transcript_path"`
 	Source         string `json:"source"`

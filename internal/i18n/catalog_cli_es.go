@@ -135,6 +135,7 @@ var spanishCLI = catalog{
 	"cli.relay.log.row":              {other: "{at}  {trigger}  {action}  {before} a {after}"},
 	"cli.relay.log.detail":           {other: "    {tier}  relay {relay}, instalado {install}, liberado {freed}%, cápsula {capsule}, cola {tail}"},
 	"cli.relay.log.cache":            {other: "{detail}, caché leída {read}, caché escrita {write}"},
+	"cli.relay.log.quality":          {other: "    primeras {calls} llamadas a herramientas tras un relay: {rereads} archivos releídos, {repeats} comandos repetidos"},
 	"cli.relay.log.total":            {other: "{relays} relays, {rate} épocas/h"},
 	"cli.usage.cmd.review":           {other: "nivel de riesgo según git y lentes de revisión"},
 	"cli.usage.cmd.config":           {other: "muestra o cambia los ajustes de aval (tema, glifos, animación)"},
