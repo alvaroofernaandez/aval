@@ -54,22 +54,22 @@ func runRelay(sub []string, flags uiFlags, c cmdIO) error {
 		return relayReport(sub[0], false, flags, c)
 	case "doctor":
 		return relayDoctorCmd(false, flags, c)
-	case "compact":
-		return relayCompact(c)
-	case "boundary":
-		return relayBoundary(c)
-	case "notify":
-		return relayNotify(c)
-	case "note":
-		return relayNote(c)
-	case "commit":
-		return relayCommit(c)
 	case "pause", "resume":
 		return relaySetPaused(sub[0] == "pause", flags, c)
 	case "enable", "disable":
 		return relaySetEnabled(sub[0] == "enable", flags, c)
 	}
+	if hook, ok := relayHooks[sub[0]]; ok {
+		return hook(c)
+	}
 	return newUsage(relayUsage)
+}
+
+// relayHooks are the subcommands the mod and the hooks call: hot paths that
+// read no config.
+var relayHooks = map[string]func(cmdIO) error{
+	"compact": relayCompact, "boundary": relayBoundary, "notify": relayNotify,
+	"note": relayNote, "commit": relayCommit,
 }
 
 // relayWithArgs runs the subcommands that take a free-form argument list.
