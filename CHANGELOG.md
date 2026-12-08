@@ -9,6 +9,12 @@ list GoReleaser generates from conventional commits (see [docs/releasing.md](doc
 This file keeps a short, dated summary per release and links the notes; the section
 "Before v0.1.0" is the history before versions existed.
 
+## v0.6.0 (2026-12-08)
+
+[Release notes](docs/releases/v0.6.0.md) · [Notas en español](docs/releases/v0.6.0.es.md)
+
+**One tag, three milestones:** v0.7.0 · Distribution (6 of 6 issues closed), v0.7.1 · Local observability (13 of 13) and four issues of v0.8.0 · Development workflow (#35, #36, #37, #53; #217, #393 and #395 stay open). Tag numbers follow semver from v0.5.0 and milestone titles are planning labels; the v0.4.0 entry's "no v0.6.x tags" was about milestones. `aval update --channel stable|main`, `--check` and `--rollback` replace the binary after checking its SHA256 and attestation, back up first and restore if `aval doctor` fails; `install.ps1` is a verified Windows installer, a ConPTY backend sits behind a `Pty` seam and `appdirs` resolves paths per system; `aval install --profile` and `aval profiles` add three install profiles; `docs/contract.md` and ADR 0018 define the public contract with `contract-v1` fixtures. `aval insights`, `aval history`, `aval lesson`, `aval insights --propose` and `--apply`, `aval bench` (5 groups) and `aval bugreport` read local history and health without network. The relay records the time and tokens of each relay, a handoff note, calibration and quality proxies, and `aval relay simulate` prices policies on local transcripts. The core protocol stays at version 1 and gains the `usage` method (usage per provider, Codex weekly limit). `aval init`, the `/changelog`, `/deps`, `/migrate` and `/standup` slash commands, `aval standup --json` and `aval eval` (9 scenarios) complete the workflow. There are no breaking changes. Unrun: the relay live checks and estimator bounds (#393), the quality pilot, live checks of the usage rows (#395), a real `aval update` against a published release, Windows by hand, and the Herdr removal (#217).
+
 ## v0.5.0 (2026-12-07)
 
 [Release notes](docs/releases/v0.5.0.md) · [Notas en español](docs/releases/v0.5.0.es.md)
