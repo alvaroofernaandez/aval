@@ -222,8 +222,10 @@ func TestUpdateErrorsAreLocalized(t *testing.T) {
 		if !errors.Is(en, sentinel) || !errors.Is(es, sentinel) {
 			t.Errorf("%v lost its identity", sentinel)
 		}
-		if en.Error() == "" || en.Error() == es.Error() {
-			t.Errorf("%v: en %q, es %q; want two different texts", sentinel, en, es)
+		// Catalog parity is internal/i18n's test; here each sentinel must map to a key.
+		var le localizedError
+		if !errors.As(en, &le) || !errors.As(es, &le) {
+			t.Errorf("%v has no catalog text", sentinel)
 		}
 	}
 }
