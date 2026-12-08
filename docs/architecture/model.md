@@ -17,6 +17,7 @@ flowchart TD
   core["core/*"]
   subgraph leaves["leaves: no internal imports outside tests"]
     agent["agent/*"]
+    appdirs["appdirs"]
     deck["deck"]
     design_shot["design/shot"]
     devmode["devmode"]
@@ -52,6 +53,7 @@ flowchart TD
   end
   agent -.->|test| testenv
   cmd_aval --> agent
+  cmd_aval --> appdirs
   cmd_aval --> core
   cmd_aval --> deck
   cmd_aval --> design_shot
@@ -142,11 +144,12 @@ flowchart TD
 | `internal/relay/adapter/acp` | `internal/relay`, `internal/relay/adapter/jsonrpc` | - | ACP client: shares the JSON-RPC transport (ADR 0002, 2026-12-07) |
 | `internal/relay/adapter/appserver` | `internal/relay`, `internal/relay/adapter/jsonrpc` | - | Codex app-server client: shares the JSON-RPC transport (ADR 0002, 2026-12-07) |
 | `internal/relay/*` | `internal/relay` | - | relay adapters: state files, runtime shims, facts |
+| `internal/appdirs` | nothing internal | - | leaf: config, cache and state directories per system, importable from anywhere (ADR 0002, 2026-12-08) |
 | `internal/testenv` | nothing internal | - | leaf: test-only helpers |
 | `tools/*` | nothing internal | - | leaf: build-time tools |
 | `tests` | nothing internal | - | repository checks: drive the binary, import nothing internal |
 
-Everywhere: `internal/testenv` only from test files, and nothing imports `cmd/aval`.
+Everywhere: `internal/appdirs` from any package, `internal/testenv` only from test files, and nothing imports `cmd/aval`.
 
 ## Exceptions
 

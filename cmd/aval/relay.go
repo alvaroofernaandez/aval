@@ -7,10 +7,12 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/alvaroofernaandez/aval/internal/appdirs"
 	"github.com/alvaroofernaandez/aval/internal/i18n"
 	"github.com/alvaroofernaandez/aval/internal/relay"
 	"github.com/alvaroofernaandez/aval/internal/relay/adapter/claudemod"
@@ -308,18 +310,14 @@ func logMeasure(store statefs.Store, req relay.Request, action string, now time.
 
 const maxRefusalRunes = 160
 
-// avalStateDir is aval's state directory: $XDG_STATE_HOME/aval, by default
-// ~/.local/state/aval, as the lessons hook keeps its state.
+// avalStateDir is aval's state directory: aval under the state base of
+// internal/appdirs, as the lessons hook keeps its state.
 func avalStateDir(getenv func(string) string) (string, bool) {
-	state := getenv("XDG_STATE_HOME")
-	if state == "" {
-		home, err := userHomeDir(getenv)
-		if err != nil || home == "" {
-			return "", false
-		}
-		state = filepath.Join(home, ".local", "state")
+	home, err := userHomeDir(getenv)
+	if (err != nil || home == "") && getenv("XDG_STATE_HOME") == "" {
+		return "", false
 	}
-	return filepath.Join(state, "aval"), true
+	return filepath.Join(appdirs.Env{Getenv: getenv, Home: home, GOOS: runtime.GOOS}.State(), "aval"), true
 }
 
 // relayStore is the relay state under aval's state directory, in relay/.

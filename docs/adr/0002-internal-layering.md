@@ -158,3 +158,14 @@ wildcard.
 (first prompt, terms, directory, last activity) instead of carrying a second
 JSONL reader. `archRules` gets a rule of its own for it ahead of the
 `internal/agent/*` wildcard, like `insights`.
+
+### 2026-12-08 (per-system directories)
+
+`internal/appdirs` (issue #34, Windows support) is a leaf that resolves the
+config, cache and state base directories per system: `%APPDATA%` and
+`%LocalAppData%` on Windows, the XDG variables and dot folders elsewhere. Core
+packages, agent hooks and `cmd/aval` all need the same rule, and each carried
+its own copy with hand-built separators; any package may import it, the way any
+test may import `internal/testenv`. `archRules` gets a rule for the package and
+the checker treats an import of it as always allowed. It imports nothing
+internal.
