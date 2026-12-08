@@ -127,7 +127,7 @@ func lessonsOptions(getenv func(string) string) lessons.Options {
 		dir = filepath.Join(home, ".claude", "lessons")
 	}
 	state := ""
-	if base := (appdirs.Env{Getenv: getenv, Home: home, GOOS: runtime.GOOS}).State(); home != "" || filepath.IsAbs(base) {
+	if base := (appdirs.Env{Getenv: getenv, Home: home, GOOS: runtime.GOOS}).State(); home != "" || getenv("XDG_STATE_HOME") != "" {
 		state = filepath.Join(base, "aval", "lessons")
 	}
 	return lessons.Options{Dir: dir, StateDir: state}

@@ -86,7 +86,6 @@ flowchart TD
   cmd_aval --> ui_cli
   cmd_aval -.->|test| relay_adapter_jsonrpc
   cmd_aval -.->|test| testenv
-  core --> appdirs
   core --> diffreview
   core --> release
   core -.->|test| testenv

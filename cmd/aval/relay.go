@@ -314,7 +314,7 @@ const maxRefusalRunes = 160
 // internal/appdirs, as the lessons hook keeps its state.
 func avalStateDir(getenv func(string) string) (string, bool) {
 	home, err := userHomeDir(getenv)
-	if (err != nil || home == "") && !filepath.IsAbs(getenv("XDG_STATE_HOME")) {
+	if (err != nil || home == "") && getenv("XDG_STATE_HOME") == "" {
 		return "", false
 	}
 	return filepath.Join(appdirs.Env{Getenv: getenv, Home: home, GOOS: runtime.GOOS}.State(), "aval"), true
