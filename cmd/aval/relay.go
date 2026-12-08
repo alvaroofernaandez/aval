@@ -221,6 +221,9 @@ func answerWith(store statefs.Store, req relay.Request, env func(string) string)
 	if wd, err := os.Getwd(); err == nil {
 		req.Capsule.Repo = facts.Repo(wd)
 	}
+	if n, ok := store.ReadNote(req.SessionID); ok && relay.NoteSkip(n.TokensAt, req.Reading.Tokens, relay.NoteRateUnknown) == "" {
+		req.Capsule.Note = n.Text
+	}
 	in, err := json.Marshal(req)
 	if err != nil {
 		return passthrough(relay.ReasonMalformed)

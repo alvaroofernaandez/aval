@@ -136,13 +136,16 @@ export const register = (on) => {
             return next(e); // finally still resets clearing
           }
         }
-        if (noteAsk) startNote($, noteAsk, session, noteTokens);
+        // The note is for the session that continues the work: it is stored
+        // under that session's id, so its next capsule finds it.
+        const nextSession = newSessionId(Math.random);
+        if (noteAsk) startNote($, noteAsk, nextSession, noteTokens);
         await $.command.run({ command: "clear" });
         // Read after the clear: compactions that ran while it waited may
         // have left a newer capsule.
         if (submitPending) text = submitPending;
         submitPending = null;
-        session = newSessionId(Math.random);
+        session = nextSession;
         await $.prompt.submit({ text });
       }
     } catch {
