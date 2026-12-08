@@ -1,16 +1,11 @@
-//go:build !windows
-
 package pty
 
 import (
 	"context"
 	"errors"
 	"io"
-	"os"
 	"os/exec"
 	"sync"
-
-	"github.com/creack/pty"
 )
 
 // ErrDetached is returned by a Client used after Close.
@@ -21,7 +16,7 @@ var ErrDetached = errors.New("pty: client detached")
 // never blocks on a full PTY buffer and a client can come back for what it
 // missed.
 type Session struct {
-	ptmx    *os.File
+	pty     Pty
 	cmd     *exec.Cmd
 	onState func(State)
 
@@ -34,11 +29,11 @@ type Session struct {
 // Start runs cmd on a new PTY, keeping the newest ringSize bytes of output.
 // onState, if not nil, is called from the pump for every OSC 7501 report.
 func Start(cmd *exec.Cmd, ringSize int, onState func(State)) (*Session, error) {
-	ptmx, err := pty.Start(cmd)
+	p, err := startPty(cmd)
 	if err != nil {
 		return nil, err
 	}
-	s := &Session{ptmx: ptmx, cmd: cmd, onState: onState, ring: newRing(ringSize), wake: make(chan struct{})}
+	s := &Session{pty: p, onState: onState, ring: newRing(ringSize), wake: make(chan struct{})}
 	go s.pump()
 	return s, nil
 }
@@ -47,7 +42,7 @@ func (s *Session) pump() {
 	var osc oscParser
 	buf := make([]byte, 32<<10)
 	for {
-		n, err := s.ptmx.Read(buf)
+		n, err := s.pty.Read(buf)
 		if n > 0 {
 			s.mu.Lock()
 			s.ring.Write(buf[:n])
@@ -55,7 +50,7 @@ func (s *Session) pump() {
 			s.mu.Unlock()
 			states := osc.Feed(buf[:n]) // after the ring: a report never runs ahead of the output
 			for range osc.takeQueries() {
-				_, _ = s.ptmx.Write([]byte(capabilityReply))
+				_, _ = s.pty.Write([]byte(capabilityReply))
 			}
 			if s.onState != nil {
 				for _, st := range states {
@@ -64,7 +59,7 @@ func (s *Session) pump() {
 			}
 		}
 		if err != nil { // EOF or EIO: the program is gone
-			_ = s.cmd.Wait()
+			_ = s.pty.Wait()
 			s.mu.Lock()
 			s.exited = true
 			s.notifyLocked()
@@ -80,7 +75,10 @@ func (s *Session) notifyLocked() {
 }
 
 // Write sends input to the program, as typed keys.
-func (s *Session) Write(p []byte) (int, error) { return s.ptmx.Write(p) }
+func (s *Session) Write(p []byte) (int, error) { return s.pty.Write(p) }
+
+// Resize tells the program its terminal is now rows by cols.
+func (s *Session) Resize(rows, cols uint16) error { return s.pty.Resize(rows, cols) }
 
 // Alive reports whether the program is still running.
 func (s *Session) Alive() bool {
@@ -91,10 +89,8 @@ func (s *Session) Alive() bool {
 
 // Close ends the program and releases the PTY.
 func (s *Session) Close() error {
-	if s.cmd.Process != nil {
-		_ = s.cmd.Process.Kill()
-	}
-	return s.ptmx.Close()
+	_ = s.pty.Kill()
+	return s.pty.Close()
 }
 
 // Attach returns a client that reads output from offset off: 0 for all the
