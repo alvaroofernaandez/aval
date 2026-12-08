@@ -132,7 +132,7 @@ func renderCLIDocs(groups []string, cmds []docCommand, global *flag.FlagSet) str
 // globalFlags are the values of the flags every command accepts.
 type globalFlags struct {
 	dryRun, yes, showVer, copy, plain bool
-	repo, theme, lang                 string
+	repo, theme, lang, profile        string
 }
 
 // globalFlagSet builds the flag set dispatch parses; the reference reads the
@@ -145,6 +145,7 @@ func globalFlagSet(out io.Writer, g *globalFlags) *flag.FlagSet {
 	fs.StringVar(&g.repo, "repo", "", "path to the aval repository (default: $AVAL_REPO, then the one aval install recorded)")
 	fs.BoolVar(&g.showVer, "version", false, "print the version and exit")
 	fs.BoolVar(&g.copy, "copy", false, "copy files instead of symlinking them")
+	fs.StringVar(&g.profile, "profile", "", "install only the groups of an install.manifest profile (see aval profiles)")
 	fs.StringVar(&g.theme, "theme", "", "colour theme for this run (default: $AVAL_THEME, then the config file, then aval)")
 	fs.BoolVar(&g.plain, "plain", false, "monochrome, ASCII glyphs and no motion")
 	fs.StringVar(&g.lang, "lang", "", "language for human output: auto, en or es (default: $AVAL_LANG, then the config file, then the locale)")
@@ -158,6 +159,7 @@ func installFlagSet(o *installOpts, base installOpts) *flag.FlagSet {
 	fs.BoolVar(&o.dryRun, "dry-run", base.dryRun, "show what would happen, change nothing")
 	fs.BoolVar(&o.yes, "yes", base.yes, "install everything applicable without the TUI")
 	fs.BoolVar(&o.copy, "copy", base.copy, "copy files instead of symlinking them")
+	fs.StringVar(&o.profile, "profile", base.profile, "install only the groups of an install.manifest profile (see aval profiles)")
 	return fs
 }
 

@@ -26,6 +26,9 @@ type manifestDoc struct {
 	fanoutSource string
 	fanoutGroup  string
 	fanoutDests  []string
+	// profiles maps a [profile.<id>] to its groups; profileIDs keeps file order.
+	profiles   map[string][]string
+	profileIDs []string
 }
 
 // applies reports whether a group is installed on this OS: Windows takes only
@@ -35,21 +38,32 @@ func (m manifestDoc) applies(group string) bool {
 }
 
 var (
-	reSection = regexp.MustCompile(`^\[([a-z-]+)\]$`)
+	reSection = regexp.MustCompile(`^\[(profile\.)?([a-z-]+)\]$`)
 	reKV      = regexp.MustCompile(`^([a-z-]+)\s*=\s*(.*)$`)
 )
 
 func parseManifest(text string) manifestDoc {
-	m := manifestDoc{platforms: map[string]string{}, labels: map[string]string{}}
-	cur := ""
+	m := manifestDoc{platforms: map[string]string{}, labels: map[string]string{}, profiles: map[string][]string{}}
+	cur, prof := "", ""
 	for _, raw := range strings.Split(text, "\n") {
 		line := strings.TrimSpace(raw)
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
 		if s := reSection.FindStringSubmatch(line); s != nil {
-			cur = s[1]
+			if s[1] != "" {
+				cur, prof = "", s[2]
+				m.profileIDs = append(m.profileIDs, prof)
+				continue
+			}
+			cur, prof = s[2], ""
 			m.groups = append(m.groups, cur)
+			continue
+		}
+		if prof != "" {
+			if kv := reKV.FindStringSubmatch(line); kv != nil && kv[1] == "groups" {
+				m.profiles[prof] = strings.Fields(kv[2])
+			}
 			continue
 		}
 		if kv := reKV.FindStringSubmatch(line); kv != nil {
@@ -120,30 +134,61 @@ func TestManifestFanoutSourceDirectoryExists(t *testing.T) {
 // The heart of it: `aval install --yes --dry-run` prints one destination per line; the
 // manifest plus its fan-out must expand to exactly that set.
 func TestManifestMatchesWhatTheInstallerInstalls(t *testing.T) {
-	aval := avalBin(t)
 	m := parseManifest(read(t, "install.manifest"))
+	want := m.destinations(t, m.groups)
+	got := dryRunDestinations(t, "install", "--yes", "--dry-run", "--repo", repo)
+	assertSameDestinations(t, want, got)
+	floor := 40
+	if runtime.GOOS == "windows" {
+		floor = 20 // the terminal groups are not installed there
+	}
+	isTrue(t, "the destination count is non-trivial", len(got) >= floor)
+}
 
+// destinations is what the given groups install on this OS, from the manifest text alone.
+func (m manifestDoc) destinations(t *testing.T, groups []string) map[string]bool {
+	t.Helper()
+	in := map[string]bool{}
+	for _, g := range groups {
+		in[g] = true
+	}
 	want := map[string]bool{}
 	for _, e := range m.entries {
-		if m.applies(e.group) {
+		if in[e.group] && m.applies(e.group) {
 			want[e.dest] = true
 		}
 	}
-	if m.fanoutSource != "" && m.applies(m.fanoutGroup) {
+	if m.fanoutSource != "" && in[m.fanoutGroup] && m.applies(m.fanoutGroup) {
 		for _, d := range m.fanoutDests {
 			for _, s := range subdirs(t, m.fanoutSource) {
 				want[d+"/"+s] = true
 			}
 		}
 	}
+	return want
+}
 
+// dryRunDestinations runs the real binary in a throwaway HOME and returns the
+// destinations it printed, checking that nothing was written.
+func dryRunDestinations(t *testing.T, args ...string) map[string]bool {
+	t.Helper()
 	home := t.TempDir()
-	r := run(repo, isoEnv(home), "", aval, "install", "--yes", "--dry-run", "--repo", repo)
+	r := run(repo, isoEnv(home), "", avalBin(t), args...)
+	if r.Code != 0 {
+		t.Fatalf("aval %v: exit %d, stderr %q", args, r.Code, r.Stderr)
+	}
 	got := map[string]bool{}
 	for _, d := range regexp.MustCompile(`~/\S+`).FindAllString(r.Stdout, -1) {
 		got[strings.TrimPrefix(d, "~/")] = true
 	}
+	if _, err := os.Stat(filepath.Join(home, ".claude")); err == nil {
+		t.Errorf("--dry-run created %s/.claude", home)
+	}
+	return got
+}
 
+func assertSameDestinations(t *testing.T, want, got map[string]bool) {
+	t.Helper()
 	var missing, extra []string
 	for d := range want {
 		if !got[d] {
@@ -160,12 +205,34 @@ func TestManifestMatchesWhatTheInstallerInstalls(t *testing.T) {
 	if len(missing)+len(extra) > 0 {
 		t.Errorf("installer and manifest disagree\n  declared but not installed: %v\n  installed but not declared: %v", missing, extra)
 	}
-	floor := 40
-	if runtime.GOOS == "windows" {
-		floor = 20 // the terminal groups are not installed there
+}
+
+// The profiles menu is closed: exactly minimal, web and go, each naming groups
+// the file declares. A fourth profile is a decision, not a drive-by edit.
+func TestManifestDeclaresExactlyThreeProfiles(t *testing.T) {
+	m := parseManifest(read(t, "install.manifest"))
+	if got := strings.Join(m.profileIDs, ","); got != "minimal,web,go" {
+		t.Fatalf("profiles = %q, want minimal,web,go", got)
 	}
-	isTrue(t, "the destination count is non-trivial", len(got) >= floor)
-	if _, err := os.Stat(filepath.Join(home, ".claude")); err == nil {
-		t.Errorf("--dry-run created %s/.claude", home)
+	for id, groups := range m.profiles {
+		for _, g := range groups {
+			if _, ok := m.platforms[g]; !ok {
+				t.Errorf("profile %s names group %q the file does not declare", id, g)
+			}
+		}
+	}
+}
+
+// `aval install --yes --profile NAME` installs exactly the profile's groups
+// and nothing else, as the manifest text says.
+func TestProfileYesInstallsExactlyTheProfileGroups(t *testing.T) {
+	m := parseManifest(read(t, "install.manifest"))
+	for _, id := range m.profileIDs {
+		t.Run(id, func(t *testing.T) {
+			want := m.destinations(t, m.profiles[id])
+			got := dryRunDestinations(t, "install", "--yes", "--dry-run", "--profile", id, "--repo", repo)
+			assertSameDestinations(t, want, got)
+			isTrue(t, "the profile installs something", len(got) > 0)
+		})
 	}
 }

@@ -115,6 +115,7 @@ aval install                   # TUI: welcome, select, install, done
 aval install --yes --dry-run   # no TUI: shows what it would do, touches nothing
 aval install --yes             # no TUI: actually links everything
 aval install --yes --copy      # copy instead of linking
+aval install --yes --profile minimal  # only the groups of one profile (list them: aval profiles)
 ```
 
 Without a terminal and without `--yes`, `aval install` stops with a clear error instead of opening a TUI.

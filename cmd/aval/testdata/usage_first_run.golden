@@ -8,7 +8,8 @@ Usage:
 
 Setup
   aval install            link the repo's configs into HOME (TUI; --yes for none)
-                            [--dry-run] [--yes] [--copy]
+                            [--dry-run] [--yes] [--copy] [--profile NAME]
+  aval profiles           list the install profiles (minimal, web, go) with their entry counts
   aval update             pull the repo, then re-apply
                             [--dry-run]
   aval sync               merge repo-managed settings into the live config
