@@ -1,0 +1,28 @@
+{
+  "title": "Usage provider limits",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · usage provider limits", "title": "Know where each provider's weekly limit comes from", "lede": "The usage method already works. This plan finishes the table that says which provider exposes a limit, and which does not."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "The table only covers two providers", "items": [
+      {"title": "Codex missing", "text": "Its limit source was never written down.", "tone": "warn"},
+      {"title": "Gemini missing", "text": "No row, so nobody knows if it has a limit.", "tone": "warn"},
+      {"title": "Claude not live-checked", "text": "Only a fixture backs the Claude row.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "How", "title": "Read-only checks, then write the rows", "items": [
+      {"title": "Ask each CLI", "text": "Version and help output only."},
+      {"title": "Look at local files", "text": "Only the names of limit fields, never credentials."},
+      {"title": "Write a row per provider", "text": "Source, date, and UNVERIFIED where not proven.", "tone": "good"}
+    ]},
+    {"layout": "table", "eyebrow": "What was found", "title": "Checked on 2026-12-08", "columns": ["Provider", "Source", "State"], "rows": [
+      ["Codex", "Weekly share in its session files", "Seen locally; aval does not read it yet"],
+      ["Gemini", "None found", "Unverified live"],
+      ["Claude Code", "Status line rate limits", "Live run left to the owner"]
+    ]},
+    {"layout": "table", "eyebrow": "Decisions taken", "title": "Why this stays small", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["Docs only", "The method and tests already merged in #363", "Re-implementing it"],
+      ["Never estimate a limit", "A wrong number is worse than n/a", "Guessing from tokens"],
+      ["No Codex reader here", "New behaviour needs its own issue and tests", "Growing this change"]
+    ]},
+    {"layout": "closing", "eyebrow": "Next step", "title": "Update the table and open one small PR", "lede": "Part of #221; the live checks stay with the owner."}
+  ]
+}

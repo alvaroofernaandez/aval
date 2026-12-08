@@ -13,9 +13,11 @@ only when something in the window is priced; otherwise it is `null`.
 
 | Provider (`provider`) | Source of the weekly share | `limit_source` | Checked |
 | --- | --- | --- | --- |
-| Claude Code (`claude`) | `rate_limits.seven_day.used_percentage` that the status line persists in `rate-limits.json` (#129); a reading older than 7 days is dropped | `status_line` | 2026-12-08, against the committed fixture (`cmd/aval/usage_core_unix_test.go`); not against a live account |
-| Pi (`pi`) | none: its transcripts carry cost and tokens, no limit | `none` | 2026-12-08, by reading the transcript parser (`internal/agent/usage/pi.go`); not against a live account |
+| Claude Code (`claude`) | `rate_limits.seven_day.used_percentage` that the status line persists in `rate-limits.json` (#129); a reading older than 7 days is dropped | `status_line` | 2026-12-08, against the committed fixture (`cmd/aval/usage_core_unix_test.go`) and a local run of the installed `aval usage --json` (Claude Code 2.1.339), which printed a non-null `week_7d.share_percent`; the account itself was not queried |
+| Pi (`pi`) | none: its transcripts carry cost and tokens, no limit | `none` | 2026-12-08, by reading the transcript parser (`internal/agent/usage/pi.go`); UNVERIFIED live: `pi` is not installed on the machine checked |
+| Codex (`codex`) | `rate_limits.secondary` (`window_minutes` 10080, `used_percent`) in the `token_count` events of its local session files; codex-cli 0.155.1 | `none` for now | 2026-12-08, by reading one local session file (field names and numbers only). aval does not read it yet, so the method returns n/a; a reader needs its own issue. UNVERIFIED: that the field is stable across versions and plans |
+| Gemini CLI (`gemini`) | none found: `gemini --help` (0.34.0) lists no usage or limit option and its local state has no limit key | `none` | 2026-12-08, UNVERIFIED live: an authenticated session was not run |
 
-Other providers are not read by `aval usage` today, so they have no row. A provider gets
-a row here, and a source other than `none`, only after its limit is checked against a
-live run.
+Only Claude Code and Pi are read by `aval usage` today, so only they appear in the
+`usage` result; the Codex and Gemini rows document a source, not a reading. A source
+other than `none` is wired only after its limit is checked against a live run.
