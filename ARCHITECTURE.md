@@ -54,6 +54,7 @@ Layers, from the top: `cmd/aval` may import anything; `ui/cli` sits on `ui`, `ui
 | `internal/relay/adapter/jobs` | relay adapter | Durable jobs (`aval job`): a detached supervisor runs the command, keeps its log and exit code, and per-chain cursors give each chat only the output it has not read. |
 | `internal/relay/adapter/rulesgen` | relay adapter | The relay rules block of each runtime, rendered from `config/shared/relay-rules.tmpl` and sized by tier, between markers in its rules file; `aval rules sync --check` covers it. |
 | `internal/relay/adapter/transcript` | relay adapter | Reads a runtime's session transcript from a byte offset into the requests and token counts the capsule and the estimator use; a half-written last line is left for the next read. |
+| `internal/relay/simulate` | relay adapter | The relay replay simulator: replays recorded sessions against relay policies with a cache model and prices each one, calling the real `Decide`; it does no I/O and is loaded only by `aval relay simulate`. |
 | `internal/relay/runtime/hookdialect` | relay runtime | Per runtime, the hook events, input keys, output shape and capability vector that `aval hook relay <runtime> <event>` speaks; a runtime whose spike has not passed is held at the floor tier. |
 | `internal/relay/adapter/mcpserver` | relay adapter | The stdio MCP server of the relay floor (`aval relay mcp`): relay tools, resources and the continue prompt, hand-rolled, tier T3 on any runtime that loads it. |
 | `internal/relay/adapter/acp` | relay adapter | The Agent Client Protocol side of the relay (T2): drives an agent headlessly (`aval relay run`): tracks its `session/update` stream for usage, edited files and last messages, and relays into a new session at the threshold. |
@@ -97,7 +98,7 @@ Layers, from the top: `cmd/aval` may import anything; `ui/cli` sits on `ui`, `ui
 | `internal/term/pty` | leaf | A PTY that outlives its client, its scrollback ring and the OSC 7501 parser. |
 | `internal/term/tmux` | leaf | Helpers tmux, Ghostty, yazi and the prompt call. |
 | `internal/term/tmux/e2e` | leaf | Real-tmux integration tests for those helpers. |
-| `internal/appdirs` | leaf | Config, cache and state base directories per system (XDG, %APPDATA%, %LocalAppData%). |
+| `internal/appdirs` | leaf | Config, cache and state base directories per system (XDG, %APPDATA% for the config on Windows, dot folders). |
 | `internal/testenv` | leaf | Cross-OS test helpers. |
 | `tools/brand` | tool | Generates the README images; not part of the binary. |
 
