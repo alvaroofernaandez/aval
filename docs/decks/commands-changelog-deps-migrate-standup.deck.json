@@ -1,0 +1,39 @@
+{
+  "title": "Four workflow commands",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · commands", "title": "Four chores become one slash command each", "lede": "Changelog, dependency updates, database migrations and the morning stand-up, each with its safety rule built in."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "These chores are done ad hoc and with uneven risk", "items": [
+      {"title": "Changelog by hand", "text": "Slow, and easy to forget a change.", "tone": "warn"},
+      {"title": "All dependencies at once", "text": "When tests fail nobody knows which one broke them.", "tone": "warn"},
+      {"title": "Migrations with no way back", "text": "A bad column change cannot be undone.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "The solution", "title": "Each command asks before it changes anything", "items": [
+      {"title": "/changelog", "text": "Groups commits since the last tag; writes only after you approve."},
+      {"title": "/deps", "text": "One dependency, tests, commit; stops at the first failure and reverts only that one."},
+      {"title": "/migrate", "text": "Rollback plan first, local database first; remote needs confirmation."},
+      {"title": "/standup", "text": "Yesterday's commits, open tasks and notes in a few lines.", "tone": "good"}
+    ]},
+    {"layout": "timeline", "eyebrow": "An example", "title": "A Monday morning", "items": [
+      {"tag": "09:00", "title": "Run /standup", "text": "aval standup --json gathers the data offline."},
+      {"tag": "09:02", "title": "Run /deps", "text": "The third update fails; only it is reverted and reported.", "tone": "warn"},
+      {"tag": "10:00", "title": "Run /migrate", "text": "The rollback plan is shown and tested locally before review.", "tone": "good"}
+    ]},
+    {"layout": "section", "eyebrow": "Part two", "title": "Inside: how it is built", "lede": "A Go subcommand for the data, Markdown files for the behaviour."},
+    {"layout": "flow", "eyebrow": "The pieces", "title": "Data in Go, behaviour in Markdown", "items": [
+      {"title": "aval standup --json", "text": "Git log, odd/tasks and notes, offline."},
+      {"title": "Command files", "text": "Four .md files in config/claude/commands.", "tone": "good"},
+      {"title": "Content tests", "text": "Pin the safety rules and lint."}
+    ]},
+    {"layout": "table", "eyebrow": "Decisions taken", "title": "Why it is built this way", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["Repo notes as memory", "Already read locally, no network", "A new memory reader"],
+      ["Content tests for rules", "A rule that is not pinned drifts", "Trusting the prose"],
+      ["Existing manifest entry", "The folder is already linked", "A new line per file"]
+    ]},
+    {"layout": "steps", "eyebrow": "The road", "title": "Two chained pull requests", "items": [
+      {"title": "01 standup --json", "text": "Go subcommand, tests, benchmark.", "tone": "good"},
+      {"title": "02 command files", "text": "Four commands and their safety tests."}
+    ]},
+    {"layout": "closing", "eyebrow": "Next step", "title": "Start with aval standup --json", "lede": "The commands depend on it; unverified: the 1 s budget until benchmarked."}
+  ]
+}

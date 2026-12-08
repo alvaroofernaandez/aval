@@ -9,7 +9,7 @@ Run `aval <command> --help` for the same text in the terminal.
 - Setup: [install](#aval-install), [profiles](#aval-profiles), [update](#aval-update), [sync](#aval-sync), [init](#aval-init), [config](#aval-config), [dev](#aval-dev)
 - Health: [doctor](#aval-doctor), [budget](#aval-budget), [bench](#aval-bench), [usage](#aval-usage), [insights](#aval-insights), [history](#aval-history), [deps](#aval-deps), [bugreport](#aval-bugreport), [lint](#aval-lint), [eval](#aval-eval), [context](#aval-context), [version](#aval-version), [help](#aval-help)
 - Undo: [restore](#aval-restore), [generations](#aval-generations), [uninstall](#aval-uninstall)
-- Agent tooling: [rules](#aval-rules), [agents](#aval-agents), [skills](#aval-skills), [mcp](#aval-mcp), [shot](#aval-shot), [review](#aval-review), [job](#aval-job), [run](#aval-run), [guard](#aval-guard), [notes](#aval-notes), [lesson](#aval-lesson), [memory](#aval-memory), [deck](#aval-deck), [pdf](#aval-pdf), [release](#aval-release)
+- Agent tooling: [rules](#aval-rules), [agents](#aval-agents), [skills](#aval-skills), [mcp](#aval-mcp), [shot](#aval-shot), [review](#aval-review), [job](#aval-job), [run](#aval-run), [guard](#aval-guard), [notes](#aval-notes), [standup](#aval-standup), [lesson](#aval-lesson), [memory](#aval-memory), [deck](#aval-deck), [pdf](#aval-pdf), [release](#aval-release)
 - Plumbing: [hook](#aval-hook), [statusline](#aval-statusline), [relay](#aval-relay), [acp](#aval-acp), [secrets](#aval-secrets), [ctl](#aval-ctl), [tmux](#aval-tmux), [macos](#aval-macos), [reap-orphan-tests](#aval-reap-orphan-tests), [kiri](#aval-kiri), [docker](#aval-docker)
 - Global flags: [flags](#global-flags)
 
@@ -289,6 +289,14 @@ usage: aval guard list | protect <path> | level <rule> deny|ask|allow | allow <c
 aval notes: per-repo notes the agent sees at session start
 
 usage: aval notes [add decision|gotcha|next <text> [--evidence <path>]]
+```
+
+### aval standup
+
+```text
+aval standup: recent commits, open tasks and notes of your repos, as JSON
+
+usage: aval standup --json [--since 24h] [DIR...]
 ```
 
 ### aval lesson
