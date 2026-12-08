@@ -224,10 +224,20 @@ func appendDiff(rel, cur, add string) string {
 	return head + fmt.Sprintf("@@ -%d,0 +%d,%d @@\n%s", n, n+1, m, prefixed("+", add))
 }
 
+// Creates reports whether p has a new file to write.
+func (p Plan) Creates() bool {
+	for _, c := range p.Changes {
+		if !c.Exists {
+			return true
+		}
+	}
+	return false
+}
+
 // Apply writes the new files of p when a approves, and returns their paths.
-// Existing files are never written.
+// Existing files are never written, and a plan with no new file asks nothing.
 func Apply(dir string, p Plan, a Approver) ([]string, error) {
-	if p.Empty() || !a.Approve(p) {
+	if !p.Creates() || !a.Approve(p) {
 		return nil, nil
 	}
 	var written []string

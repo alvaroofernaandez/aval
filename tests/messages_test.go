@@ -307,6 +307,8 @@ Setup
                             [--dry-run] [--channel stable|main] [--check] [--rollback] [--skip-attestation]
   aval sync               merge repo-managed settings into the live config
                             [--dry-run]
+  aval init               bootstrap a repository: CLAUDE.md, AGENTS.md, .worktreeinclude and odd/tasks, written only after you approve
+                            [--dry-run]
   aval config             show or change aval settings (theme, glyphs, motion)
                             [list | get <key> | set <key> <value> | path]
   aval dev                sandboxed HOME for developing aval
@@ -434,6 +436,8 @@ Preparación
   aval update             actualiza el binario desde un canal de releases, o el repositorio y vuelve a aplicar
                             [--dry-run] [--channel stable|main] [--check] [--rollback] [--skip-attestation]
   aval sync               fusiona los ajustes del repositorio en la configuración activa
+                            [--dry-run]
+  aval init               prepara un repositorio: CLAUDE.md, AGENTS.md, .worktreeinclude y odd/tasks, escritos solo si lo apruebas
                             [--dry-run]
   aval config             muestra o cambia los ajustes de aval (tema, glifos, animación)
                             [list | get <key> | set <key> <value> | path]
