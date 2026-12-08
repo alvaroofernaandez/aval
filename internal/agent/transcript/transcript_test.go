@@ -111,3 +111,29 @@ func TestScanPropagatesWalkError(t *testing.T) {
 type failFS struct{ err error }
 
 func (f failFS) Open(string) (fs.File, error) { return nil, f.err }
+
+func TestScanCarriesCwd(t *testing.T) {
+	body := `{"type":"user","cwd":"/work/app","timestamp":"2026-12-01T10:00:00Z","message":{"role":"user","content":"hi"}}` + "\n"
+	evs, _ := scan(t, one("proj-a/s1.jsonl", body), Options{})
+	if len(evs) != 1 || evs[0].Cwd != "/work/app" {
+		t.Fatalf("events: %+v", evs)
+	}
+}
+
+func TestScanFileReadsOnlyThatFile(t *testing.T) {
+	line := func(txt string) string {
+		return `{"type":"user","timestamp":"2026-12-01T10:00:00Z","message":{"role":"user","content":"` + txt + `"}}` + "\n"
+	}
+	fsys := fstest.MapFS{"proj-a/s1.jsonl": {Data: []byte(line("one"))}, "proj-b/s2.jsonl": {Data: []byte(line("two"))}}
+	var evs []Event
+	st, err := ScanFile(fsys, "proj-b/s2.jsonl", Options{}, func(e Event) { evs = append(evs, e) })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.Files != 1 || len(evs) != 1 || evs[0].Text != "two" || evs[0].Project != "proj-b" || evs[0].Session != "s2" {
+		t.Fatalf("stats=%+v events=%+v", st, evs)
+	}
+	if _, err := ScanFile(fsys, "nope/x.jsonl", Options{}, func(Event) {}); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("missing file: %v", err)
+	}
+}

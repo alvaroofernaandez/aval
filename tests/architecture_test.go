@@ -51,6 +51,8 @@ var archRules = []archRule{
 	{pkg: "internal/design/shot", why: "leaf"},
 	{pkg: "internal/agent/insights", allow: []string{"internal/agent/transcript"},
 		why: "folds the shared transcript reader's events into aggregates (ADR 0002, 2026-12-08)"},
+	{pkg: "internal/agent/history", allow: []string{"internal/agent/transcript"},
+		why: "indexes the shared transcript reader's events for the fuzzy search (ADR 0002, 2026-12-08)"},
 	{pkg: "internal/agent/*", why: "leaf: agent hooks and helpers"},
 	{pkg: "internal/devops/*", why: "leaf: docker and runtime helpers"},
 	{pkg: "internal/term/*", why: "leaf: terminal integrations"},

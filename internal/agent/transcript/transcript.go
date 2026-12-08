@@ -20,6 +20,7 @@ type Event struct {
 	Time    time.Time
 	Project string // directory name under the root, "" for a file at the root
 	Session string // file name without .jsonl
+	Cwd     string // working directory the line was written from, "" when absent
 	Role    string // "user", "assistant", "system", "attachment"
 	// Text is what the person typed (user events only), capped at MaxText.
 	Text        string

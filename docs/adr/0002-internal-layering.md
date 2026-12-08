@@ -150,3 +150,11 @@ the same scanner instead of each carrying a copy of the line handling, the size
 caps and the corrupt-line accounting. `archRules` gets a rule of its own for
 `insights` ahead of the `internal/agent/*` wildcard; the reader stays under that
 wildcard.
+
+### 2026-12-08 (history search)
+
+`internal/agent/history` (issue #30, `aval history`) may import
+`internal/agent/transcript`, and nothing else: it indexes the reader's events
+(first prompt, terms, directory, last activity) instead of carrying a second
+JSONL reader. `archRules` gets a rule of its own for it ahead of the
+`internal/agent/*` wildcard, like `insights`.

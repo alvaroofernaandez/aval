@@ -50,6 +50,7 @@ var spanishCLI = catalog{
 	"cli.shot.ok":                    {other: "shot: OK - {count} capturas en {dir}; sin desborde horizontal, texto cortado ni controles superpuestos. Míralas antes de dar el arreglo por bueno."},
 	"cli.usage.cmd.usage":            {other: "tokens, coste o cuota del plan por proyecto, sesión, día y consumidor"},
 	"cli.usage.cmd.insights":         {other: "auditoría de sesiones pasadas: quejas, errores, bloqueos y skills, sin contenido"},
+	"cli.usage.cmd.history":          {other: "búsqueda difusa en las sesiones pasadas de todos los proyectos, con el comando para reanudar cada una"},
 	"cli.usage.cmd.deps":             {other: "herramientas externas de las que depende aval, y cuáles faltan"},
 	"cli.usage.cmd.bugreport":        {other: "archivo redactado con doctor, deps, versiones y denegaciones recientes, para compartir"},
 	"cli.usage.cmd.lint":             {other: "valida skills, enlaces, hooks, archivos MCP y reglas de agente, sin conexión"},
