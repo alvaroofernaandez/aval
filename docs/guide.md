@@ -780,7 +780,8 @@ word of the query must match a word the person typed in the session: exact, pref
 missing or extra letter, or two swapped) or in order; the first prompt weighs more, then the newest session wins a tie.
 Each result prints the project, the date, the first prompt and `cd <dir> && claude --resume <id>`; aval only prints it.
 The index lives in `~/.cache/aval/history.idx` (`$XDG_CACHE_HOME/aval/` when set), mode 0600, and holds the first prompt
-and the words of each session's prompts, never the responses. It is rebuilt only for files whose modification time or size
+and the words of each session's prompts, never the responses; credential shapes (the relay redactor: AWS, GitHub, Slack,
+GitLab and Anthropic-style keys, bearer tokens, private keys) are masked before anything is stored. It is rebuilt only for files whose modification time or size
 changed, and deleting it loses nothing. Nothing else is written and there is no network. With no match it exits 1.
 `--since` takes `12h`, `90d` or `4w`; `--project` matches the project directory or the session's directory.
 

@@ -26,7 +26,7 @@ func corpus() fstest.MapFS {
 
 func build(t *testing.T, fsys fstest.MapFS) Index {
 	t.Helper()
-	idx, _ := Build(Index{}, []Root{{Name: "r", FS: fsys}})
+	idx, _ := Build(Index{}, []Root{{Name: "r", FS: fsys}}, nil)
 	return idx
 }
 
@@ -106,17 +106,17 @@ func TestSearchFilters(t *testing.T) {
 func TestBuildIsIncremental(t *testing.T) {
 	fsys := corpus()
 	roots := []Root{{Name: "r", FS: fsys}}
-	idx, st := Build(Index{}, roots)
+	idx, st := Build(Index{}, roots, nil)
 	if st.Scanned != 3 || len(idx.Sessions) != 3 {
 		t.Fatalf("first build: %+v, %d sessions", st, len(idx.Sessions))
 	}
-	idx, st = Build(idx, roots)
+	idx, st = Build(idx, roots, nil)
 	if st.Scanned != 0 || st.Kept != 3 {
 		t.Errorf("unchanged: %+v", st)
 	}
 	fsys["-w-app/d.jsonl"] = &fstest.MapFile{Data: []byte(tline("2026-12-02T10:00:00Z", "/w/app", "brand new session")), ModTime: time.Date(2026, 12, 2, 0, 0, 0, 0, time.UTC)}
 	delete(fsys, "-w-app/b.jsonl")
-	idx, st = Build(idx, roots)
+	idx, st = Build(idx, roots, nil)
 	if st.Scanned != 1 || st.Kept != 2 || st.Removed != 1 || len(idx.Sessions) != 3 {
 		t.Errorf("one new, one gone: %+v, %d sessions", st, len(idx.Sessions))
 	}

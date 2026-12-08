@@ -52,8 +52,9 @@ type Stats struct {
 
 // Build brings prev up to date with roots, reading only the files that are
 // new or whose modification time or size changed. A file it cannot read is
-// left out and tried again on the next build.
-func Build(prev Index, roots []Root) (Index, Stats) {
+// left out and tried again on the next build. redact, when not nil, masks
+// credentials in every prompt before the excerpt and the terms are kept.
+func Build(prev Index, roots []Root, redact func(string) string) (Index, Stats) {
 	old := map[string]Session{}
 	if prev.Version == Version {
 		for _, s := range prev.Sessions {
@@ -79,7 +80,7 @@ func Build(prev Index, roots []Root) (Index, Stats) {
 				st.Kept++
 				return nil
 			}
-			if s, ok := indexFile(r.FS, p, key, info); ok {
+			if s, ok := indexFile(r.FS, p, key, info, redact); ok {
 				out.Sessions = append(out.Sessions, s)
 				st.Scanned++
 			}
@@ -93,7 +94,7 @@ func Build(prev Index, roots []Root) (Index, Stats) {
 
 // indexFile reads one transcript through the shared reader and keeps its
 // summary: directory, last activity, first prompt and the terms of every prompt.
-func indexFile(fsys fs.FS, p, key string, info fs.FileInfo) (Session, bool) {
+func indexFile(fsys fs.FS, p, key string, info fs.FileInfo, redact func(string) string) (Session, bool) {
 	s := Session{Key: key, Mod: info.ModTime().UnixNano(), Size: info.Size()}
 	seen := map[string]bool{}
 	_, err := transcript.ScanFile(fsys, p, transcript.Options{}, func(e transcript.Event) {
@@ -107,10 +108,14 @@ func indexFile(fsys fs.FS, p, key string, info fs.FileInfo) (Session, bool) {
 		if e.Role != "user" || skipPrompt(e.Text) {
 			return
 		}
-		if s.Prompt == "" {
-			s.Prompt = shorten(e.Text)
+		text := e.Text
+		if redact != nil {
+			text = redact(text) // before anything is shortened, split or stored
 		}
-		s.Terms = addTerms(s.Terms, seen, e.Text)
+		if s.Prompt == "" {
+			s.Prompt = shorten(text)
+		}
+		s.Terms = addTerms(s.Terms, seen, text)
 	})
 	if err != nil {
 		return Session{}, false

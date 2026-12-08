@@ -10,6 +10,7 @@ import (
 
 	"github.com/alvaroofernaandez/aval/internal/agent/history"
 	"github.com/alvaroofernaandez/aval/internal/agent/usage"
+	"github.com/alvaroofernaandez/aval/internal/relay"
 )
 
 const historyHelp = "usage: aval history <query> [--project X] [--since 90d] [--limit 10] [--json]"
@@ -89,7 +90,7 @@ func runHistory(args []string, c cmdIO) error {
 	if err != nil {
 		return fmt.Errorf("cannot determine home directory: %w", err)
 	}
-	idx, _, err := history.Update(historyRoots(c, home), historyCachePath(home, c))
+	idx, _, err := history.Update(historyRoots(c, home), historyCachePath(home, c), relay.Redact)
 	if err != nil && c.stderr != nil { // the cache is only an optimization
 		fmt.Fprintln(c.stderr, "warning: cannot save the history index:", err)
 	}

@@ -48,9 +48,9 @@ func Save(path string, idx Index) error {
 
 // Update loads the index at path, brings it up to date with roots and saves it
 // only when something changed. A save error is returned with the usable index.
-func Update(roots []Root, path string) (Index, Stats, error) {
+func Update(roots []Root, path string, redact func(string) string) (Index, Stats, error) {
 	prev := Load(path)
-	idx, st := Build(prev, roots)
+	idx, st := Build(prev, roots, redact)
 	if st.Scanned == 0 && st.Removed == 0 && prev.Version == Version {
 		return idx, st, nil
 	}

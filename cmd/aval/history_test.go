@@ -151,3 +151,23 @@ func TestHistoryRejectsBadArguments(t *testing.T) {
 		}
 	}
 }
+
+func TestHistoryNeverStoresASecretTypedInAPrompt(t *testing.T) {
+	fixedInsightsClock(t)
+	env, projects, cache := historyEnv(t)
+	const token = "ghp_abcdefghijklmnopqrstuvwxyz0123456789"
+	body := historyLine("2026-12-02T10:00:00Z", "/w/app", "rotate "+token+" in the vault")
+	if err := os.WriteFile(filepath.Join(projects, "-w-app", "sec.jsonl"), []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"history", "vault"}, {"history", "vault", "--json"}} {
+		r := runIn(t, env, "", args...)
+		if r.code != 0 || strings.Contains(r.stdout+r.stderr, "abcdefghijklmnop") {
+			t.Errorf("%v: exit %d, output holds the token:\n%s%s", args, r.code, r.stdout, r.stderr)
+		}
+	}
+	b, err := os.ReadFile(filepath.Join(cache, "aval", "history.idx"))
+	if err != nil || strings.Contains(string(b), "abcdefghijklmnop") {
+		t.Errorf("index file: err=%v, holds the token: %s", err, b)
+	}
+}
