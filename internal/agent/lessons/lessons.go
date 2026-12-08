@@ -26,8 +26,9 @@ import (
 	"unicode/utf8"
 )
 
-// MaxBody is the longest lesson body that is injected, in bytes.
-const MaxBody = 600
+// MaxBody is the longest lesson body that is injected, in runes (characters,
+// not bytes).
+const MaxBody = 1200
 
 // Options configures Run. Everything is a parameter so tests use temp dirs.
 type Options struct {
@@ -43,6 +44,9 @@ type Lesson struct {
 	Triggers []*regexp.Regexp
 	Commands []*regexp.Regexp
 	Body     string
+	// Paths and CommandSrc are the triggers as written in the file.
+	Paths      []string
+	CommandSrc []string
 }
 
 type payload struct {
@@ -53,6 +57,14 @@ type payload struct {
 		NotebookPath string `json:"notebook_path"`
 		Command      string `json:"command"`
 	} `json:"tool_input"`
+}
+
+// target is the file the tool call is about to touch.
+func (p payload) target() string {
+	if p.ToolInput.FilePath != "" {
+		return p.ToolInput.FilePath
+	}
+	return p.ToolInput.NotebookPath
 }
 
 // Run reads one PreToolUse payload from in and writes the hook response, if
@@ -67,10 +79,7 @@ func Run(in io.Reader, out io.Writer, opt Options) error {
 	if json.Unmarshal(raw, &p) != nil {
 		return nil
 	}
-	path := p.ToolInput.FilePath
-	if path == "" {
-		path = p.ToolInput.NotebookPath
-	}
+	path := p.target()
 	if path == "" && p.ToolInput.Command == "" {
 		return nil
 	}
@@ -78,7 +87,7 @@ func Run(in io.Reader, out io.Writer, opt Options) error {
 	all := Load(opt.Dir)
 	var hits []Lesson
 	for _, l := range all {
-		if l.matches(path, p.ToolInput.Command) {
+		if l.Matches(path, p.ToolInput.Command) {
 			hits = append(hits, l)
 		}
 	}
@@ -107,7 +116,9 @@ func Run(in io.Reader, out io.Writer, opt Options) error {
 	return enc.Encode(resp)
 }
 
-func (l Lesson) matches(path, command string) bool {
+// Matches reports whether a tool call on path or command fires the lesson. The
+// hook and `aval lesson test` both decide through it.
+func (l Lesson) Matches(path, command string) bool {
 	if path != "" {
 		p := filepath.ToSlash(path)
 		for _, re := range l.Triggers {
@@ -153,26 +164,43 @@ func Load(dir string) []Lesson {
 }
 
 // Parse reads one lesson. ok is false when the file has no frontmatter or
-// declares no usable trigger.
+// declares no usable trigger. The body is cut at MaxBody runes.
 func Parse(name, src string) (Lesson, bool) {
-	lines := strings.Split(strings.ReplaceAll(src, "\r\n", "\n"), "\n")
-	if len(lines) == 0 || strings.TrimSpace(lines[0]) != "---" {
+	spec, ok := ParseSpec(src)
+	if !ok {
 		return Lesson{}, false
 	}
-	end := -1
-	for i := 1; i < len(lines); i++ {
-		if strings.TrimSpace(lines[i]) == "---" {
-			end = i
-			break
+	l := Lesson{Name: name}
+	for _, g := range spec.Paths {
+		if re, err := regexp.Compile(globRegexp(g)); err == nil {
+			l.Triggers = append(l.Triggers, re)
+			l.Paths = append(l.Paths, g)
 		}
 	}
-	if end < 0 {
+	for _, c := range spec.Commands {
+		if re, err := regexp.Compile(c); err == nil {
+			l.Commands = append(l.Commands, re)
+			l.CommandSrc = append(l.CommandSrc, c)
+		}
+	}
+	if len(l.Triggers) == 0 && len(l.Commands) == 0 {
 		return Lesson{}, false
 	}
+	l.Body = cutRunes(spec.Body, MaxBody)
+	return l, true
+}
 
-	l := Lesson{Name: name}
+// ParseSpec reads the frontmatter triggers and the whole body as written, with
+// no compiling and no cut, so Validate can judge what the file really holds.
+// ok is false when there is no frontmatter.
+func ParseSpec(src string) (Spec, bool) {
+	front, body, ok := splitFrontmatter(src)
+	if !ok {
+		return Spec{}, false
+	}
+	var s Spec
 	key := ""
-	for _, ln := range lines[1:end] {
+	for _, ln := range front {
 		t := strings.TrimSpace(ln)
 		switch {
 		case t == "" || strings.HasPrefix(t, "#"):
@@ -185,32 +213,44 @@ func Parse(name, src string) (Lesson, bool) {
 			}
 			switch key {
 			case "triggers":
-				if re, err := regexp.Compile(globRegexp(v)); err == nil {
-					l.Triggers = append(l.Triggers, re)
-				}
+				s.Paths = append(s.Paths, v)
 			case "commands":
-				if re, err := regexp.Compile(v); err == nil {
-					l.Commands = append(l.Commands, re)
-				}
+				s.Commands = append(s.Commands, v)
 			}
 		default:
 			key = ""
 		}
 	}
-	if len(l.Triggers) == 0 && len(l.Commands) == 0 {
-		return Lesson{}, false
-	}
+	s.Body = body
+	return s, true
+}
 
-	body := strings.TrimSpace(strings.Join(lines[end+1:], "\n"))
-	if len(body) > MaxBody {
-		cut := MaxBody
-		for cut > 0 && !utf8.RuneStart(body[cut]) {
-			cut--
-		}
-		body = body[:cut]
+// splitFrontmatter returns the lines between the opening and closing `---` and
+// the trimmed text after them. ok is false without both fences.
+func splitFrontmatter(src string) (front []string, body string, ok bool) {
+	lines := strings.Split(strings.ReplaceAll(src, "\r\n", "\n"), "\n")
+	if strings.TrimSpace(lines[0]) != "---" {
+		return nil, "", false
 	}
-	l.Body = body
-	return l, true
+	for i := 1; i < len(lines); i++ {
+		if strings.TrimSpace(lines[i]) == "---" {
+			return lines[1:i], strings.TrimSpace(strings.Join(lines[i+1:], "\n")), true
+		}
+	}
+	return nil, "", false
+}
+
+// cutRunes returns s cut to at most n runes.
+func cutRunes(s string, n int) string {
+	if utf8.RuneCountInString(s) <= n {
+		return s
+	}
+	i := 0
+	for ; n > 0; n-- {
+		_, w := utf8.DecodeRuneInString(s[i:])
+		i += w
+	}
+	return s[:i]
 }
 
 func unquote(s string) string {
