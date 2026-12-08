@@ -173,6 +173,28 @@ func TestRelaySimulateSweepReportsTheBest(t *testing.T) {
 	}
 }
 
+func TestRelaySimulateBaselineMovesARowFirst(t *testing.T) {
+	root := simRoot(t, 6, 90)
+	raw, _, code := simRun(t, "--root", root, "--baseline", "native@267k", "--json")
+	var got struct {
+		Report struct {
+			Rows []struct {
+				Name     string  `json:"name"`
+				DeltaPct float64 `json:"delta_pct"`
+			} `json:"rows"`
+		} `json:"report"`
+	}
+	if code != 0 || json.Unmarshal([]byte(raw), &got) != nil || len(got.Report.Rows) < 2 {
+		t.Fatalf("exit %d, out %q", code, raw)
+	}
+	if first := got.Report.Rows[0]; first.Name != "native@267k" || first.DeltaPct != 0 {
+		t.Errorf("first row = %+v, want native@267k as the baseline", first)
+	}
+	if _, _, code := simRun(t, "--root", root, "--baseline", "nothing"); code == 0 {
+		t.Error("an unknown baseline was accepted")
+	}
+}
+
 func TestRelaySimulateRejectsBadArgs(t *testing.T) {
 	for _, args := range [][]string{{"--hard", "lots"}, {"--sweep", "soft"}, {"--since", "soon"}, {"extra"}} {
 		var out, errb bytes.Buffer
