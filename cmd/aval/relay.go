@@ -36,6 +36,9 @@ const maxRelayInput = 64 << 20
 // lock belongs to a process that died.
 const relayLockTTL = 30 * time.Second
 
+// relayClock is the relay's clock; tests replace it to measure durations.
+var relayClock = time.Now
+
 // runRelay runs `aval relay <sub>`.
 func runRelay(sub []string, flags uiFlags, c cmdIO) error {
 	if len(sub) > 0 && (sub[0] == "run" || sub[0] == "appserver") {
@@ -183,6 +186,7 @@ func compactAnswer(c cmdIO) relay.Response {
 }
 
 func answerWith(store statefs.Store, req relay.Request, env func(string) string) relay.Response {
+	start := relayClock()
 	if root, err := relayRoot(); err == nil && store.Paused(root) {
 		return passthrough(reasonPaused)
 	}
@@ -215,7 +219,7 @@ func answerWith(store statefs.Store, req relay.Request, env func(string) string)
 		return passthrough(relay.ReasonMalformed)
 	}
 	if resp.Action == relay.AnswerReplace {
-		recordRelay(store, req, resp.Action, time.Now())
+		recordRelay(store, req, resp, start, relayClock().Sub(start))
 	}
 	if req.Event == "measure" {
 		logMeasure(store, req, resp.Action, time.Now())
@@ -251,7 +255,35 @@ func logAnswer(store statefs.Store, req relay.Request, resp relay.Response, now 
 	_ = store.AppendMetric(statefs.Metric{
 		At: now, Session: req.SessionID, Trigger: req.Trigger, Action: action,
 		Source: req.Reading.Source, Before: req.Reading.Tokens, Repo: repo,
+		Brake: brakeOf(resp.Reason),
 	})
+}
+
+// brakePrefix starts the reason of an answer a brake refused.
+const brakePrefix = "brake:"
+
+// brakeOf is the brake named by an answer reason, or "".
+func brakeOf(reason string) string {
+	b, _ := strings.CutPrefix(reason, brakePrefix)
+	if b == reason {
+		return ""
+	}
+	return b
+}
+
+// tailTokens is the size of the messages a replace keeps.
+func tailTokens(req relay.Request, keep []string) int {
+	kept := make(map[string]bool, len(keep))
+	for _, h := range keep {
+		kept[h] = true
+	}
+	n := 0
+	for _, m := range req.Messages {
+		if kept[m.Handle] {
+			n += m.Tokens
+		}
+	}
+	return n
 }
 
 // logMeasure journals a turn-boundary measure answer with the window aval
@@ -316,11 +348,12 @@ func relayPolicy(getenv func(string) string) relay.Policy {
 
 // recordRelay journals the answer, extends the chain and updates the summary
 // the status line reads. A failure here does not change the answer.
-func recordRelay(store statefs.Store, req relay.Request, action string, now time.Time) {
+func recordRelay(store statefs.Store, req relay.Request, resp relay.Response, now time.Time, took time.Duration) {
 	repo, _ := relayRoot()
 	_ = store.Prepare(req.SessionID, statefs.Entry{
-		Trigger: req.Trigger, Action: action, Source: req.Reading.Source, Floor: req.Reading.Floor,
+		Trigger: req.Trigger, Action: resp.Action, Source: req.Reading.Source, Floor: req.Reading.Floor,
 		TokensBefore: req.Reading.Tokens, At: now, Repo: repo,
+		RelayMs: int(took.Milliseconds()), CapsuleTokens: relay.EstimateTokens(resp.Capsule), TailTokens: tailTokens(req, resp.Keep),
 	})
 	_ = store.AppendLink(req.SessionID, relay.Link{SessionID: req.SessionID, Fingerprint: req.Fingerprint, Turn: req.Turn})
 	sum, _ := store.ReadSummary(req.SessionID)

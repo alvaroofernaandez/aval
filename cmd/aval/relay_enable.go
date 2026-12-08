@@ -245,6 +245,9 @@ func relayCommit(c cmdIO) error {
 		Version   int    `json:"version"`
 		SessionID string `json:"session_id"`
 		Tokens    int    `json:"tokens"`
+		// The first request after the swap, when the mod reports it.
+		CacheRead     int `json:"cache_read_input_tokens"`
+		CacheCreation int `json:"cache_creation_input_tokens"`
 	}
 	raw, err := io.ReadAll(io.LimitReader(c.stdin, 1<<20))
 	if err != nil || json.Unmarshal(raw, &in) != nil || in.Version != 1 || in.Tokens <= 0 {
@@ -265,6 +268,9 @@ func relayCommit(c cmdIO) error {
 		_ = store.AppendMetric(statefs.Metric{
 			At: prev.At, Session: in.SessionID, Trigger: relay.MetricTrigger(prev.Trigger), Action: prev.Action,
 			Source: prev.Source, Before: prev.TokensBefore, After: in.Tokens, Floor: prev.Floor, Repo: prev.Repo,
+			RelayMs: prev.RelayMs, InstallMs: int(relayClock().Sub(prev.At).Milliseconds()), Tier: relayTier(prev.Action),
+			FreedPct: freedPct(prev.TokensBefore, in.Tokens), CapsuleTokens: prev.CapsuleTokens, TailTokens: prev.TailTokens,
+			CacheRead: in.CacheRead, CacheCreation: in.CacheCreation,
 		})
 	}
 	sum, err := store.ReadSummary(in.SessionID)
@@ -273,4 +279,26 @@ func relayCommit(c cmdIO) error {
 		_ = store.WriteSummary(in.SessionID, sum)
 	}
 	return nil
+}
+
+// relayTier names the tier of an answer: T0 replaces the context, T1 steers
+// the native summary, T2 starts a new session.
+func relayTier(action string) string {
+	switch action {
+	case relay.AnswerReplace:
+		return "T0"
+	case relay.AnswerSteer:
+		return "T1"
+	case relay.AnswerNewSession:
+		return "T2"
+	}
+	return ""
+}
+
+// freedPct is the share of before that a relay freed; unknown readings give 0.
+func freedPct(before, after int) int {
+	if before <= 0 || after < 0 || after > before {
+		return 0
+	}
+	return (before - after) * 100 / before
 }
