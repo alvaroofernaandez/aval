@@ -40,6 +40,8 @@ func contractRole() {
 		}
 		fmt.Println("got:" + line)
 	}
+	fmt.Println("scan-ended", in.Err())
+	time.Sleep(time.Second)
 }
 
 // seen collects what a Pty prints, read on a goroutine so a wait can time out.
