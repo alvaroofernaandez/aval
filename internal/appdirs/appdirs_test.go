@@ -29,8 +29,8 @@ func TestBasesPerSystem(t *testing.T) {
 		{"darwin default", "darwin", nil, [3]string(dot)},
 		{"darwin ignores AppData", "darwin", appData, [3]string(dot)},
 		{"linux XDG", "linux", allXDG(xdg), [3]string{xdg, xdg, xdg}},
-		{"relative XDG is ignored", "linux", allXDG("rel"), [3]string(dot)},
-		{"windows AppData", "windows", appData, [3]string{roaming, local, local}},
+		{"a relative XDG still wins", "linux", allXDG("rel"), [3]string{"rel", "rel", "rel"}},
+		{"windows AppData is for config only", "windows", appData, [3]string{roaming, dot[1], dot[2]}},
 		{"windows XDG wins", "windows", both, [3]string{xdg, xdg, xdg}},
 		{"windows without AppData", "windows", nil, [3]string(dot)},
 	}

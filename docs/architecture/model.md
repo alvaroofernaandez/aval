@@ -44,6 +44,7 @@ flowchart TD
     relay_adapter_workfacts["relay/adapter/workfacts"]
     relay_runtime["relay/runtime"]
     relay_runtime_hookdialect["relay/runtime/hookdialect"]
+    relay_simulate["relay/simulate"]
     release["release"]
     term["term/*"]
     testenv["testenv"]
@@ -77,6 +78,7 @@ flowchart TD
   cmd_aval --> relay_adapter_workfacts
   cmd_aval --> relay_runtime
   cmd_aval --> relay_runtime_hookdialect
+  cmd_aval --> relay_simulate
   cmd_aval --> release
   cmd_aval --> term
   cmd_aval --> ui
@@ -84,7 +86,6 @@ flowchart TD
   cmd_aval --> ui_cli
   cmd_aval -.->|test| relay_adapter_jsonrpc
   cmd_aval -.->|test| testenv
-  core --> appdirs
   core --> diffreview
   core --> release
   core -.->|test| testenv
@@ -104,6 +105,7 @@ flowchart TD
   relay_adapter_workfacts --> relay
   relay_runtime --> relay
   relay_runtime_hookdialect --> relay
+  relay_simulate --> relay
   ui --> core
   ui --> devmode
   ui --> i18n

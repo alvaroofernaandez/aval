@@ -1,0 +1,55 @@
+{
+  "title": "Relay simulate",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · aval relay simulate", "title": "Pick relay thresholds from your own data", "lede": "A local command replays your past sessions against relay policies and tells you what each one would have cost.", "note": "Part one of issue 74: the simulator, not the quality pilot run."},
+    {"layout": "statement", "eyebrow": "First, one word", "title": "A relay swaps a full context for a short note", "lede": "The prompt cache keeps the context cheap to reread, until it expires. Then every token is paid again."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "The thresholds come from one person's week", "items": [
+      {"title": "Scripts lost", "text": "The original simulations lived in a temp folder and are gone.", "tone": "warn"},
+      {"title": "One user", "text": "One runtime, one set of prices, one week.", "tone": "warn"},
+      {"title": "Defaults unproven", "text": "Nobody can check them on their own sessions.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "How it works", "title": "Replay, ask the real core, add up the cost", "items": [
+      {"title": "Read the transcripts", "text": "Only usage numbers and times, read-only."},
+      {"title": "Model the cache", "text": "Warm reads are cheap; a cold or shrunk context is written again."},
+      {"title": "Ask the real Decide", "text": "The same function the relay runs, never a copy.", "tone": "good"},
+      {"title": "Report with an interval", "text": "1,000 resamples over sessions give a 95% range."}
+    ]},
+    {"layout": "timeline", "eyebrow": "An example", "title": "One session after a lunch break", "items": [
+      {"tag": "12:00", "title": "Context at 150k", "text": "The cache is warm."},
+      {"tag": "13:30", "title": "Next prompt, cache expired", "text": "Continuing rewrites 150k tokens at twice the input price."},
+      {"tag": "13:30", "title": "A relay rewrites only the floor", "text": "With an 85k floor that saves 130k input-equivalent tokens.", "tone": "good"}
+    ]},
+    {"layout": "checklist", "eyebrow": "What is guaranteed", "title": "What the command never does", "items": [
+      {"title": "Write to a transcript", "text": "A test hashes the fixtures before and after."},
+      {"title": "Touch the network", "text": "The package imports no os or net."},
+      {"title": "Run in a hook", "text": "Only its own command file imports it."},
+      {"title": "Change a default", "text": "It reports a suggestion; the owner decides.", "tone": "good"}
+    ]},
+    {"layout": "section", "eyebrow": "Part two", "title": "Inside: how it is built", "lede": "One package, four small units, chained PRs."},
+    {"layout": "flow", "eyebrow": "The pieces", "title": "From file to table", "items": [
+      {"title": "Reader", "text": "Turns lines into requests with a cache class."},
+      {"title": "Engine", "text": "Cache model plus strategies, calling Decide.", "tone": "good"},
+      {"title": "Stats and sweep", "text": "Bootstrap interval and threshold grids."},
+      {"title": "Command", "text": "Flags, table and JSON."}
+    ]},
+    {"layout": "tree", "eyebrow": "How a request is costed", "title": "What gets written and what gets read", "items": [
+      {"title": "Cache warm and context grew?", "tag": "Read the old part, write the growth", "tone": "good"},
+      {"title": "Cache expired, first request or shrink?", "tag": "Write the whole context", "tone": "warn"},
+      {"title": "Lifetime unknown?", "tag": "Treat as warm, like Decide"}
+    ]},
+    {"layout": "table", "eyebrow": "Decisions taken", "title": "Why it is built this way", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["Package under internal/relay", "The existing rule allows it, no ADR change", "A new layer"],
+      ["Prices injected by the command", "One table, no drift", "A copy in the package"],
+      ["Interval over sessions", "Sessions are the independent unit", "Over requests"],
+      ["Suggest, never apply", "Defaults are an owner decision", "Writing new defaults"]
+    ]},
+    {"layout": "steps", "eyebrow": "The road", "title": "Four chained PRs", "items": [
+      {"title": "Replay engine", "text": "The gate: reader, cache model, strategies.", "tone": "good"},
+      {"title": "Interval and sweep", "text": "Statistics and renderers."},
+      {"title": "The command", "text": "Flags, dispatch, generated docs."},
+      {"title": "Pilot protocol", "text": "Tasks, checks, arms. Not run."}
+    ]},
+    {"layout": "closing", "eyebrow": "Next step", "title": "Build the replay engine first", "lede": "Unverified: how close the local numbers land to the published table; the report will say."}
+  ]
+}
