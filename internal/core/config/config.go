@@ -16,6 +16,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/alvaroofernaandez/aval/internal/appdirs"
 )
 
 // Themes lists every accepted value of the theme key. The UI theme registry
@@ -116,15 +118,7 @@ type File struct {
 // Path is where the config lives: ${XDG_CONFIG_HOME:-~/.config}/aval/config,
 // or %APPDATA%\aval\config on Windows.
 func Path(getenv func(string) string, home, goos string) string {
-	if x := getenv("XDG_CONFIG_HOME"); x != "" {
-		return filepath.Join(x, "aval", "config")
-	}
-	if goos == "windows" {
-		if a := getenv("APPDATA"); a != "" {
-			return filepath.Join(a, "aval", "config")
-		}
-	}
-	return filepath.Join(home, ".config", "aval", "config")
+	return filepath.Join(appdirs.Env{Getenv: getenv, Home: home, GOOS: goos}.Config(), "aval", "config")
 }
 
 // Load parses the file. A missing file is an empty config, not an error.
