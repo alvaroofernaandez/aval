@@ -194,6 +194,54 @@ export function withCompactionWindow(usage, detailed) {
   return { ...usage, context: { ...usage.context, window: raw } };
 }
 
+// Handoff note (issue #71). aval answers a boundary clear with note_prompt when
+// relay.note is on; the mod then asks `$.model.fork` for the note in the
+// background. `$.model.fork`, its argument and its result are UNVERIFIED
+// against a live session: the result is read leniently and the whole path is
+// skipped when the call does not exist. Nothing here is awaited by the clear.
+export const NOTE_TIMEOUT_MS = 90000;
+
+/** The instruction for the fork when aval answers a clear with one, else null. */
+export function notePrompt(response) {
+  if (!response || typeof response !== "object") return null;
+  if (response.version !== PROTOCOL_VERSION || response.action !== "clear") return null;
+  return typeof response.note_prompt === "string" && response.note_prompt ? response.note_prompt : null;
+}
+
+const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
+
+/** Runs fork(prompt) under a timeout; never throws. Returns the report fields. */
+export async function forkNote(fork, prompt, opts = {}) {
+  const { timeoutMs = NOTE_TIMEOUT_MS, now = Date.now, setTimer = setTimeout, clearTimer = clearTimeout } = opts;
+  const started = now();
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimer(() => reject(new Error("timeout")), timeoutMs);
+    if (timer && typeof timer.unref === "function") timer.unref(); // never keeps a process alive
+  });
+  try {
+    const r = (await Promise.race([Promise.resolve().then(() => fork(prompt)), timeout])) || {};
+    const usage = r.usage || {};
+    const out = {
+      text: typeof r.text === "string" ? r.text : "",
+      cost_usd: num(r.cost && typeof r.cost === "object" ? r.cost.usd : r.cost),
+      cache_read_input_tokens: num(usage.cache_read_input_tokens),
+      cache_creation_input_tokens: num(usage.cache_creation_input_tokens),
+    };
+    for (const k of Object.keys(out)) if (out[k] === undefined) delete out[k];
+    return { ...out, latency_ms: now() - started };
+  } catch (err) {
+    return { error: String((err && err.message) || err), latency_ms: now() - started };
+  } finally {
+    clearTimer(timer);
+  }
+}
+
+/** The envelope `aval relay note` reads. */
+export function noteEnvelope(epoch, tokensAt, result) {
+  return { version: PROTOCOL_VERSION, session_id: epoch, tokens_at: tokensAt, ...result };
+}
+
 /** The envelope that tells aval the host refused a compaction the mod started. */
 export function refusedEnvelope(usage, sessionId, reason) {
   const env = envelope({ messages: [] }, usage, sessionId, "");
