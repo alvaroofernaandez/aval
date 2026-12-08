@@ -55,6 +55,7 @@ and the connection closes after either.
 | `ui.answer` | `{"id": "u1", "rev": 1, "answer": {...}}` | `{}` |
 | `ui.wait` | `{"id": "u1", "rev": 1, "timeout_ms": 5000}` | `{"answer": {...}}` |
 | `agents` | none | `[{"terminal", "state", "since", "spend_usd"}]`, most urgent first |
+| `usage` | none | `[{"provider", "spend_usd", "tokens", "window": "7d", "share_percent", "limit_source"}]`; `spend_usd` and `share_percent` are `null` (n/a) when not known, see [usage limits](usage-limits.md) |
 | `focus` | `{"focused": true}` | `{}` |
 
 `parent` and `workspace` of `run` are optional (added in version 1, older clients
