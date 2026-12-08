@@ -6,7 +6,7 @@ Run `aval <command> --help` for the same text in the terminal.
 
 ## Index
 
-- Setup: [install](#aval-install), [profiles](#aval-profiles), [update](#aval-update), [sync](#aval-sync), [config](#aval-config), [dev](#aval-dev)
+- Setup: [install](#aval-install), [profiles](#aval-profiles), [update](#aval-update), [sync](#aval-sync), [init](#aval-init), [config](#aval-config), [dev](#aval-dev)
 - Health: [doctor](#aval-doctor), [budget](#aval-budget), [bench](#aval-bench), [usage](#aval-usage), [insights](#aval-insights), [history](#aval-history), [deps](#aval-deps), [bugreport](#aval-bugreport), [lint](#aval-lint), [eval](#aval-eval), [context](#aval-context), [version](#aval-version), [help](#aval-help)
 - Undo: [restore](#aval-restore), [generations](#aval-generations), [uninstall](#aval-uninstall)
 - Agent tooling: [rules](#aval-rules), [agents](#aval-agents), [skills](#aval-skills), [mcp](#aval-mcp), [shot](#aval-shot), [review](#aval-review), [job](#aval-job), [run](#aval-run), [guard](#aval-guard), [notes](#aval-notes), [lesson](#aval-lesson), [memory](#aval-memory), [deck](#aval-deck), [pdf](#aval-pdf), [release](#aval-release)
@@ -51,6 +51,14 @@ usage: aval update [--dry-run] [--channel stable|main] [--check] [--rollback] [-
 aval sync: merge repo-managed settings into the live config
 
 usage: aval sync [--dry-run]
+```
+
+### aval init
+
+```text
+aval init: bootstrap a repository: CLAUDE.md, AGENTS.md, .worktreeinclude and odd/tasks, written only after you approve
+
+usage: aval init [--dry-run]
 ```
 
 ### aval config

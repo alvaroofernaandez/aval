@@ -22,9 +22,9 @@ A second run finds nothing to change.
 
 ## Tasks
 
-- [ ] **I1 detect** (PR 1, `feat/aval-init-01-detect`): `repoprofile.Detect` returns Node, Go and Python stacks with their test, lint, typecheck and dev commands.
-- [ ] **I2 propose** (PR 2, `feat/aval-init-02-propose`): `Propose` builds the files and diffs; `Apply` writes new files only through the `Approver`; existing files give a patch; `.worktreeinclude` warns on files not in `.gitignore`; `odd/tasks` template; idempotent.
-- [ ] **I3 command** (PR 3, `feat/aval-init-03-command`): `aval init [--dry-run]` wiring, usage and i18n, guide section, 500 ms benchmark.
+- [x] **I1 detect** (PR 1, `feat/aval-init-01-detect`): `repoprofile.Detect` returns Node, Go and Python stacks with their test, lint, typecheck and dev commands.
+- [x] **I2 propose** (PR 2, `feat/aval-init-02-propose`): `Propose` builds the files and diffs; `Apply` writes new files only through the `Approver`; existing files give a patch; `.worktreeinclude` warns on files not in `.gitignore`; `odd/tasks` template; idempotent.
+- [x] **I3 command** (PR 3, `feat/aval-init-03-command`): `aval init [--dry-run]` wiring, usage and i18n, guide section, 500 ms benchmark.
 
 ## Acceptance criteria
 
