@@ -23,28 +23,48 @@ func Scan(fsys fs.FS, opt Options, fn func(Event)) (Stats, error) {
 		if d.IsDir() || !strings.HasSuffix(p, ".jsonl") {
 			return nil
 		}
-		project := ""
-		if dir := path.Dir(p); dir != "." {
-			project = strings.SplitN(dir, "/", 2)[0]
-		}
-		if opt.Project != "" && !strings.Contains(project, opt.Project) {
-			return nil
-		}
-		if !opt.Since.IsZero() {
-			if info, ierr := d.Info(); ierr == nil && !info.ModTime().IsZero() && info.ModTime().Before(opt.Since) {
-				return nil
-			}
-		}
-		f, err := fsys.Open(p)
-		if err != nil {
-			return err
-		}
-		defer f.Close()
-		st.Files++
-		base := Event{Project: project, Session: strings.TrimSuffix(path.Base(p), ".jsonl")}
-		return scanFile(f, base, opt, fn, &st)
+		fst, err := scanPath(fsys, p, d, opt, fn)
+		st.Files += fst.Files
+		st.Lines += fst.Lines
+		st.Corrupt += fst.Corrupt
+		st.Skipped += fst.Skipped
+		return err
 	})
 	return st, err
+}
+
+// ScanFile streams one transcript, named by its path under fsys, to fn. It
+// applies the same filters as Scan; a file they exclude reads as zero Stats.
+func ScanFile(fsys fs.FS, p string, opt Options, fn func(Event)) (Stats, error) {
+	info, err := fs.Stat(fsys, p)
+	if err != nil {
+		return Stats{}, err
+	}
+	return scanPath(fsys, p, fs.FileInfoToDirEntry(info), opt, fn)
+}
+
+func scanPath(fsys fs.FS, p string, d fs.DirEntry, opt Options, fn func(Event)) (Stats, error) {
+	var st Stats
+	project := ""
+	if dir := path.Dir(p); dir != "." {
+		project = strings.SplitN(dir, "/", 2)[0]
+	}
+	if opt.Project != "" && !strings.Contains(project, opt.Project) {
+		return st, nil
+	}
+	if !opt.Since.IsZero() {
+		if info, ierr := d.Info(); ierr == nil && !info.ModTime().IsZero() && info.ModTime().Before(opt.Since) {
+			return st, nil
+		}
+	}
+	f, err := fsys.Open(p)
+	if err != nil {
+		return st, err
+	}
+	defer f.Close()
+	st.Files++
+	base := Event{Project: project, Session: strings.TrimSuffix(path.Base(p), ".jsonl")}
+	return st, scanFile(f, base, opt, fn, &st)
 }
 
 func scanFile(r io.Reader, base Event, opt Options, fn func(Event), st *Stats) error {
@@ -94,6 +114,7 @@ var markers = [][]byte{
 
 type rawLine struct {
 	Type            string `json:"type"`
+	Cwd             string `json:"cwd"`
 	Subtype         string `json:"subtype"`
 	Timestamp       string `json:"timestamp"`
 	CompactMetadata struct {
@@ -147,6 +168,7 @@ func parseLine(b []byte, base Event, opt Options, fn func(Event), st *Stats) {
 	}
 	e := base
 	e.Role = l.Type
+	e.Cwd = l.Cwd
 	if t, err := time.Parse(time.RFC3339Nano, l.Timestamp); err == nil {
 		e.Time = t
 		if t.Before(opt.Since) {
