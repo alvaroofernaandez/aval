@@ -25,7 +25,11 @@ func init() { helperRoles["contract"] = contractRole }
 // contractRole prints "ready", then answers a line: "size" reports the
 // terminal size as size=COLSxROWS, anything else is echoed as got:<line>.
 func contractRole() {
-	fmt.Println("ready")
+	_, werr := os.Stdout.WriteString("ready\n")
+	_, serr := os.Stdin.Stat()
+	_, oerr := os.Stdout.Stat()
+	_, rerr := os.Stdin.Read(make([]byte, 1))
+	_ = os.WriteFile(diagPath+".child", []byte(fmt.Sprintf("write=%v stdinstat=%v stdoutstat=%v read=%v\n", werr, serr, oerr, rerr)), 0o644)
 	in := bufio.NewScanner(os.Stdin)
 	for in.Scan() {
 		line := strings.TrimSpace(in.Text())
@@ -90,7 +94,7 @@ func (s *seen) waitFor(t *testing.T, want string) {
 			if strings.Contains(s.text(), want) {
 				return
 			}
-			t.Fatalf("output ended before %q; got %q; wait=%v diag=%s", want, s.text(), s.p.Wait(), diagFile())
+			t.Fatalf("output ended before %q; got %q; wait=%v diag=%s child=%s", want, s.text(), s.p.Wait(), diagFile(), childFile())
 		case <-time.After(10 * time.Millisecond):
 		}
 		if time.Now().After(deadline) {
@@ -174,6 +178,14 @@ func TestPtyContractStartFailsForAMissingProgram(t *testing.T) {
 
 func diagFile() string {
 	b, err := os.ReadFile(diagPath)
+	if err != nil {
+		return "none: " + err.Error()
+	}
+	return string(b)
+}
+
+func childFile() string {
+	b, err := os.ReadFile(diagPath + ".child")
 	if err != nil {
 		return "none: " + err.Error()
 	}
