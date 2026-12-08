@@ -19,8 +19,11 @@ const (
 // RateLimits are the plan-window percentages a runtime reported, as Claude Code
 // hands them to the status line (rate_limits.five_hour and .seven_day). nil is
 // "not reported": aval never estimates a plan limit.
+//
+// Codex is its weekly share read from its session files (ReadCodexWeek); it
+// never feeds the Claude windows above.
 type RateLimits struct {
-	FiveHour, SevenDay *float64
+	FiveHour, SevenDay, Codex *float64
 }
 
 // ParseRateLimits reads a status line JSON document. Anything it cannot read

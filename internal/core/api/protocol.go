@@ -80,8 +80,9 @@ type TerminalInfo struct {
 
 // The sources of a provider's weekly share in ProviderUsage.LimitSource.
 const (
-	LimitStatusLine = "status_line" // the rate limits the status line persisted
-	LimitNone       = "none"        // the provider exposes nothing: the share is n/a
+	LimitStatusLine  = "status_line"  // the rate limits the status line persisted
+	LimitSessionFile = "session_file" // the rate limits in the provider's local session files
+	LimitNone        = "none"         // the provider exposes nothing: the share is n/a
 )
 
 // ProviderUsage is one provider in the usage result: what it spent and used

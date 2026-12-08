@@ -101,3 +101,41 @@ func TestCoreUsageWithoutAReadingIsNA(t *testing.T) {
 		t.Errorf("subscription without a reading = %+v, want n/a spend and share", r)
 	}
 }
+
+func TestCoreUsageReadsTheCodexWeeklyShareAndAgreesWithUsageJSON(t *testing.T) {
+	fixedClock(t)
+	env := limitsEnv(t, "usage.billing = subscription\n")
+	env["CODEX_HOME"] = filepath.Join(usageFixture, "codex", "weekly")
+
+	got, ok := coreUsageFor(t, env)["codex"]
+	if !ok || got.SharePercent == nil || *got.SharePercent != 31.5 || got.LimitSource != api.LimitSessionFile || got.Window != "7d" {
+		t.Fatalf("codex = %+v (present %v), want share 31.5 from session_file", got, ok)
+	}
+	cli, _ := runUsageJSON(t, env)
+	if c, ok := cli.Week7d.ProviderShares["codex"]; !ok || c != *got.SharePercent {
+		t.Errorf("aval usage --json week_7d.provider_shares = %v, want codex %v", cli.Week7d.ProviderShares, *got.SharePercent)
+	}
+	if cli.Week7d.SharePercent == nil || *cli.Week7d.SharePercent != 17 {
+		t.Errorf("week_7d.share_percent = %v, want Claude's 17 unchanged", cli.Week7d.SharePercent)
+	}
+	if r := coreUsageFor(t, env)["claude"]; r.SharePercent == nil || *r.SharePercent != 17 || r.LimitSource != api.LimitStatusLine {
+		t.Errorf("claude lost its share beside codex: %+v", r)
+	}
+}
+
+func TestCoreUsageGivesNAForACodexWithoutAWeeklyLimit(t *testing.T) {
+	for _, dir := range []string{"no_secondary", "other_window", "expired", "latest_without", "missing"} {
+		t.Run(dir, func(t *testing.T) {
+			fixedClock(t)
+			env := limitsEnv(t, "usage.billing = subscription\n")
+			env["CODEX_HOME"] = filepath.Join(usageFixture, "codex", dir)
+			if r, ok := coreUsageFor(t, env)["codex"]; ok && (r.SharePercent != nil || r.LimitSource != api.LimitNone) {
+				t.Errorf("codex = %+v, want n/a", r)
+			}
+			cli, _ := runUsageJSON(t, env)
+			if _, ok := cli.Week7d.ProviderShares["codex"]; ok {
+				t.Errorf("aval usage --json reports a codex share: %v", cli.Week7d.ProviderShares)
+			}
+		})
+	}
+}

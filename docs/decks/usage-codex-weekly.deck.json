@@ -1,0 +1,28 @@
+{
+  "title": "Codex weekly limit",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · usage", "title": "See your Codex weekly limit next to Claude's", "lede": "aval already shows how much of the Claude week is used. This adds the same number for Codex, read from files Codex keeps on your machine.", "note": "Issue 395, the code part only."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "Codex shows n/a today", "items": [
+      {"title": "A number exists", "text": "Codex writes its weekly percent into its session files.", "tone": "warn"},
+      {"title": "aval ignores it", "text": "The usage method answers n/a for Codex.", "tone": "warn"},
+      {"title": "Never guess", "text": "Whatever we show must come from Codex itself.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "How it works", "title": "Read the last event, trust nothing else", "items": [
+      {"title": "Find the sessions", "text": "CODEX_HOME/sessions, or ~/.codex/sessions."},
+      {"title": "Take the last token event", "text": "Older ones are never used."},
+      {"title": "Check it is weekly", "text": "Window of 10080 minutes and not yet reset.", "tone": "good"},
+      {"title": "Show the percent", "text": "In the usage method and in aval usage --json."}
+    ]},
+    {"layout": "table", "eyebrow": "Decisions taken", "title": "Why it is built this way", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["n/a when unsure", "A limit is never estimated", "Falling back to older events"],
+      ["Drop expired readings", "A reset week makes the percent stale", "Showing the old percent"],
+      ["Codex tokens stay out", "Not asked; a separate change", "Parsing all Codex usage"]
+    ]},
+    {"layout": "checklist", "eyebrow": "What is left", "title": "Out of this plan", "items": [
+      {"title": "Live checks", "text": "Claude account, Pi, Gemini: the owner does them."},
+      {"title": "Codex live", "text": "Field stability across versions stays UNVERIFIED."}
+    ]},
+    {"layout": "closing", "eyebrow": "Next step", "title": "Write the failing test first", "lede": "Reader test, then wiring, then the docs row."}
+  ]
+}
