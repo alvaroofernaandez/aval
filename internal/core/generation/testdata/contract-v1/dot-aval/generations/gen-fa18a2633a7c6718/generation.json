@@ -1,0 +1,12 @@
+{
+  "id": "gen-fa18a2633a7c6718",
+  "contentHash": "sha256:fa18a2633a7c6718212cf8b479bdeb2b742574c03ba4f4649f7ffa08fdbc62ef",
+  "built": "2026-12-02T09:00:00Z",
+  "source": "abc123",
+  "adapters": [
+    {
+      "name": "fake",
+      "files": 3
+    }
+  ]
+}
