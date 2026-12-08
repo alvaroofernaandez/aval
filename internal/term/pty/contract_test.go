@@ -48,10 +48,11 @@ type seen struct {
 	buf bytes.Buffer
 	end chan struct{}
 	err error
+	p   Pty
 }
 
 func collect(p Pty) *seen {
-	s := &seen{end: make(chan struct{})}
+	s := &seen{end: make(chan struct{}), p: p}
 	go func() {
 		defer close(s.end)
 		b := make([]byte, 4096)
@@ -87,7 +88,7 @@ func (s *seen) waitFor(t *testing.T, want string) {
 			if strings.Contains(s.text(), want) {
 				return
 			}
-			t.Fatalf("output ended before %q; got %q", want, s.text())
+			t.Fatalf("output ended before %q; got %q; wait=%v", want, s.text(), s.p.Wait())
 		case <-time.After(10 * time.Millisecond):
 		}
 		if time.Now().After(deadline) {
