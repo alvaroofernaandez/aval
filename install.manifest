@@ -99,3 +99,25 @@ platforms = all
 # tool keeps its own copy above.
 fanout-source = skills
 fanout-dests = .claude/skills .config/opencode/skills .opencode/skills
+
+# Profiles
+# --------
+# [profile.<id>] names a set of the groups above. `aval install --profile <id>`
+# installs exactly those groups; the TUI starts with them ticked. At most three
+# profiles (minimal, web, go), each group id must exist, and the section takes
+# label, detail and groups only.
+
+[profile.minimal]
+label = Minimal
+detail = The agent harness only: Claude Code and the shared skills
+groups = claude skills
+
+[profile.web]
+label = Web
+detail = The harness plus OpenCode and the git and gh setup, no shell takeover
+groups = claude opencode skills git
+
+[profile.go]
+label = Go
+detail = The harness plus git, gh and the terminal setup for CLI work
+groups = claude skills git terminal

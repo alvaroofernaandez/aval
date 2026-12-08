@@ -1,7 +1,7 @@
 // Run: node --test config/claude/plugins/aval-relay/hooks/logic.test.js
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { newSessionId, envelope, answer, steered, newSessionPrompt, nextPending, measured, boundaryEnvelope, boundaryText, measureEnvelope, withCompactionWindow, refusedEnvelope, STEER, PROTOCOL_VERSION } from "./logic.js";
+import { newSessionId, envelope, answer, steered, newSessionPrompt, nextPending, measured, boundaryEnvelope, boundaryText, measureEnvelope, withCompactionWindow, refusedEnvelope, compactTrigger, STEER, PROTOCOL_VERSION } from "./logic.js";
 
 const messages = [
   { handle: "h1", role: "user", text: "Turn 1", toolUses: [] },
@@ -356,4 +356,10 @@ test("with AVAL_RELAY off turn.complete starts no process and passes the event o
   assert.deepEqual(await h.handlers["turn.complete"](h.$, e, h.next), { passed: e });
   assert.equal(h.calls.length, 0);
   assert.equal(h.compacts, 0);
+});
+
+test("compactTrigger marks only the mod's own plugin compaction", () => {
+  assert.equal(compactTrigger("plugin", true), "relay");
+  assert.equal(compactTrigger("plugin", false), "plugin");
+  for (const t of ["auto", "manual", "precompute"]) assert.equal(compactTrigger(t, true), t);
 });
