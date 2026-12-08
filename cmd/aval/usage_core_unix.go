@@ -3,8 +3,6 @@
 package main
 
 import (
-	"fmt"
-	"runtime"
 	"slices"
 
 	"github.com/alvaroofernaandez/aval/internal/agent/usage"
@@ -14,6 +12,10 @@ import (
 // claudeProvider is the transcript source whose weekly share the status line
 // persists; no other provider exposes one yet (docs/usage-limits.md).
 const claudeProvider = "claude"
+
+// codexProvider is the provider whose weekly share comes from its session
+// files (usage.ReadCodexWeek).
+const codexProvider = "codex"
 
 // coreUsage is api.Options.Usage: `aval usage`'s own report (usage.Build over
 // the same transcripts, settings, clock and persisted rate limits) cut to the
@@ -28,6 +30,7 @@ func coreUsage(c cmdIO, home string) func() ([]api.ProviderUsage, error) {
 		if err != nil {
 			return nil, err
 		}
+		rates.Codex = usage.ReadCodexWeek(usage.CodexSessionsDir(c.env, home), usageNow())
 		corpus, err := usage.Read(usage.Roots(c.env, home))
 		if err != nil {
 			return nil, err
@@ -36,8 +39,8 @@ func coreUsage(c cmdIO, home string) func() ([]api.ProviderUsage, error) {
 	}
 }
 
-// providerUsage builds one row per source in the corpus, plus Claude Code when
-// it reported a limit. Only Claude Code has rate limits to pass on.
+// providerUsage builds one row per source in the corpus, plus Claude Code and
+// Codex when they reported a limit; no other provider has rate limits to pass on.
 func providerUsage(corpus usage.Corpus, billing string, rates usage.RateLimits) []api.ProviderUsage {
 	var providers []string
 	for _, e := range corpus.Entries {
@@ -47,6 +50,9 @@ func providerUsage(corpus usage.Corpus, billing string, rates usage.RateLimits) 
 	}
 	if rates.SevenDay != nil && !slices.Contains(providers, claudeProvider) {
 		providers = append(providers, claudeProvider)
+	}
+	if rates.Codex != nil && !slices.Contains(providers, codexProvider) {
+		providers = append(providers, codexProvider)
 	}
 	slices.Sort(providers)
 	out := make([]api.ProviderUsage, 0, len(providers))
@@ -58,11 +64,18 @@ func providerUsage(corpus usage.Corpus, billing string, rates usage.RateLimits) 
 			}
 		}
 		var rl usage.RateLimits
-		if p == claudeProvider {
+		switch p {
+		case claudeProvider:
 			rl = rates
+		case codexProvider:
+			rl.SevenDay = rates.Codex
 		}
 		rep := usage.Build(own, usage.Options{By: usage.ByDay, Now: usageNow(), Loc: usageLoc, Billing: billing, Rates: rl})
-		out = append(out, providerRow(p, rep))
+		row := providerRow(p, rep)
+		if p == codexProvider && row.SharePercent != nil {
+			row.LimitSource = api.LimitSessionFile
+		}
+		out = append(out, row)
 	}
 	return out
 }
@@ -81,6 +94,3 @@ func providerRow(provider string, rep usage.Report) api.ProviderUsage {
 	}
 	return row
 }
-
-var _ = fmt.Sprint
-var _ = runtime.GOOS

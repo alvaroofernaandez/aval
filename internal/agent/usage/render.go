@@ -200,6 +200,8 @@ type jsonWindow struct {
 	End              string          `json:"end,omitempty"`
 	RemainingSeconds *int64          `json:"remaining_seconds,omitempty"`
 	SharePercent     json.RawMessage `json:"share_percent,omitempty"`
+	// ProviderShares are the weekly shares of providers other than Claude Code.
+	ProviderShares map[string]float64 `json:"provider_shares,omitempty"`
 }
 
 type jsonCheck struct {
@@ -274,6 +276,9 @@ func RenderJSON(w io.Writer, r Report) error {
 		out.Block5h.RemainingSeconds = &rem
 	}
 	out.Week7d = jsonWindow{jsonRow: row("", r.Week7d.Row), SharePercent: share(r.Week7d.Share)}
+	if sub && r.Rates.Codex != nil {
+		out.Week7d.ProviderShares = map[string]float64{"codex": *r.Rates.Codex}
+	}
 	for _, v := range r.Checks {
 		out.Checks = append(out.Checks, jsonCheck{Consumer: v.Consumer, Window: v.Window, Unit: v.Kind, Limit: v.Limit,
 			Used: v.Used, Over: v.Over, Unknown: v.Unknown, Skipped: v.Skipped})

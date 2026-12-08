@@ -54,6 +54,7 @@ func runUsage(args []string, c cmdIO) error {
 		return err
 	}
 
+	rl.Codex = usage.ReadCodexWeek(usage.CodexSessionsDir(c.env, home), usageNow())
 	corpus, err := usage.Read(usage.Roots(c.env, home))
 	if err != nil {
 		return err
