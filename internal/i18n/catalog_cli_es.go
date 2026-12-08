@@ -273,6 +273,7 @@ var spanishCLI = catalog{
 	"cli.install.header":         {other: "aval {version} en {platform}"},
 	"cli.install.style.symlinks": {other: "enlazado: los cambios en el repositorio se aplican al instante"},
 	"cli.install.style.copy":     {other: "copiado: vuelva a ejecutar el instalador tras cambiar el repositorio"},
+	"cli.install.warn.copies":    {other: "aviso: esta cuenta de Windows no usa enlaces simbólicos, así que aval instala copias gestionadas. Para enlazar, active el modo de desarrollador (Configuración > Sistema > Para desarrolladores) o ejecute desde una consola elevada y vuelva a ejecutar aval install"},
 	"cli.install.status.linked":  {other: "enlazado"},
 	"cli.install.status.copied":  {other: "copiado"},
 	"cli.install.status.already": {other: "ya instalado"},

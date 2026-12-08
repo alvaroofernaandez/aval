@@ -274,6 +274,7 @@ var englishCLI = catalog{
 	"cli.install.header":         {other: "aval {version} on {platform}"},
 	"cli.install.style.symlinks": {other: "symlinked: edits in the repo apply immediately"},
 	"cli.install.style.copy":     {other: "copied: re-run the installer after changing the repo"},
+	"cli.install.warn.copies":    {other: "warning: symlinks are not in use on this Windows account, so aval installs managed copies. To link instead, turn on Developer Mode (Settings > System > For developers) or run from an elevated shell, then run aval install again"},
 	"cli.install.status.linked":  {other: "linked"},
 	"cli.install.status.copied":  {other: "copied"},
 	"cli.install.status.already": {other: "already installed"},

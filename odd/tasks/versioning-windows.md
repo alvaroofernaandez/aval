@@ -47,7 +47,7 @@ and zsh tools that do not exist on Windows). Startup budget has no gate.
 - [x] `feat(appdirs)`: one leaf resolving config, cache and state per
       system (table test: darwin, linux, windows, XDG overrides); ADR 0002
       amendment; adopt it where paths are hand-built (cache, state, private).
-- [ ] `feat(install)`: when Windows has no symlink privilege the install
+- [x] `feat(install)`: when Windows has no symlink privilege the install
       says why (Developer Mode or elevation) and that it uses managed copies;
       tested with a simulated probe; symlink stays the default where it works.
 - [ ] `feat(doctor)`: the deps check skips tools with no Windows version

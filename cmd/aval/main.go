@@ -562,11 +562,7 @@ func runHeadless(p *plan.Plan, pf platform.Platform, runner *install.Runner, sym
 func runHeadlessTo(w io.Writer, pr *cli.Printer, p *plan.Plan, pf platform.Platform, runner *install.Runner, symlinks, dryRun bool) error {
 	tr := i18n.New(pr.Lang())
 	fmt.Fprintln(w, tr.T("cli.install.header", i18n.Args{"version": version, "platform": pf.Display()}))
-	if symlinks {
-		fmt.Fprintf(w, "%s\n\n", tr.T("cli.install.style.symlinks", nil))
-	} else {
-		fmt.Fprintf(w, "%s\n\n", tr.T("cli.install.style.copy", nil))
-	}
+	printInstallStyle(w, tr, pf, symlinks)
 
 	var failures int
 	backups := 0
