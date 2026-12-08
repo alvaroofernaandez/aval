@@ -160,7 +160,7 @@ npx @alvaroofernaandez/aval@next install   # no clone needed; prerelease from np
 go install github.com/alvaroofernaandez/aval/cmd/aval@latest
 ```
 
-Or download an archive from [Releases](https://github.com/alvaroofernaandez/aval/releases) (checksums in `SHA256SUMS`).
+Or download an archive from [Releases](https://github.com/alvaroofernaandez/aval/releases) (checksums in `SHA256SUMS`). On Windows, download `install.ps1` from the release, read it and run `.\install.ps1 -Version vX.Y.Z`: it checks the SHA256 before extracting ([guide](docs/guide.md#windows-installer)).
 
 **2. Run `aval`.** On a terminal, a bare `aval` opens the **hub**: the wordmark, a status panel (version from the update cache, repo, doctor, last backup, theme) and a menu. Opening it writes nothing and makes no network calls. Each entry has an icon, and some a badge (updates, doctor warnings, backups, sandboxes); a detail pane beside the menu says what the highlighted entry will do, and a letter opens an entry directly (`?` lists them).
 

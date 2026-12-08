@@ -47,13 +47,39 @@ CPU · GPU · RAM · time · date, and the **`[FILES]`** button, which is clicka
 
 ## ⚡ Installation
 
-Three ways to get the binary; everything else is the same.
+Four ways to get the binary; everything else is the same.
 
 | Route | Command |
 | :--- | :--- |
 | Go | `go install github.com/alvaroofernaandez/aval/cmd/aval@latest` |
 | npm | `npx @alvaroofernaandez/aval install` (or `npm i -g @alvaroofernaandez/aval`); no clone needed |
 | Binary | The Releases page, with `SHA256SUMS` |
+| Windows | `install.ps1` from the release, run after you read it (below) |
+
+### Windows installer
+
+`install.ps1` installs a pinned release and checks it before it extracts anything. Download it from the
+release, read it, then run it; it is never meant to be piped into `iex` (the script itself never evaluates
+downloaded text, needs no administrator rights and downloads only from a release tag).
+
+```powershell
+gh release download v0.5.0 -R alvaroofernaandez/aval --pattern install.ps1 --pattern SHA256SUMS
+gh attestation verify install.ps1 --repo alvaroofernaandez/aval   # optional: proves CI built it
+Get-Content .\install.ps1                                         # read it
+.\install.ps1 -Version v0.5.0
+```
+
+| Option | Meaning |
+| :--- | :--- |
+| `-Version vX.Y.Z` | The release to install. Without it the latest stable is looked up, shown, and you confirm (`-Yes` skips the question) |
+| `-Dir` | Where `aval.exe` goes (default `%LOCALAPPDATA%\aval\bin`) |
+| `-Architecture` | `amd64` or `arm64` (default: this machine's) |
+| `-AddToPath` | Add `-Dir` to your user PATH without asking. Without it the script asks, and a non-interactive run never changes PATH |
+
+It downloads the `windows_amd64` or `windows_arm64` zip and `SHA256SUMS` from the same tag, compares the
+SHA256, and on a mismatch deletes the download and stops with nothing extracted. Then it runs `aval version`
+and requires the tag. `go test ./tests -run InstallPs1` runs it against a local test server, and the `installer`
+job of `ci.yml` does so on `windows-latest`; the 30 s and 2 s (hashing) budgets are asserted there.
 
 > [!NOTE]
 > The npm package named `aval` and the prebuilt binaries are published by CI and are not yet

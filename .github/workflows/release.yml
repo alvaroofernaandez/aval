@@ -192,6 +192,7 @@ jobs:
             dist/aval_*.tar.gz
             dist/aval_*.zip
             dist/SHA256SUMS
+            install.ps1
 
   verify:
     needs: [preflight, publish]
@@ -206,13 +207,16 @@ jobs:
         run: |
           set -euo pipefail
           mkdir release && cd release
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'aval_*' --pattern SHA256SUMS
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'aval_*' --pattern SHA256SUMS --pattern install.ps1
           set -- aval_*
           [ "$#" -eq 6 ] || { echo "::error::expected 6 archives, found $#"; exit 1; }
 
       - name: checksums
         working-directory: release
-        run: sha256sum -c SHA256SUMS
+        run: |
+          set -euo pipefail
+          sha256sum -c SHA256SUMS
+          grep -qF " install.ps1" SHA256SUMS || { echo "::error::SHA256SUMS does not list install.ps1"; exit 1; }
 
       - name: attestations
         working-directory: release
@@ -220,7 +224,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          for f in aval_*; do
+          for f in aval_* install.ps1; do
             gh attestation verify "$f" --repo "$GITHUB_REPOSITORY" --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml"
           done
 
@@ -284,7 +288,7 @@ jobs:
           set -euo pipefail
           mkdir archives dist
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'aval_*' --pattern SHA256SUMS --dir archives
-          (cd archives && sha256sum -c SHA256SUMS)
+          (cd archives && sha256sum -c --ignore-missing SHA256SUMS)
           for target in darwin/amd64 darwin/arm64 linux/amd64 linux/arm64; do
             os="${target%%/*}"; arch="${target##*/}"
             tar -xzf "archives/aval_${VERSION}_${os}_${arch}.tar.gz" -C archives aval

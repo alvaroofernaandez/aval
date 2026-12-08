@@ -147,6 +147,20 @@ gh attestation verify aval_0.2.0_linux_amd64.tar.gz --repo alvaroofernaandez/ava
 tar -xzf aval_0.2.0_linux_amd64.tar.gz && ./aval version
 ```
 
+### The Windows installer
+
+Every release also carries `install.ps1` (`extra_files` in `.goreleaser.yaml`), listed in `SHA256SUMS` and covered by the
+provenance attestation; `verify` fails when `SHA256SUMS` does not list it. Users download it, read it and run it with
+a pinned tag, never through `irm | iex`:
+
+```powershell
+gh release download v0.2.0 -R alvaroofernaandez/aval --pattern install.ps1 --pattern SHA256SUMS
+gh attestation verify install.ps1 --repo alvaroofernaandez/aval
+.\install.ps1 -Version v0.2.0
+```
+
+The `installer` job of `ci.yml` runs it on `windows-latest` against a Go test server. `guide.md` has the options.
+
 ## If something fails
 
 - **The tag is wrong and nothing has been approved yet:** `git push origin :refs/tags/<tag>` and `git tag -d <tag>`.
