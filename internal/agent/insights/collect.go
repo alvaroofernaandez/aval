@@ -10,11 +10,26 @@ import (
 
 // Collect streams the transcripts under fsys into a Report.
 func Collect(fsys fs.FS, opt transcript.Options) (Report, error) {
+	return CollectAll([]fs.FS{fsys}, opt)
+}
+
+// CollectAll streams the transcripts under every root into one Report.
+func CollectAll(roots []fs.FS, opt transcript.Options) (Report, error) {
 	c := NewCollector()
-	st, err := transcript.Scan(fsys, opt, c.Add)
+	var total Scan
+	for _, fsys := range roots {
+		st, err := transcript.Scan(fsys, opt, c.Add)
+		total.Files += st.Files
+		total.Lines += st.Lines
+		total.Corrupt += st.Corrupt
+		total.Skipped += st.Skipped
+		if err != nil {
+			return Report{}, err
+		}
+	}
 	r := c.Report()
-	r.Scan = Scan{Files: st.Files, Lines: st.Lines, Corrupt: st.Corrupt, Skipped: st.Skipped}
-	return r, err
+	r.Scan = total
+	return r, nil
 }
 
 // maxPending bounds the tool calls waiting for their result.
@@ -111,6 +126,7 @@ func (c *Collector) Report() Report {
 		}
 		return a.Type < b.Type
 	})
+	r.Ranking = Rank(r)
 	return r
 }
 

@@ -298,6 +298,7 @@ Full reference. `aval help` prints the usage, and so does a bare `aval` without 
 | `aval budget [--json] [--skip-hooks] [--runs N]` | Always-on context and hook latency | no |
 | `aval bench [--runs N] [--only zsh\|hooks\|statusline\|doctor\|sync] [--json]` | p50, p95 and max latency of zsh startup (80 ms), the hooks and the status line (guard 10 ms, the rest 20 ms), `doctor` and `sync --dry-run` (1 s) against their budget, in a temporary HOME; exits 1 when a p95 is over | no |
 | `aval usage [--by project\|session\|day\|consumer] [--window 5h\|7d] [--json] [--check] [--rate-limits <file\|->]` | Tokens, cost or plan share from the local agent transcripts; `--check` exits 1 when a budget is over | no |
+| `aval insights [--since 30d] [--project X] [--json] [--out <file>]` | Content-free audit of past sessions: complaints, tool errors, denials, skills, compactions, interruptions, ranked with a suggestion each | no |
 | `aval lint [path] [--json]` | Validates the agent configuration offline: `SKILL.md` frontmatter, relative Markdown links, `aval` hooks and commands in `settings.json`, MCP files and duplicated sections in `AGENTS.md` and `CLAUDE.md`; exits 1 on an error, warnings do not fail. It replaced `npx agnix`; `go test ./...` runs it on this repository | no |
 | `aval deps [--json] [--layer harness\|agent\|env]` | External tool inventory: layer, users, effect if missing, native substitute, and whether each is installed; exits 1 when a blocking tool is missing | no |
 | `aval guard list \| why <command> \| protect <path> \| level <rule> deny\|ask\|allow \| allow <command>\|--last \| preset strict\|balanced\|relaxed` | Reads or edits the private guard policy and allow-list (atomic write, only from an interactive terminal; the guard denies these writes from an agent's Bash, `list` and `why` stay open). `why` prints the rule, level and layer that decide a command; `allow --last` allows the last denied command | no |
@@ -761,6 +762,16 @@ consumer's share of all tokens used in that window (aval never knows your plan l
 the window consumed, not to the plan); `usage.budget.daemon.5h 2000000` is a plain token count; and
 `usage.budget.daemon.7d '$20'` is dollars, `api` billing only (skipped otherwise).
 `--check` reports and exits 1; stopping the work is up to the consumer. There are no default budgets.
+
+**Insights** (`aval insights [--since 30d] [--project X] [--json] [--out <file>]`). An audit of how the harness behaves, from
+the Claude Code transcripts already on disk (`projects/**/*.jsonl` under `CLAUDE_CONFIG_DIR`, else `~/.config/claude` and
+`~/.claude`). It counts six things: complaint signals in Spanish (`otra vez`, `te dije`, `no era eso`, `revierte`, and
+`para` as a whole message), tool errors by tool and type, guard and hook denials by rule, skills used, compactions and
+interruptions. It then ranks them by count times the turns one occurrence is estimated to cost, with one suggestion each.
+The report holds counters and tool, rule and skill names only: the text of a prompt, a command or a result never reaches
+it. Lines that are not valid JSON are skipped and counted under `corrupt`. It reads one line at a time, opens no network
+connection and writes nothing unless `--out` is given. `--since` takes `12h`, `30d` or `4w`; `--project` matches part of the
+project directory name; `--json` is stable. aval never edits a rule or a hook for you: it only suggests.
 
 ### 🧵 aval core and aval ctl
 
