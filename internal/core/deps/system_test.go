@@ -106,7 +106,7 @@ func TestSystemProberChecksShareUnderEachPrefix(t *testing.T) {
 	if err := os.WriteFile(want, nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	s := SystemProber{GOOS: runtime.GOOS, Getenv: envWith(nil), SharePrefixes: []string{a, b}}
+	s := SystemProber{GOOS: "darwin", Getenv: envWith(nil), SharePrefixes: []string{a, b}} // share is never probed on Windows
 	if f, err := s.Probe(context.Background(), Probe{Kind: ProbeShare, Target: "plugin/plugin.zsh"}); err != nil || f.Path != want {
 		t.Errorf("share: %+v, %v", f, err)
 	}
@@ -129,5 +129,24 @@ func TestSystemProberFoundToolStaysPresentAfterTheDeadline(t *testing.T) {
 		if err != nil || f.Path != want {
 			t.Errorf("NoVersion=%v: got %+v, %v; want present at %s", noVersion, f, err, want)
 		}
+	}
+}
+
+// Tools that exist only through Homebrew or have no Windows build are not
+// probed there: a missing one is not a problem the user can fix.
+func TestSystemProberSkipsToolsWithNoWindowsVersion(t *testing.T) {
+	s := SystemProber{GOOS: "windows", Getenv: envWith(nil)}
+	for _, p := range []Probe{
+		{Kind: ProbeShare, Target: "powerlevel10k/powerlevel10k.zsh-theme"},
+		{Kind: ProbeBin, Target: "zsh", Args: []string{"--version"}},
+		{Kind: ProbeBin, Target: "tmux", Args: []string{"-V"}},
+	} {
+		if _, err := s.Probe(context.Background(), p); !errors.Is(err, ErrSkipped) {
+			t.Errorf("%s %s on windows: err = %v, want ErrSkipped", p.Kind, p.Target, err)
+		}
+	}
+	linux := SystemProber{GOOS: "linux", Getenv: envWith(nil)}
+	if _, err := linux.Probe(context.Background(), Probe{Kind: ProbeBin, Target: "zsh"}); errors.Is(err, ErrSkipped) {
+		t.Error("zsh is probed on linux")
 	}
 }

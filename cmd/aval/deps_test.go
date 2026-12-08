@@ -220,7 +220,7 @@ func TestDepsNeedsNoRepositoryAndNoNetwork(t *testing.T) {
 		t.Fatalf("no report: %v\n%s", err, out)
 	}
 	for _, r := range rows {
-		if strings.HasPrefix(r.Probe, "bin ") && r.Status != "missing" {
+		if strings.HasPrefix(r.Probe, "bin ") && r.Status != "missing" && r.Status != "skipped" {
 			t.Errorf("%s: %s on an empty PATH", r.Name, r.Status)
 		}
 	}
