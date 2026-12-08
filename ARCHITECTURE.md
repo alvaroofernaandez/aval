@@ -86,6 +86,7 @@ Layers, from the top: `cmd/aval` may import anything; `ui/cli` sits on `ui`, `ui
 | `internal/agent/statusline` | leaf | Renders Claude Code's status line. |
 | `internal/agent/transcript` | leaf | Streams Claude Code transcripts as normalized events with bounded memory; the reader insights and later history search share. |
 | `internal/agent/insights` | imports `transcript` | Folds transcript events into content-free aggregates: complaints, tool errors, denials, skills, compactions, interruptions. |
+| `internal/agent/history` | imports `transcript` | Fuzzy search over past sessions of every project: a local incremental index by modification time and the command that resumes a hit. |
 | `internal/agent/usage` | leaf | Reads Claude Code and Pi transcripts into tokens, cost and the 5 h and 7 d windows (`aval usage`). |
 | `internal/design/shot` | leaf | Renders a page in an installed Chromium browser over DevTools and audits the layout. |
 | `internal/devops/dockerclean` | leaf | Reclaims Docker space on Kiri, never touching volumes. |
