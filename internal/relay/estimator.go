@@ -1,5 +1,7 @@
 package relay
 
+import "maps"
+
 // Source is where a token reading comes from.
 type Source int
 
@@ -62,3 +64,11 @@ func (e *Estimator) Calibrate(model string, est, exact int) {
 	}
 	e.ratio[model] = obs
 }
+
+// NewEstimator returns an estimator that starts from learned ratios per model.
+func NewEstimator(ratios map[string]float64) *Estimator {
+	return &Estimator{ratio: maps.Clone(ratios)}
+}
+
+// Ratios returns a copy of the learned ratio per model, to persist.
+func (e *Estimator) Ratios() map[string]float64 { return maps.Clone(e.ratio) }
