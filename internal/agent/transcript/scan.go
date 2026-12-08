@@ -118,9 +118,14 @@ type rawBlock struct {
 	ToolUseID string          `json:"tool_use_id"`
 	IsError   bool            `json:"is_error"`
 	Content   json.RawMessage `json:"content"`
-	Input     struct {
-		Skill string `json:"skill"`
-	} `json:"input"`
+	Input     rawInput        `json:"input"`
+}
+
+type rawInput struct {
+	Skill        string `json:"skill"`
+	Command      string `json:"command"`
+	FilePath     string `json:"file_path"`
+	NotebookPath string `json:"notebook_path"`
 }
 
 // parseLine turns one line into an event. A line that holds none of the
@@ -187,7 +192,7 @@ func fillMessage(e *Event, content json.RawMessage) {
 		case "text":
 			text = append(text, bl.Text)
 		case "tool_use":
-			e.ToolUses = append(e.ToolUses, ToolUse{ID: bl.ID, Name: bl.Name, Skill: bl.Input.Skill})
+			e.ToolUses = append(e.ToolUses, ToolUse{ID: bl.ID, Name: bl.Name, Skill: bl.Input.Skill, Target: capText(bl.Input.target())})
 		case "tool_result":
 			e.ToolResults = append(e.ToolResults, ToolResult{ID: bl.ToolUseID, IsError: bl.IsError, Text: resultText(bl.Content)})
 		}
@@ -195,6 +200,16 @@ func fillMessage(e *Event, content json.RawMessage) {
 	if e.Role == "user" {
 		e.Text = capText(strings.Join(text, "\n"))
 	}
+}
+
+// target is what a call acts on: a Bash command, else the file it edits.
+func (in rawInput) target() string {
+	for _, v := range []string{in.Command, in.FilePath, in.NotebookPath} {
+		if v != "" {
+			return v
+		}
+	}
+	return ""
 }
 
 // resultText is a tool result's content: a string, or blocks with text.

@@ -33,7 +33,7 @@ type Event struct {
 
 // ToolUse is a tool call of an assistant message. Skill is the skill name of
 // a Skill call.
-type ToolUse struct{ ID, Name, Skill string }
+type ToolUse struct{ ID, Name, Skill, Target string }
 
 // ToolResult is the outcome of a tool call; Text is capped at MaxText.
 type ToolResult struct {

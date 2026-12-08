@@ -42,7 +42,7 @@ func TestScanNormalizesEvents(t *testing.T) {
 	if evs[1].Text != "hola\nmundo" {
 		t.Errorf("block prompt: %q", evs[1].Text)
 	}
-	if u := evs[2].ToolUses; len(u) != 2 || u[0] != (ToolUse{ID: "t1", Name: "Bash"}) || u[1].Skill != "aval-tdd" {
+	if u := evs[2].ToolUses; len(u) != 2 || u[0] != (ToolUse{ID: "t1", Name: "Bash", Target: "ls"}) || u[1].Skill != "aval-tdd" {
 		t.Errorf("tool uses: %+v", u)
 	}
 	if r := evs[3].ToolResults; len(r) != 1 || !r[0].IsError || r[0].ID != "t1" || r[0].Text != "Exit code 1" || evs[3].Text != "" {
