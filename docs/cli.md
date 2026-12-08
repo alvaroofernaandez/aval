@@ -148,7 +148,7 @@ usage: aval lint [path] [--json]
 ```text
 aval eval: replay scripted agent actions against the real hooks and check the rules still hold, offline
 
-usage: aval eval [--json]
+usage: aval eval [--suite X] [--json]
 ```
 
 ### aval context

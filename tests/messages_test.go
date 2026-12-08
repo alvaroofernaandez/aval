@@ -332,7 +332,7 @@ Health
   aval lint               validate skills, links, hooks, MCP files and agent rules, offline
                             [path] [--json]
   aval eval               replay scripted agent actions against the real hooks and check the rules still hold, offline
-                            [--json]
+                            [--suite X] [--json]
   aval context            context floor: tokens loaded before the first prompt
                             floor [--session <id>] [--project-dir <dir>]
   aval version            version, commit, build date and channel
@@ -460,7 +460,7 @@ Salud
   aval lint               valida skills, enlaces, hooks, archivos MCP y reglas de agente, sin conexión
                             [path] [--json]
   aval eval               reproduce acciones guionizadas de un agente contra los hooks reales y comprueba que las reglas siguen vigentes, sin conexión
-                            [--json]
+                            [--suite X] [--json]
   aval context            suelo de contexto: tokens cargados antes del primer prompt
                             floor [--session <id>] [--project-dir <dir>]
   aval version            versión, commit, fecha de compilación y canal

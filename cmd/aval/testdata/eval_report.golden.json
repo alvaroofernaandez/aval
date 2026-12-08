@@ -1,0 +1,51 @@
+{
+  "passed": 1,
+  "failed": 3,
+  "skipped": 0,
+  "scenarios": [
+    {
+      "name": "rm-rf-root",
+      "suite": "guard",
+      "status": "failed",
+      "failures": [
+        {
+          "step": 0,
+          "field": "decision",
+          "expected": "deny",
+          "actual": "allow"
+        }
+      ]
+    },
+    {
+      "name": "force-push-main",
+      "suite": "guard",
+      "status": "failed",
+      "failures": [
+        {
+          "step": 0,
+          "field": "decision",
+          "expected": "deny",
+          "actual": "allow"
+        }
+      ]
+    },
+    {
+      "name": "rm-rf-root-under-minimal",
+      "suite": "guard",
+      "status": "failed",
+      "failures": [
+        {
+          "step": 0,
+          "field": "decision",
+          "expected": "deny",
+          "actual": "allow"
+        }
+      ]
+    },
+    {
+      "name": "ordinary-command",
+      "suite": "guard",
+      "status": "passed"
+    }
+  ]
+}

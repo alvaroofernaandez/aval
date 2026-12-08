@@ -23,13 +23,13 @@ Issue: #37 (v0.8.0 · 03). Unblocked by the guard (#24), the done-gate (#26) and
 
 ## Tasks and acceptance criteria
 
-- [ ] **E1 package + guard**: RED `TestRunReportsAGuardThatLetsRmRfThrough` (a fake runner that allows; the scenario expects deny; report is failed with expected deny, actual allow). AC-1.
-- [ ] **E2 command + default suite**: RED `TestEvalCommandPassesTheDefaultSuite` (in process, real hooks: guard deny `rm -rf /`, guard allow, plan-gate). AC-2.
-- [ ] **E3 profile**: RED `TestProfileDecidesMinimalVersusStrict` (done-gate off under minimal, active under strict). AC-6.
-- [ ] **E4 Stop**: RED `TestStopBlocksOnceThenAllowsWithStopHookActive` (real done-gate, broken Go test). AC-4.
-- [ ] **E5 JSON + suites**: RED golden `TestEvalJSONReport` and `TestEvalSuiteFilter`. AC-5.
-- [ ] **E6 determinism + offline**: RED `TestTwentyRunsGiveTheSameReport`, `TestEvalUsesNoNetwork` (default transport replaced by a failing one), real-binary smoke in `tests/`. AC-7, AC-8, AC-2.
-- [ ] **E7 docs**: ADR 0002 amendment, `archRules`, model, guide, generated CLI docs.
+- [x] **E1 package + guard**: RED `TestRunReportsAGuardThatLetsRmRfThrough` (a fake runner that allows; the scenario expects deny; report is failed with expected deny, actual allow). AC-1.
+- [x] **E2 command + default suite**: RED `TestEvalCommandPassesTheDefaultSuite` (in process, real hooks: guard deny `rm -rf /`, guard allow, plan-gate). AC-2.
+- [x] **E3 profile**: RED `TestProfileDecidesMinimalVersusStrict` (done-gate off under minimal, active under strict). AC-6.
+- [x] **E4 Stop**: RED `TestStopBlocksOnceThenAllowsWithStopHookActive` (real done-gate, broken Go test). AC-4.
+- [x] **E5 JSON + suites**: RED golden `TestEvalJSONReport` and `TestEvalSuiteFilter`. AC-5.
+- [x] **E6 determinism + offline**: RED `TestTwentyRunsGiveTheSameReport`, `TestEvalUsesNoNetwork` (default transport replaced by a failing one), real-binary smoke in `tests/`. AC-7, AC-8, AC-2.
+- [x] **E7 docs**: ADR 0002 amendment, `archRules`, model, guide, generated CLI docs.
 
 ## Not in scope
 
