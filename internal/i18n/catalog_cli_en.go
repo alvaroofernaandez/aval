@@ -126,6 +126,8 @@ var englishCLI = catalog{
 	"cli.relay.doctor.slow":          {other: "a SessionStart hook runs after every relay and may be slow: {detail}"},
 	"cli.relay.doctor.drift":         {other: "the token estimate for {detail} drifted from the real count past the assumed bound; the relay may fire early or late"},
 	"cli.relay.doctor.limit.user":    {other: "{runtime}: model_auto_compact_token_limit is yours, so aval left it; the relay compacts where you set it"},
+	"cli.relay.doctor.host.label":    {other: "host"},
+	"cli.relay.doctor.host":          {other: "{name} in {worktree} (worktree {state}); whether the hosted agent loads your plugins, hooks and MCP servers: unknown, aval cannot check it from outside the host"},
 	"cli.relay.log.row":              {other: "{at}  {trigger}  {action}  {before} to {after}"},
 	"cli.relay.log.detail":           {other: "    {tier}  relay {relay}, installed {install}, freed {freed}%, capsule {capsule}, tail {tail}"},
 	"cli.relay.log.cache":            {other: "{detail}, cache read {read}, cache write {write}"},

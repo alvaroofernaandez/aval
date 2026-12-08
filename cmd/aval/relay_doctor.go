@@ -22,8 +22,40 @@ type relayDoctorReport struct {
 	// Limits are what the relay cannot do on a runtime; information, not a
 	// problem, so they never change the exit code.
 	Limits []relayLimit `json:"limits"`
-	tier   relay.Tier
-	mod    string
+	// Host is set when the agent runs inside an app such as Conductor.
+	Host *relayHostReport `json:"host,omitempty"`
+	tier relay.Tier
+	mod  string
+}
+
+// relayHostReport is what doctor knows of the app hosting the agent. A check
+// aval cannot verify from outside the host says "unknown", never "ok".
+type relayHostReport struct {
+	Name     string            `json:"name"`
+	Worktree string            `json:"worktree"`
+	Checks   map[string]string `json:"checks"`
+}
+
+const (
+	checkOK      = "ok"
+	checkMissing = "missing"
+	checkUnknown = "unknown"
+)
+
+// hostReport checks what a host leaves aval able to check: the worktree. That
+// the hosted agent loads user-level plugins, hooks and MCP servers is the
+// host's own behaviour, so those checks are unknown.
+func hostReport(h relay.Host) *relayHostReport {
+	if h.Name == "" {
+		return nil
+	}
+	wt := checkOK
+	if st, err := os.Stat(h.Worktree); err != nil || !st.IsDir() {
+		wt = checkMissing
+	}
+	return &relayHostReport{Name: h.Name, Worktree: h.Worktree, Checks: map[string]string{
+		"worktree": wt, "user-plugins": checkUnknown, "hooks": checkUnknown, "mcp": checkUnknown,
+	}}
 }
 
 // relayLimit is one honest limit of a runtime.
@@ -81,6 +113,7 @@ func dialectDoctor(home string) []relayLimit {
 func readRelayDoctor(c cmdIO) (relayDoctorReport, error) {
 	tier := relay.TierOf(claudemod.Capabilities, relay.ModeNativeUI)
 	rep := relayDoctorReport{Tier: tier.String(), tier: tier, Findings: []relay.Finding{}, Limits: []relayLimit{}}
+	rep.Host = hostReport(relay.DetectHost(c.env))
 	home, err := userHomeDir(c.env)
 	if err != nil || home == "" {
 		return rep, nil
@@ -184,6 +217,9 @@ func printRelayDoctor(rep relayDoctorReport, flags uiFlags, c cmdIO) error {
 	}
 	for _, f := range rep.Findings {
 		rows = append(rows, [2]string{tr.T("cli.relay.doctor.label", nil), tr.T(doctorKeys[f.Code], i18n.Args{"detail": f.Detail, "mod": rep.mod})})
+	}
+	if h := rep.Host; h != nil {
+		rows = append(rows, [2]string{tr.T("cli.relay.doctor.host.label", nil), tr.T("cli.relay.doctor.host", i18n.Args{"name": h.Name, "worktree": h.Worktree, "state": h.Checks["worktree"]})})
 	}
 	for _, l := range rep.Limits {
 		rows = append(rows, [2]string{tr.T("cli.relay.doctor.limit.label", nil), tr.T(limitKeys[l.Code], i18n.Args{"runtime": l.Runtime})})
