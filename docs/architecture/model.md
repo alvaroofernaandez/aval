@@ -122,6 +122,7 @@ flowchart TD
 | `internal/core/*` | `internal/core/*`, `internal/release` | - | domain: install, sync, doctor, update |
 | `internal/design/shot` | nothing internal | - | leaf |
 | `internal/agent/insights` | `internal/agent/transcript` | - | folds the shared transcript reader's events into aggregates (ADR 0002, 2026-12-08) |
+| `internal/agent/history` | `internal/agent/transcript` | - | indexes the shared transcript reader's events for the fuzzy search (ADR 0002, 2026-12-08) |
 | `internal/agent/*` | nothing internal | - | leaf: agent hooks and helpers |
 | `internal/devops/*` | nothing internal | - | leaf: docker and runtime helpers |
 | `internal/term/*` | nothing internal | - | leaf: terminal integrations |

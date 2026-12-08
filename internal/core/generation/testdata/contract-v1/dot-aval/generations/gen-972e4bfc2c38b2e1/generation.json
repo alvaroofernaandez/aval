@@ -1,0 +1,12 @@
+{
+  "id": "gen-972e4bfc2c38b2e1",
+  "contentHash": "sha256:972e4bfc2c38b2e1ea545c09ecf3e17aa9589de3202ea0a147127f9ff16cc377",
+  "built": "2026-12-01T09:00:00Z",
+  "source": "abc123",
+  "adapters": [
+    {
+      "name": "fake",
+      "files": 3
+    }
+  ]
+}

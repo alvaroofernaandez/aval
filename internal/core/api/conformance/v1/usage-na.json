@@ -1,0 +1,21 @@
+{
+  "doc": "usage answers one row per provider; a share or a spend the provider does not expose is null (n/a), never a number, and the client passes the null through.",
+  "client": [{"call": "usage"}],
+  "script": [
+    {"recv": {"id": "@a", "method": "hello", "params": {"version": 1}}},
+    {"send": {"id": "@a", "result": {"version": 1}}},
+    {"recv": {"id": "@b", "method": "usage"}},
+    {"send": {"id": "@b", "result": [
+      {"provider": "claude", "spend_usd": 1.25, "tokens": 100, "window": "7d", "share_percent": 42, "limit_source": "status_line"},
+      {"provider": "pi", "spend_usd": null, "tokens": 7, "window": "7d", "share_percent": null, "limit_source": "none"}
+    ]}},
+    {"close": true}
+  ],
+  "expect": [
+    {"connect": "ok"},
+    {"result": [
+      {"provider": "claude", "spend_usd": 1.25, "tokens": 100, "window": "7d", "share_percent": 42, "limit_source": "status_line"},
+      {"provider": "pi", "spend_usd": null, "tokens": 7, "window": "7d", "share_percent": null, "limit_source": "none"}
+    ]}
+  ]
+}

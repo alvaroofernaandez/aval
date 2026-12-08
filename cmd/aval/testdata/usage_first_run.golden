@@ -30,6 +30,8 @@ Health
                             [--by project|session|day|consumer] [--window 5h|7d] [--json] [--check]
   aval insights           audit of past sessions: complaints, errors, denials, skills, without content
                             [--since 30d] [--project X] [--json] [--out <file>] | --propose | --apply
+  aval history            fuzzy search across past sessions of every project, with the command to resume each
+                            <query> [--project X] [--since 90d] [--limit 10] [--json]
   aval deps               external tools aval relies on, and which are missing
                             [--json] [--layer harness|agent|env]
   aval bugreport          redacted archive of doctor, deps, versions and recent denials, to share
