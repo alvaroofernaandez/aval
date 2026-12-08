@@ -15,6 +15,13 @@ func Collect(fsys fs.FS, opt transcript.Options) (Report, error) {
 
 // CollectAll streams the transcripts under every root into one Report.
 func CollectAll(roots []fs.FS, opt transcript.Options) (Report, error) {
+	r, _, err := CollectDrafts(roots, opt, DefaultThreshold)
+	return r, err
+}
+
+// CollectDrafts is CollectAll that also returns the lesson drafts the
+// evidence supports at th.
+func CollectDrafts(roots []fs.FS, opt transcript.Options, th Threshold) (Report, []Draft, error) {
 	c := NewCollector()
 	var total Scan
 	for _, fsys := range roots {
@@ -24,12 +31,12 @@ func CollectAll(roots []fs.FS, opt transcript.Options) (Report, error) {
 		total.Corrupt += st.Corrupt
 		total.Skipped += st.Skipped
 		if err != nil {
-			return Report{}, err
+			return Report{}, nil, err
 		}
 	}
 	r := c.Report()
 	r.Scan = total
-	return r, nil
+	return r, c.Drafts(th), nil
 }
 
 // maxPending bounds the tool calls waiting for their result.
@@ -37,10 +44,14 @@ const maxPending = 8192
 
 type errKey struct{ tool, kind string }
 
+// call is a tool call waiting for its result.
+type call struct{ tool, target string }
+
 // Collector folds events into a Report, one at a time. Its memory is bounded
 // by the number of distinct names it meets, never by the size of the history.
 type Collector struct {
-	pending     map[string]string // tool_use id -> sanitized tool name
+	pending     map[string]call // tool_use id -> the call waiting for its result
+	evidence    map[string]*evidence
 	complaints  map[string]int
 	errs        map[errKey]int
 	denials     map[string]int
@@ -52,7 +63,8 @@ type Collector struct {
 // NewCollector returns an empty collector.
 func NewCollector() *Collector {
 	return &Collector{
-		pending:    map[string]string{},
+		pending:    map[string]call{},
+		evidence:   map[string]*evidence{},
 		complaints: map[string]int{},
 		errs:       map[errKey]int{},
 		denials:    map[string]int{},
@@ -72,10 +84,11 @@ func (c *Collector) Add(e transcript.Event) {
 		if len(c.pending) >= maxPending {
 			clear(c.pending)
 		}
-		c.pending[u.ID] = safeName(u.Name)
+		c.pending[u.ID] = call{tool: safeName(u.Name), target: u.Target}
 	}
 	for _, r := range e.ToolResults {
-		tool, ok := c.pending[r.ID]
+		pc, ok := c.pending[r.ID]
+		tool := pc.tool
 		delete(c.pending, r.ID)
 		if !r.IsError {
 			continue
@@ -87,7 +100,9 @@ func (c *Collector) Add(e transcript.Event) {
 		if !ok {
 			tool = "unknown"
 		}
-		c.errs[errKey{tool, errorType(r.Text)}]++
+		kind := errorType(r.Text)
+		c.errs[errKey{tool, kind}]++
+		c.note(e, tool, kind, pc.target)
 	}
 	switch e.Compaction {
 	case "":
