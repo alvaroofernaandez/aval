@@ -50,7 +50,7 @@ and zsh tools that do not exist on Windows). Startup budget has no gate.
 - [x] `feat(install)`: when Windows has no symlink privilege the install
       says why (Developer Mode or elevation) and that it uses managed copies;
       tested with a simulated probe; symlink stays the default where it works.
-- [ ] `feat(doctor)`: the deps check skips tools with no Windows version
+- [x] `feat(doctor)`: the deps check skips tools with no Windows version
       (Homebrew share plugins, zsh, tmux); doctor test with a Windows profile.
 - [ ] `test`: startup budget gate (< 100 ms, non-PTY command) running on
       every OS in CI.

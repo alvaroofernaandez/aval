@@ -131,3 +131,22 @@ func TestSystemProberFoundToolStaysPresentAfterTheDeadline(t *testing.T) {
 		}
 	}
 }
+
+// Tools that exist only through Homebrew or have no Windows build are not
+// probed there: a missing one is not a problem the user can fix.
+func TestSystemProberSkipsToolsWithNoWindowsVersion(t *testing.T) {
+	s := SystemProber{GOOS: "windows", Getenv: envWith(nil)}
+	for _, p := range []Probe{
+		{Kind: ProbeShare, Target: "powerlevel10k/powerlevel10k.zsh-theme"},
+		{Kind: ProbeBin, Target: "zsh", Args: []string{"--version"}},
+		{Kind: ProbeBin, Target: "tmux", Args: []string{"-V"}},
+	} {
+		if _, err := s.Probe(context.Background(), p); !errors.Is(err, ErrSkipped) {
+			t.Errorf("%s %s on windows: err = %v, want ErrSkipped", p.Kind, p.Target, err)
+		}
+	}
+	linux := SystemProber{GOOS: "linux", Getenv: envWith(nil)}
+	if _, err := linux.Probe(context.Background(), Probe{Kind: ProbeBin, Target: "zsh"}); errors.Is(err, ErrSkipped) {
+		t.Error("zsh is probed on linux")
+	}
+}

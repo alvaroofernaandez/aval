@@ -37,6 +37,28 @@ func withProber(t *testing.T, missing ...string) Options {
 	return o
 }
 
+// windowsBox is a Windows machine with every tool that has a Windows build
+// installed; the rest goes through the real Windows probe rules.
+type windowsBox struct{ deps.SystemProber }
+
+func (w windowsBox) Probe(ctx context.Context, p deps.Probe) (deps.Found, error) {
+	if p.Kind == deps.ProbeBin && p.Target != "zsh" && p.Target != "tmux" {
+		return deps.Found{Path: `C:\bin\` + p.Target}, nil
+	}
+	return w.SystemProber.Probe(ctx, p)
+}
+
+// On a Windows profile the tools without a Windows version are skipped, so a
+// machine that lacks zsh, tmux and the Homebrew plugins gets a clean check.
+func TestDoctorDepsOnWindowsIgnoresToolsWithNoWindowsVersion(t *testing.T) {
+	o := healthy(t)
+	o.DepsProber = windowsBox{deps.SystemProber{GOOS: "windows", Getenv: func(string) string { return "" }}}
+	r := checkDeps(o)
+	if r.Status != OK {
+		t.Errorf("status = %v, want OK: %+v", r.Status, r)
+	}
+}
+
 func TestDoctorDepsFailsWhenABlockingToolIsMissing(t *testing.T) {
 	rs := Run(withProber(t, "git", "rtk"))
 	r := get(t, rs, "deps")

@@ -31,6 +31,9 @@ type SystemProber struct {
 
 // Probe looks for one tool.
 func (s SystemProber) Probe(ctx context.Context, p Probe) (Found, error) {
+	if s.GOOS == "windows" && noWindowsVersion(p) {
+		return Found{}, ErrSkipped
+	}
 	switch p.Kind {
 	case ProbeBin:
 		path, err := s.lookPath(p.Target)
@@ -59,6 +62,15 @@ func (s SystemProber) Probe(ctx context.Context, p Probe) (Found, error) {
 		return Found{}, fmt.Errorf("%w: share/%s", ErrNotFound, p.Target)
 	}
 	return Found{}, fmt.Errorf("%w: %q", ErrBadProbe, p.Kind)
+}
+
+// windowsMissing are the tools that have no Windows build.
+var windowsMissing = map[string]bool{"zsh": true, "tmux": true}
+
+// noWindowsVersion reports a probe for something Windows cannot have: a
+// Homebrew share path, or a shell or multiplexer with no Windows build.
+func noWindowsVersion(p Probe) bool {
+	return p.Kind == ProbeShare || (p.Kind == ProbeBin && windowsMissing[p.Target])
 }
 
 func exists(path string) (Found, error) {
