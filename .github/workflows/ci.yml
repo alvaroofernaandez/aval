@@ -167,3 +167,23 @@ jobs:
       - name: secrets integration (windows)
         if: runner.os == 'Windows'
         run: go test -count=1 -v -tags integration ./internal/core/secrets/...
+
+  # install.ps1 runs for real (#60): Windows PowerShell against a Go HTTP
+  # server that serves a correct and a tampered release. The tests assert the
+  # tag it prints, that a bad checksum extracts nothing, that the PATH stays
+  # alone without consent and the budget (30 s for the whole run, 2 s to hash).
+  installer:
+    name: installer (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 10
+    env:
+      AVAL_REQUIRE_INSTALLER: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.26"
+      - name: install.ps1 against the test release server
+        run: go test -count=1 -v -run 'InstallPs1' ./tests
