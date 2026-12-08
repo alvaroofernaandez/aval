@@ -41,7 +41,7 @@ and zsh tools that do not exist on Windows). Startup budget has no gate.
 - [x] `feat(pty)`: a `Pty` seam under `Session` (Unix backend on
       creack/pty), `Session.Resize`, and a contract suite (start, I/O, resize,
       close) that runs against every backend. RED: Resize does nothing.
-- [ ] `feat(pty)`: ConPTY backend over `golang.org/x/sys/windows`
+- [x] `feat(pty)`: ConPTY backend over `golang.org/x/sys/windows`
       (`CreatePseudoConsole`, no new dependency), the same contract suite on
       windows-latest, a creation benchmark (budget 50 ms, `ptybench` tag).
 - [ ] `feat(appdirs)`: one leaf resolving config, cache and state per
