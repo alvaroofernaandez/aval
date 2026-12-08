@@ -8,6 +8,7 @@ import (
 
 	"github.com/alvaroofernaandez/aval/internal/relay/adapter/claudehook"
 	"github.com/alvaroofernaandez/aval/internal/relay/adapter/facts"
+	"github.com/alvaroofernaandez/aval/internal/relay/adapter/statefs"
 	"github.com/alvaroofernaandez/aval/internal/relay/adapter/workfacts"
 )
 
@@ -31,6 +32,7 @@ func relayHook(name string, c cmdIO) {
 	opt := claudehook.Options{Repo: facts.Repo, CapsuleTokens: relayPolicy(c.env).CapsuleTokens, Now: time.Now(), Owner: facts.OwnerID, Plans: workfacts.Plans, Tree: workfacts.Tree}
 	if store, ok := relayStore(c.env); ok {
 		opt.Handoff, opt.Calibration = store, store
+		opt.Quality = func(session string, q claudehook.Quality) { recordQuality(store, session, q, time.Now()) }
 		opt.Paused = func(dir string) bool { return store.Paused(repoRootOr(dir)) }
 		opt.Relayed = name == "relay-sessionstart" && store.RelayedSince(time.Now().Add(-relayHookRecent))
 	}
@@ -43,6 +45,19 @@ func relayHook(name string, c cmdIO) {
 		return
 	}
 	claudehook.SessionStart(c.stdin, c.stdout, opt)
+}
+
+// triggerQuality is the trigger of the metrics line of post-relay proxies.
+const triggerQuality = "quality"
+
+// recordQuality journals what the model did in its first tool calls after a
+// relay. A write failure changes nothing.
+func recordQuality(store statefs.Store, session string, q claudehook.Quality, now time.Time) {
+	repo, _ := relayRoot()
+	_ = store.AppendMetric(statefs.Metric{
+		At: now, Session: session, Trigger: triggerQuality, Action: "post-relay", Repo: repo,
+		Quality: &statefs.QualityStats{Calls: q.Calls, Rereads: q.Rereads, Repeats: q.Repeats},
+	})
 }
 
 // repoRootOr is the repository root of dir, or dir outside a repository.

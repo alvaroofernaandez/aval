@@ -1366,6 +1366,12 @@ aval relay doctor    # mod loaded, window matches, slow SessionStart hooks; exit
   Each native compaction updates the ratio of its model: the PreCompact hook compares the
   transcript estimate (first turn's tokens plus bytes divided by 1.75) with the last turn's
   exact tokens. Unverified on a live compaction.
+- Post-relay quality: at PreCompact and SessionEnd the hook reads the transcript from its last
+  relay boundary (a native compaction summary or a capsule message) and appends a
+  `metrics.jsonl` line with trigger `quality` and a `quality` object: `calls` (the first 5 tool
+  calls after it), `rereads` (Read of a file already read or edited) and `repeats` (a Bash command
+  already run). `aval relay log` prints it. Unverified: what a mod replace leaves in the
+  transcript; a session that ends right after a PreCompact can report the same boundary twice.
 - `relay.note = on` (off by default; `aval config set relay.note on`, then `aval relay enable`
   again) opts in to a short handoff note written by the model before a boundary clear.
   `enable` copies the setting to `AVAL_RELAY_NOTE=1` in the live Claude Code settings, because

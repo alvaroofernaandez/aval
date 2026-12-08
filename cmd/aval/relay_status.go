@@ -159,6 +159,11 @@ func relayLogCmd(asJSON bool, flags uiFlags, c cmdIO) error {
 		if m.Tier != "" {
 			line += "\n" + relayLogDetail(tr, m)
 		}
+		if q := m.Quality; q != nil {
+			line += "\n" + tr.T("cli.relay.log.quality", i18n.Args{
+				"calls": strconv.Itoa(q.Calls), "rereads": strconv.Itoa(q.Rereads), "repeats": strconv.Itoa(q.Repeats),
+			})
+		}
 		if _, err := fmt.Fprintln(c.stdout, line); err != nil {
 			return err
 		}
