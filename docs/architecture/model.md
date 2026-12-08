@@ -43,6 +43,7 @@ flowchart TD
     relay_adapter_workfacts["relay/adapter/workfacts"]
     relay_runtime["relay/runtime"]
     relay_runtime_hookdialect["relay/runtime/hookdialect"]
+    relay_simulate["relay/simulate"]
     release["release"]
     term["term/*"]
     testenv["testenv"]
