@@ -1,0 +1,54 @@
+{
+  "title": "Windows support: what is left",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · windows remainder (#34)", "title": "aval behaves the same on Windows", "lede": "Five gaps are left: a Windows terminal for the core, per-system folders, a clear warning about copies, a doctor that fits, and a startup budget.", "note": "What changes for a person on Windows, not how it is built."},
+    {"layout": "statement", "eyebrow": "First, one word", "title": "A PTY is a terminal a program thinks is real", "lede": "It lets aval core run an agent and read what it prints. Unix has one built in; Windows calls it ConPTY."},
+    {"layout": "cards", "eyebrow": "What is missing", "title": "Windows still hits four walls", "items": [
+      {"title": "No terminal for the core", "text": "The PTY code compiles only off Windows.", "tone": "warn"},
+      {"title": "Folders in Unix places", "text": "Cache and state land in ~/.cache and ~/.local/state.", "tone": "warn"},
+      {"title": "Silent copies", "text": "Without symlink rights aval copies and does not say why.", "tone": "warn"},
+      {"title": "Noisy doctor", "text": "It warns about zsh and Homebrew tools that cannot exist there.", "tone": "warn"}
+    ]},
+    {"layout": "compare", "eyebrow": "The idea", "title": "One contract, two engines", "items": [
+      {"tag": "today", "title": "One Unix engine", "text": "Session is welded to creack/pty.", "tone": "muted"},
+      {"tag": "with this plan", "title": "Unix and ConPTY behind one test suite", "text": "Start, type, resize, close: the same checks on both.", "tone": "good"}
+    ]},
+    {"layout": "steps", "eyebrow": "The road", "title": "Six small pull requests, in a chain", "items": [
+      {"title": "PTY seam and contract", "text": "Session gets a backend and Resize; the suite runs on Unix.", "tone": "good"},
+      {"title": "ConPTY backend", "text": "Same suite on windows-latest; creation benchmark."},
+      {"title": "Per-system folders", "text": "One resolver for config, cache and state."},
+      {"title": "Copy warning", "text": "Says why, and how to enable symlinks."},
+      {"title": "Doctor and startup", "text": "Skip what has no Windows version; gate startup under 100 ms."}
+    ]},
+    {"layout": "checklist", "eyebrow": "What stays", "title": "macOS and Linux do not change", "items": [
+      {"title": "Symlinks stay the default", "text": "Copies only where links cannot be made."},
+      {"title": "Same folders off Windows", "text": "XDG and ~/.config keep working."},
+      {"title": "No new dependency", "text": "ConPTY uses golang.org/x/sys/windows, already in go.mod."},
+      {"title": "Out of scope", "text": "MSI, Windows shells, tools with no Windows version."}
+    ]},
+    {"layout": "section", "eyebrow": "Part two", "title": "Inside: how it is built", "lede": "The seam, the folders, the checks."},
+    {"layout": "flow", "eyebrow": "The pieces", "title": "Session keeps the ring; backends only move bytes", "items": [
+      {"title": "Session", "text": "Ring buffer, clients, OSC reports."},
+      {"title": "Backend", "text": "Read, write, resize, wait, kill.", "tone": "good"},
+      {"title": "creack/pty or ConPTY", "text": "One file per system."}
+    ]},
+    {"layout": "tree", "eyebrow": "How it decides", "title": "Where a file goes", "items": [
+      {"title": "Is an XDG variable set?", "tag": "Use it, on every system", "tone": "good"},
+      {"title": "Is it Windows?", "tag": "AppData: config; LocalAppData: rest"},
+      {"title": "Otherwise", "tag": "~/.config, ~/.cache, ~/.local/state"}
+    ]},
+    {"layout": "table", "eyebrow": "Decisions taken", "title": "Why it is built this way", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["ConPTY through x/sys/windows", "Already a dependency; thin API", "A third-party ConPTY library"],
+      ["The interface exists because two backends exist", "ADR rule: evidence before abstractions", "An interface for later"],
+      ["A leaf package for folders", "core and agents both need it", "Another copy of the XDG rule"],
+      ["Skip tools with no Windows build", "A warning nobody can fix is noise", "Warning about zsh on Windows"]
+    ]},
+    {"layout": "checklist", "eyebrow": "Honest limits", "title": "What only Windows CI can prove", "items": [
+      {"title": "The ConPTY backend", "text": "Cross-compiled here, run on windows-latest only."},
+      {"title": "The 50 ms and 100 ms budgets", "text": "Measured on the runner; targets until then."},
+      {"title": "Symlink privilege", "text": "Simulated locally; real probe only on Windows."}
+    ]},
+    {"layout": "closing", "eyebrow": "Next step", "title": "Start with the PTY seam", "lede": "It is the base the Windows backend plugs into."}
+  ]
+}
