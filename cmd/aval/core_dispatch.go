@@ -36,6 +36,14 @@ type exitCode int
 
 func (c exitCode) Error() string { return fmt.Sprintf("exit status %d", int(c)) }
 
+// runRepoScoped runs the standalone commands that take --repo.
+func runRepoScoped(name string, sub []string, repoFlag string, ui uiFlags, c cmdIO) error {
+	if name == "bugreport" {
+		return runBugreport(sub, repoFlag, ui, c)
+	}
+	return runGenerations(sub, repoFlag, c)
+}
+
 // runStandalone runs the commands that need no repository and no update
 // check: the skill tooling, dev and deps. handled is false for any other
 // command, which dispatch then resolves as before.
@@ -59,10 +67,8 @@ func runStandalone(name string, sub []string, repoFlag string, ui uiFlags, c cmd
 		return true, runAcp(sub, ui, c)
 	case "relay":
 		return true, runRelay(sub, ui, c)
-	case "bugreport":
-		return true, runBugreport(sub, repoFlag, ui, c)
-	case "generations":
-		return true, runGenerations(sub, repoFlag, c)
+	case "bugreport", "generations":
+		return true, runRepoScoped(name, sub, repoFlag, ui, c)
 	case "secrets":
 		return true, runSecrets(sub, c, realSecretsDeps(ui.Lang))
 	case "notes":
