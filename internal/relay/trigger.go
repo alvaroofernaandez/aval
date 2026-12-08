@@ -2,8 +2,8 @@ package relay
 
 // The trigger of a relay, as metrics.jsonl records it (issue #71). The names
 // are a documented, stable contract (docs/guide.md): the relay simulator
-// reads them. cold-cache is part of the contract but not written yet: the
-// runtime's own relay trigger does not say whether the cache was cold.
+// reads them. cold-cache is part of the contract but stays reserved: nothing
+// aval holds proves the cache was cold (odd/tasks/relay.md, follow-up of #393).
 const (
 	TriggerBoundaryCommit = "boundary-commit"
 	TriggerBoundaryPlan   = "boundary-plan"

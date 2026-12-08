@@ -1,0 +1,31 @@
+{
+  "title": "Relay follow-up",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · relay follow-up", "title": "The relay learns from what it sees", "lede": "Four small steps finish the code left over from the relay issues: it calibrates itself, keeps your note and measures what happens after.", "note": "Issue 393, code parts only."},
+    {"layout": "statement", "eyebrow": "First, one word", "title": "Calibration is a correction factor", "lede": "aval guesses the context size from text; a real reading says how wrong the guess was, and the next guess is corrected."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "Three loose ends from the relay work", "items": [
+      {"title": "Nothing teaches the guess", "text": "The doctor reports drift, but no writer ever updates the correction.", "tone": "warn"},
+      {"title": "The note is never used", "text": "It is stored per epoch and the next capsule ignores it.", "tone": "warn"},
+      {"title": "No quality signal", "text": "Nobody knows if the model re-reads files after a relay.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "How it works", "title": "Four steps, one pull request each", "items": [
+      {"title": "Calibrate", "text": "Before a native compaction, compare the guess with the real count."},
+      {"title": "Attach the note", "text": "The next capsule carries the epoch's note when it is fresh."},
+      {"title": "Measure quality", "text": "Count re-reads and repeated commands after a relay."},
+      {"title": "Record evidence", "text": "Local numbers for the cost table; cold-cache stays reserved.", "tone": "good"}
+    ]},
+    {"layout": "checklist", "eyebrow": "What is kept", "title": "Hooks stay fast and safe", "items": [
+      {"title": "No config read", "text": "Hot paths read only their input and the state files."},
+      {"title": "No exec, no network", "text": "Pure work on the transcript."},
+      {"title": "Never a failure", "text": "A bad input leaves the compaction untouched."},
+      {"title": "Capsule unchanged without a note", "text": "Output is identical when none exists."}
+    ]},
+    {"layout": "table", "eyebrow": "Decisions taken", "title": "Why it is built this way", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["Calibrate in PreCompact", "The transcript still holds the full context", "The mod envelope, which has no floor"],
+      ["Keep cold-cache reserved", "Nothing aval has proves a cold cache", "Assuming a one hour lifetime"],
+      ["Leave E1 and the pilot", "E1 has no repo definition; the pilot is owner work", "Inventing a procedure"]
+    ]},
+    {"layout": "closing", "eyebrow": "Next step", "title": "Start with the calibration writer", "lede": "Unverified: the live note epoch and what a mod replace leaves in the transcript."}
+  ]
+}

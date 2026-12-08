@@ -418,3 +418,10 @@ designed, proceed").
 - **Spawn cost** about 68 ms per `aval` start: never on every `session.measure`.
 - **Hub rule**: nothing in this plan adds a hub surface.
 - **Fixtures are private data** in a public repo until sanitised (D7).
+
+## Follow-up of #393 (2026-12-08)
+
+Plan: `odd/tasks/relay-followup.md`.
+
+- **`cold-cache` stays reserved in `metrics.jsonl`.** No source aval holds proves a cold cache at a relay: the mods API exposes no cache TTL; `aval hook relay-prompt` assumes a one-hour lifetime (`relayCacheTTL`) and only advises, it never relays; the compaction envelope carries no request time. Claude Code's SessionStart input has `prompt_cache_likely_expired` for `resume` and `fork` (2.1.251 or later, from its documentation), but it is an estimate by the runtime, not a proof, and those starts are not relay decisions. The trigger is recorded only if a source reads the lifetime and the last request time of the session itself, as `aval relay simulate` does from transcripts.
+- **Calibration writer.** PreCompact (`trigger` `manual` or `auto`, documented input: `transcript_path`, `cwd`, `custom_instructions`) is the observation point: the transcript still holds the context. The mod's compact envelope has the exact tokens but no floor, so it cannot rebuild the estimate. Unverified on a live compaction: the usage fields of a transcript line, and that PreCompact fires when the mod answers passthrough.
