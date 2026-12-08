@@ -44,7 +44,7 @@ and zsh tools that do not exist on Windows). Startup budget has no gate.
 - [x] `feat(pty)`: ConPTY backend over `golang.org/x/sys/windows`
       (`CreatePseudoConsole`, no new dependency), the same contract suite on
       windows-latest, a creation benchmark (budget 50 ms, `ptybench` tag).
-- [ ] `feat(appdirs)`: one leaf resolving config, cache and state per
+- [x] `feat(appdirs)`: one leaf resolving config, cache and state per
       system (table test: darwin, linux, windows, XDG overrides); ADR 0002
       amendment; adopt it where paths are hand-built (cache, state, private).
 - [ ] `feat(install)`: when Windows has no symlink privilege the install

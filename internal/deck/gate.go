@@ -24,9 +24,12 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/alvaroofernaandez/aval/internal/appdirs"
 )
 
 // activeWindow is how recently a plan must have changed to count as active.
@@ -164,19 +167,17 @@ func AckPlan(cache, planPath string, now time.Time) error {
 	return os.WriteFile(path, []byte(b.String()), 0o644)
 }
 
-// PlanCacheDir is XDG_CACHE_HOME, else ~/.cache.
+// PlanCacheDir is the cache base of internal/appdirs: XDG_CACHE_HOME,
+// %LocalAppData% on Windows, else ~/.cache.
 func PlanCacheDir() (string, error) { return PlanCacheDirFrom(os.Getenv, os.UserHomeDir) }
 
 // PlanCacheDirFrom is PlanCacheDir over an injected environment and home lookup.
 func PlanCacheDirFrom(getenv func(string) string, home func() (string, error)) (string, error) {
-	if x := getenv("XDG_CACHE_HOME"); x != "" {
-		return x, nil
-	}
 	h, err := home()
-	if err != nil {
+	if err != nil && getenv("XDG_CACHE_HOME") == "" {
 		return "", err
 	}
-	return filepath.Join(h, ".cache"), nil
+	return appdirs.Env{Getenv: getenv, Home: h, GOOS: runtime.GOOS}.Cache(), nil
 }
 
 func markerPath(cache, root string) string {

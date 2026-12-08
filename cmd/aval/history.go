@@ -6,10 +6,12 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/alvaroofernaandez/aval/internal/agent/history"
 	"github.com/alvaroofernaandez/aval/internal/agent/usage"
+	"github.com/alvaroofernaandez/aval/internal/appdirs"
 	"github.com/alvaroofernaandez/aval/internal/relay"
 )
 
@@ -70,12 +72,9 @@ func historyRoots(c cmdIO, home string) []history.Root {
 	return roots
 }
 
-// historyCachePath is ~/.cache/aval/history.idx, or under XDG_CACHE_HOME.
+// historyCachePath is aval/history.idx under the cache base of internal/appdirs.
 func historyCachePath(home string, c cmdIO) string {
-	if x := c.env("XDG_CACHE_HOME"); x != "" {
-		return filepath.Join(x, "aval", "history.idx")
-	}
-	return filepath.Join(home, ".cache", "aval", "history.idx")
+	return filepath.Join(appdirs.Env{Getenv: c.env, Home: home, GOOS: runtime.GOOS}.Cache(), "aval", "history.idx")
 }
 
 // runHistory is `aval history`: a fuzzy search across the past sessions of

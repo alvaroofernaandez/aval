@@ -8,12 +8,14 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 
 	"github.com/alvaroofernaandez/aval/internal/agent/insights"
 	"github.com/alvaroofernaandez/aval/internal/agent/lessons"
 	"github.com/alvaroofernaandez/aval/internal/agent/transcript"
+	"github.com/alvaroofernaandez/aval/internal/appdirs"
 	"github.com/alvaroofernaandez/aval/internal/relay"
 )
 
@@ -24,12 +26,9 @@ var (
 
 const lessonFolder = "config/claude/lessons"
 
-// proposalsDir is ~/.cache/aval/proposals, or under XDG_CACHE_HOME.
+// proposalsDir is aval/proposals under the cache base of internal/appdirs.
 func proposalsDir(c cmdIO, home string) string {
-	if x := c.env("XDG_CACHE_HOME"); x != "" {
-		return filepath.Join(x, "aval", "proposals")
-	}
-	return filepath.Join(home, ".cache", "aval", "proposals")
+	return filepath.Join(appdirs.Env{Getenv: c.env, Home: home, GOOS: runtime.GOOS}.Cache(), "aval", "proposals")
 }
 
 // readSuppressed is the set of findings the person rejected.
