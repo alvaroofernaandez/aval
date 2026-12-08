@@ -127,6 +127,8 @@ var spanishCLI = catalog{
 	"cli.relay.doctor.slow":          {other: "un hook de SessionStart se ejecuta tras cada relay y puede ser lento: {detail}"},
 	"cli.relay.doctor.drift":         {other: "la estimación de tokens de {detail} se alejó del recuento real más allá del margen asumido; el relay puede dispararse pronto o tarde"},
 	"cli.relay.doctor.limit.user":    {other: "{runtime}: model_auto_compact_token_limit es tuyo, asi que aval lo dejo; el relay compacta donde lo fijaste"},
+	"cli.relay.doctor.host.label":    {other: "host"},
+	"cli.relay.doctor.host":          {other: "{name} en {worktree} (worktree {state}); si el agente alojado carga tus plugins, hooks y servidores MCP: desconocido, aval no puede comprobarlo desde fuera del host"},
 	"cli.relay.log.row":              {other: "{at}  {trigger}  {action}  {before} a {after}"},
 	"cli.relay.log.detail":           {other: "    {tier}  relay {relay}, instalado {install}, liberado {freed}%, cápsula {capsule}, cola {tail}"},
 	"cli.relay.log.cache":            {other: "{detail}, caché leída {read}, caché escrita {write}"},

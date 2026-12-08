@@ -36,6 +36,12 @@ const maxRelayInput = 64 << 20
 // lock belongs to a process that died.
 const relayLockTTL = 30 * time.Second
 
+// chainKey is where the relay chain of a session lives: per worktree under a
+// worktree host (Conductor), so the epochs of one workspace share their brakes.
+func chainKey(env func(string) string, session string) string {
+	return relay.DetectHost(env).ChainKey(session)
+}
+
 // relayClock is the relay's clock; tests replace it to measure durations.
 var relayClock = time.Now
 
@@ -202,7 +208,7 @@ func answerWith(store statefs.Store, req relay.Request, env func(string) string)
 	}
 	defer release()
 
-	chain, err := store.ReadChain(req.SessionID)
+	chain, err := store.ReadChain(chainKey(env, req.SessionID))
 	if err != nil {
 		return passthrough(reasonState)
 	}
@@ -219,7 +225,7 @@ func answerWith(store statefs.Store, req relay.Request, env func(string) string)
 		return passthrough(relay.ReasonMalformed)
 	}
 	if resp.Action == relay.AnswerReplace {
-		recordRelay(store, req, resp, start, relayClock().Sub(start))
+		recordRelay(store, req, resp, chainKey(env, req.SessionID), start, relayClock().Sub(start))
 	}
 	if req.Event == "measure" {
 		logMeasure(store, req, resp.Action, time.Now())
@@ -348,14 +354,14 @@ func relayPolicy(getenv func(string) string) relay.Policy {
 
 // recordRelay journals the answer, extends the chain and updates the summary
 // the status line reads. A failure here does not change the answer.
-func recordRelay(store statefs.Store, req relay.Request, resp relay.Response, now time.Time, took time.Duration) {
+func recordRelay(store statefs.Store, req relay.Request, resp relay.Response, chain string, now time.Time, took time.Duration) {
 	repo, _ := relayRoot()
 	_ = store.Prepare(req.SessionID, statefs.Entry{
 		Trigger: req.Trigger, Action: resp.Action, Source: req.Reading.Source, Floor: req.Reading.Floor,
 		TokensBefore: req.Reading.Tokens, At: now, Repo: repo,
 		RelayMs: int(took.Milliseconds()), CapsuleTokens: relay.EstimateTokens(resp.Capsule), TailTokens: tailTokens(req, resp.Keep),
 	})
-	_ = store.AppendLink(req.SessionID, relay.Link{SessionID: req.SessionID, Fingerprint: req.Fingerprint, Turn: req.Turn})
+	_ = store.AppendLink(chain, relay.Link{SessionID: req.SessionID, Fingerprint: req.Fingerprint, Turn: req.Turn})
 	sum, _ := store.ReadSummary(req.SessionID)
 	sum.Relays++
 	sum.Before, sum.After, sum.Floor, sum.Trigger = req.Reading.Tokens, 0, req.Reading.Floor, req.Trigger

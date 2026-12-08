@@ -1330,6 +1330,11 @@ aval relay doctor    # mod loaded, window matches, slow SessionStart hooks; exit
   and `cache_creation_input_tokens` of the first request when the mod reports them (unverified
   on a live session). A refused relay carries `brake`. `aval relay log` shows them under each
   relay, with the relays and epochs per hour.
+- Under Conductor (detected from `CONDUCTOR_WORKSPACE_PATH`, a name not yet checked on a live
+  Conductor) the relay chain is keyed by the worktree path, so the epochs of one workspace
+  share their brakes. `aval relay doctor` adds a `host` entry: the worktree check is `ok` or
+  `missing`, and whether the hosted agent loads your plugins, hooks and MCP servers is
+  `unknown`, which is never a finding.
 - The estimator's learned ratio per model is `calibration.json` beside it, and `aval relay
   doctor` reports a `calibration-drift` finding when a ratio leaves the assumed 15% bound.
   Nothing writes the ratios yet: they come from the relay simulator.
