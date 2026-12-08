@@ -1,3 +1,8 @@
+//go:build !windows
+
+// Windows joins the contract with its ConPTY backend; until then startPty
+// there is a stub that only returns errors.ErrUnsupported.
+
 package pty
 
 import (
