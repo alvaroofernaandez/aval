@@ -59,6 +59,14 @@ type payload struct {
 	} `json:"tool_input"`
 }
 
+// target is the file the tool call is about to touch.
+func (p payload) target() string {
+	if p.ToolInput.FilePath != "" {
+		return p.ToolInput.FilePath
+	}
+	return p.ToolInput.NotebookPath
+}
+
 // Run reads one PreToolUse payload from in and writes the hook response, if
 // any, to out. It never returns a reason to block, and returns an error only
 // for a failed write to out.
@@ -71,10 +79,7 @@ func Run(in io.Reader, out io.Writer, opt Options) error {
 	if json.Unmarshal(raw, &p) != nil {
 		return nil
 	}
-	path := p.ToolInput.FilePath
-	if path == "" {
-		path = p.ToolInput.NotebookPath
-	}
+	path := p.target()
 	if path == "" && p.ToolInput.Command == "" {
 		return nil
 	}
