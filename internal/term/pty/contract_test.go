@@ -90,7 +90,7 @@ func (s *seen) waitFor(t *testing.T, want string) {
 			if strings.Contains(s.text(), want) {
 				return
 			}
-			t.Fatalf("output ended before %q; got %q; wait=%v", want, s.text(), s.p.Wait())
+			t.Fatalf("output ended before %q; got %q; wait=%v diag=%s", want, s.text(), s.p.Wait(), diagFile())
 		case <-time.After(10 * time.Millisecond):
 		}
 		if time.Now().After(deadline) {
@@ -170,4 +170,12 @@ func TestPtyContractStartFailsForAMissingProgram(t *testing.T) {
 		_ = p.Close()
 		t.Fatal("startPty succeeded for a program that does not exist")
 	}
+}
+
+func diagFile() string {
+	b, err := os.ReadFile(diagPath)
+	if err != nil {
+		return "none: " + err.Error()
+	}
+	return string(b)
 }

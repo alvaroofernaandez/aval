@@ -1,6 +1,7 @@
 package pty
 
 import (
+	"fmt"
 	"os"
 	"os/exec"
 	"testing"
@@ -11,6 +12,9 @@ import (
 var helperRoles = map[string]func(){}
 
 func TestMain(m *testing.M) {
+	if d := os.Getenv("PTY_DIAG"); d != "" {
+		_ = os.WriteFile(d, []byte(fmt.Sprintf("role=%q args=%q\n", os.Getenv("PTY_HELPER"), os.Args)), 0o644)
+	}
 	if role, ok := helperRoles[os.Getenv("PTY_HELPER")]; ok {
 		role()
 		os.Exit(0)
@@ -23,6 +27,8 @@ func TestMain(m *testing.M) {
 // left 249 processes behind).
 func helperCmd(role string, env ...string) *exec.Cmd {
 	cmd := exec.Command(os.Args[0], "-test.run=^$")
-	cmd.Env = append(append(os.Environ(), "PTY_HELPER="+role), env...)
+	cmd.Env = append(append(os.Environ(), "PTY_HELPER="+role, "PTY_DIAG="+diagPath), env...)
 	return cmd
 }
+
+var diagPath = os.TempDir() + "/pty-diag.txt"
