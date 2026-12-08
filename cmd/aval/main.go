@@ -231,7 +231,7 @@ func dispatch(argv []string, c cmdIO) error {
 		return err
 	}
 
-	opts := installOpts{dryRun: *dryRun, yes: *yes, copy: *forceCopy}
+	opts := installOpts{dryRun: *dryRun, yes: *yes, copy: *forceCopy, profile: g.profile}
 	if fs.Arg(0) == "install" {
 		var err error
 		if opts, err = parseInstallArgs(opts, sub); err != nil {
@@ -245,6 +245,7 @@ func dispatch(argv []string, c cmdIO) error {
 		deps := realInstallDeps()
 		deps.ui = uiCfg
 		deps.out = c.stdout
+		deps.profile = opts.profile
 		deps.notify = func() {
 			if legacyInstall {
 				fmt.Fprintln(c.stderr, i18n.New(uiCfg.Lang).T("cli.install.deprecated", nil))
@@ -265,6 +266,8 @@ func dispatch(argv []string, c cmdIO) error {
 	switch fs.Arg(0) {
 	case "doctor":
 		return runDoctor(repo, home, sub, c.stdout, uiCfg)
+	case "profiles":
+		return runProfiles(repo, home, sub, c.stdout, i18n.New(uiCfg.Lang))
 	case "budget":
 		return runBudget(home, sub, c.stdout)
 	case "sync":
@@ -291,7 +294,7 @@ func installFlagsGiven(fs *flag.FlagSet) bool {
 	given := false
 	fs.Visit(func(f *flag.Flag) {
 		switch f.Name {
-		case "dry-run", "yes", "copy":
+		case "dry-run", "yes", "copy", "profile":
 			given = true
 		}
 	})
@@ -335,6 +338,21 @@ func buildPlan(repo, home string) (*manifest.Manifest, *plan.Plan, platform.Plat
 		return nil, nil, pf, err
 	}
 	return m, p, pf, nil
+}
+
+// applyProfile narrows p to the groups of the named install.manifest profile.
+// An empty id leaves the plan as buildPlan made it. Both installers call it
+// on the plan they are about to use, so a profile means one thing in each.
+func applyProfile(m *manifest.Manifest, p *plan.Plan, id string) error {
+	if id == "" {
+		return nil
+	}
+	prof, err := m.Profile(id)
+	if err != nil {
+		return err
+	}
+	p.Preselect(prof.Groups)
+	return nil
 }
 
 // symlinkMode decides link-vs-copy by probing rather than by consulting GOOS:
@@ -384,6 +402,9 @@ type installDeps struct {
 	notify func()
 	// out takes the headless install's report. Nil means os.Stdout.
 	out io.Writer
+	// profile is the id of an install.manifest profile whose groups start
+	// ticked (TUI) or are the only ones installed (--yes). Empty means all.
+	profile string
 }
 
 func realInstallDeps() installDeps {
@@ -446,8 +467,11 @@ func runInstallWith(resolve func() (string, error), home string, dryRun, yes, fo
 	}
 
 	if yes {
-		_, p, pf, err := buildPlan(repo, home)
+		m, p, pf, err := buildPlan(repo, home)
 		if err != nil {
+			return err
+		}
+		if err := applyProfile(m, p, deps.profile); err != nil {
 			return err
 		}
 		if len(p.Groups) == 0 {
@@ -475,6 +499,9 @@ func runInstallWith(resolve func() (string, error), home string, dryRun, yes, fo
 	prepare := func(r string) (ui.Prepared, error) {
 		m, p, pf, err := buildPlan(r, home)
 		if err != nil {
+			return ui.Prepared{}, err
+		}
+		if err := applyProfile(m, p, deps.profile); err != nil {
 			return ui.Prepared{}, err
 		}
 		if len(p.Groups) == 0 {

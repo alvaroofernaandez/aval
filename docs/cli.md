@@ -6,7 +6,7 @@ Run `aval <command> --help` for the same text in the terminal.
 
 ## Index
 
-- Setup: [install](#aval-install), [update](#aval-update), [sync](#aval-sync), [config](#aval-config), [dev](#aval-dev)
+- Setup: [install](#aval-install), [profiles](#aval-profiles), [update](#aval-update), [sync](#aval-sync), [config](#aval-config), [dev](#aval-dev)
 - Health: [doctor](#aval-doctor), [budget](#aval-budget), [bench](#aval-bench), [usage](#aval-usage), [deps](#aval-deps), [lint](#aval-lint), [context](#aval-context), [version](#aval-version), [help](#aval-help)
 - Undo: [restore](#aval-restore), [generations](#aval-generations), [uninstall](#aval-uninstall)
 - Agent tooling: [rules](#aval-rules), [agents](#aval-agents), [skills](#aval-skills), [mcp](#aval-mcp), [shot](#aval-shot), [review](#aval-review), [job](#aval-job), [run](#aval-run), [guard](#aval-guard), [notes](#aval-notes), [memory](#aval-memory), [deck](#aval-deck), [pdf](#aval-pdf), [release](#aval-release)
@@ -20,12 +20,21 @@ Run `aval <command> --help` for the same text in the terminal.
 ```text
 aval install: link the repo's configs into HOME (TUI; --yes for none)
 
-usage: aval install [--dry-run] [--yes] [--copy]
+usage: aval install [--dry-run] [--yes] [--copy] [--profile NAME]
 
 flags:
-  --copy     copy files instead of symlinking them
-  --dry-run  show what would happen, change nothing
-  --yes      install everything applicable without the TUI
+  --copy            copy files instead of symlinking them
+  --dry-run         show what would happen, change nothing
+  --profile string  install only the groups of an install.manifest profile (see aval profiles)
+  --yes             install everything applicable without the TUI
+```
+
+### aval profiles
+
+```text
+aval profiles: list the install profiles (minimal, web, go) with their entry counts
+
+usage: aval profiles
 ```
 
 ### aval update
@@ -367,12 +376,13 @@ usage: aval docker cleanup [--dry-run]
 ## Global flags
 
 ```text
-  --copy          copy files instead of symlinking them
-  --dry-run       show what would happen, change nothing
-  --lang string   language for human output: auto, en or es (default: $AVAL_LANG, then the config file, then the locale)
-  --plain         monochrome, ASCII glyphs and no motion
-  --repo string   path to the aval repository (default: $AVAL_REPO, then the one aval install recorded)
-  --theme string  colour theme for this run (default: $AVAL_THEME, then the config file, then aval)
-  --version       print the version and exit
-  --yes           install everything applicable without the TUI
+  --copy            copy files instead of symlinking them
+  --dry-run         show what would happen, change nothing
+  --lang string     language for human output: auto, en or es (default: $AVAL_LANG, then the config file, then the locale)
+  --plain           monochrome, ASCII glyphs and no motion
+  --profile string  install only the groups of an install.manifest profile (see aval profiles)
+  --repo string     path to the aval repository (default: $AVAL_REPO, then the one aval install recorded)
+  --theme string    colour theme for this run (default: $AVAL_THEME, then the config file, then aval)
+  --version         print the version and exit
+  --yes             install everything applicable without the TUI
 ```

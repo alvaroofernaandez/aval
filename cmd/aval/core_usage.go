@@ -14,7 +14,10 @@ import (
 // installOpts are the flags install understands. They are accepted after the
 // subcommand (`aval install --yes`) and, for scripts written before install
 // was a subcommand, as global flags (`aval --yes`).
-type installOpts struct{ dryRun, yes, copy bool }
+type installOpts struct {
+	dryRun, yes, copy bool
+	profile           string
+}
 
 type command struct{ name, args, group string }
 
@@ -24,7 +27,8 @@ var usageGroups = []string{"Setup", "Health", "Undo", "Agent tooling", "Plumbing
 // commands is the single list of subcommands: the usage text is rendered from
 // it and anything not in it is rejected before the repository is looked up.
 var commands = []command{
-	{"install", "[--dry-run] [--yes] [--copy]", "Setup"},
+	{"install", "[--dry-run] [--yes] [--copy] [--profile NAME]", "Setup"},
+	{"profiles", "", "Setup"},
 	{"update", "[--dry-run]", "Setup"},
 	{"doctor", "[--fix] [--json]", "Health"},
 	{"sync", "[--dry-run]", "Setup"},
@@ -163,6 +167,7 @@ var commandSummaries = map[string]string{
 	"restore":           i18n.Key("cli.usage.cmd.restore"),
 	"generations":       i18n.Key("cli.usage.cmd.generations"),
 	"uninstall":         i18n.Key("cli.usage.cmd.uninstall"),
+	"profiles":          i18n.Key("cli.usage.cmd.profiles"),
 	"dev":               i18n.Key("cli.usage.cmd.dev"),
 	"hook":              i18n.Key("cli.usage.cmd.hook"),
 	"statusline":        i18n.Key("cli.usage.cmd.statusline"),
@@ -233,7 +238,7 @@ func parseInstallArgs(base installOpts, args []string) (installOpts, error) {
 	o := base
 	fs := installFlagSet(&o, base)
 
-	const usage = "usage: aval install [--dry-run] [--yes] [--copy]"
+	const usage = "usage: aval install [--dry-run] [--yes] [--copy] [--profile NAME]"
 	if err := fs.Parse(args); err != nil {
 		return base, &usageError{msg: usage + ": " + err.Error(), err: err}
 	}
