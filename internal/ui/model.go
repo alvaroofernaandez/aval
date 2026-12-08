@@ -187,6 +187,10 @@ func (m Model) Screen() Screen { return m.screen }
 // Results exposes what was applied.
 func (m Model) Results() []install.Result { return m.results }
 
+// SelectedActions exposes what the select screen would install right now: the
+// ticked groups' actions. Tests compare it with the headless install's plan.
+func (m Model) SelectedActions() []plan.Action { return m.plan.SelectedActions() }
+
 // Errs exposes failures. A non-empty slice means a non-zero exit.
 func (m Model) Errs() []error { return m.errs }
 
