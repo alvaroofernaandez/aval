@@ -1,0 +1,42 @@
+{
+  "title": "Verified Windows installer",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · install.ps1", "title": "Install aval on Windows without trusting blindly", "lede": "A script that downloads a pinned release, checks its fingerprint and only then unpacks it."},
+    {"layout": "statement", "eyebrow": "First, one word", "title": "A checksum is a fingerprint of a file", "lede": "If one byte changes, the fingerprint changes. SHA256SUMS lists the real ones."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "Windows has no safe way in today", "items": [
+      {"title": "Needs Go or npm", "text": "Not everyone has them.", "tone": "warn"},
+      {"title": "irm | iex runs unchecked code", "text": "The opposite of what releases guarantee.", "tone": "warn"},
+      {"title": "The chain breaks at the end", "text": "Verified build, unverified install.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "How it works", "title": "Five steps, in order", "items": [
+      {"title": "Pick the tag", "text": "Given with -Version, or the latest stable, shown first."},
+      {"title": "Download", "text": "The zip for this CPU and SHA256SUMS, same release."},
+      {"title": "Compare", "text": "Mismatch: delete and stop, nothing extracted.", "tone": "good"},
+      {"title": "Extract", "text": "Into your own folder; no administrator."},
+      {"title": "Check", "text": "aval version must print the tag."}
+    ]},
+    {"layout": "checklist", "eyebrow": "What is guaranteed", "title": "What the script never does", "items": [
+      {"title": "No Invoke-Expression", "text": "A test searches the file."},
+      {"title": "No untagged download", "text": "Always a vX.Y.Z URL."},
+      {"title": "No admin rights", "text": "Writes only to your folder and user PATH."},
+      {"title": "No silent PATH change", "text": "Only with your yes."}
+    ]},
+    {"layout": "section", "eyebrow": "Part two", "title": "Inside: how it is proven", "lede": "Tests are Go; the script is the one exception."},
+    {"layout": "flow", "eyebrow": "The pieces", "title": "Script, test server, Windows job", "items": [
+      {"title": "install.ps1", "text": "Attached to every release and listed in SHA256SUMS."},
+      {"title": "Go test server", "text": "Serves a good and a tampered release.", "tone": "good"},
+      {"title": "windows-latest job", "text": "Runs it for real and times it."}
+    ]},
+    {"layout": "table", "eyebrow": "Decisions taken", "title": "Why it is built this way", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["Two PRs: script, then release and docs", "Each stays under 400 lines", "One large PR"],
+      ["-BaseUrl test hook, https or loopback", "End-to-end without the network", "Mocking PowerShell"],
+      ["Ask before PATH, never when non-interactive", "No silent changes", "Always adding it"]
+    ]},
+    {"layout": "steps", "eyebrow": "The road", "title": "Two pull requests", "items": [
+      {"title": "PR 1: script and tests", "text": "Static guard, end-to-end, Windows job.", "tone": "good"},
+      {"title": "PR 2: release and docs", "text": "GoReleaser, workflow, guide, releasing."}
+    ]},
+    {"layout": "closing", "eyebrow": "Next step", "title": "Write the failing guard test", "lede": "Unverified until the Windows job runs in CI."}
+  ]
+}
