@@ -69,8 +69,8 @@ func runStandalone(name string, sub []string, repoFlag string, ui uiFlags, c cmd
 	case "context":
 		wd, _ := os.Getwd()
 		return true, runContext(sub, wd, c)
-	case "usage", "skills", "mcp", "shot", "ctl":
-		return true, map[string]func([]string, cmdIO) error{"usage": runUsage, "skills": runSkills, "mcp": runMCP, "shot": runShot, "ctl": runCtl}[name](sub, c)
+	case "usage", "insights", "skills", "mcp", "shot", "ctl":
+		return true, map[string]func([]string, cmdIO) error{"usage": runUsage, "insights": runInsights, "skills": runSkills, "mcp": runMCP, "shot": runShot, "ctl": runCtl}[name](sub, c)
 	}
 	return false, nil
 }

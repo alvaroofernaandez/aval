@@ -1,0 +1,110 @@
+{
+  "scan": {
+    "files": 2,
+    "lines": 14,
+    "corrupt": 1,
+    "skipped": 0
+  },
+  "complaints": [
+    {
+      "name": "para",
+      "count": 1
+    },
+    {
+      "name": "revierte",
+      "count": 1
+    },
+    {
+      "name": "te-dije",
+      "count": 1
+    }
+  ],
+  "errors": [
+    {
+      "tool": "Bash",
+      "type": "exit-nonzero",
+      "count": 1
+    },
+    {
+      "tool": "Edit",
+      "type": "edit-no-match",
+      "count": 1
+    }
+  ],
+  "denials": [
+    {
+      "name": "guard:secret-read",
+      "count": 1
+    }
+  ],
+  "skills": [
+    {
+      "name": "aval-tdd",
+      "count": 1
+    }
+  ],
+  "compactions": {
+    "auto": 1,
+    "manual": 0,
+    "other": 0
+  },
+  "interruptions": 1,
+  "ranking": [
+    {
+      "kind": "compaction",
+      "name": "auto",
+      "count": 1,
+      "turns_lost": 4,
+      "suggestion": "Context fills up: split the task, or use a fresh session per feature and `aval context` to watch the floor."
+    },
+    {
+      "kind": "complaint",
+      "name": "para",
+      "count": 1,
+      "turns_lost": 3,
+      "suggestion": "You stop the agent mid-run: narrow the task, or add a checkpoint before long edits."
+    },
+    {
+      "kind": "complaint",
+      "name": "revierte",
+      "count": 1,
+      "turns_lost": 3,
+      "suggestion": "Changes get reverted: ask for a failing test before the change, and keep commits small."
+    },
+    {
+      "kind": "complaint",
+      "name": "te-dije",
+      "count": 1,
+      "turns_lost": 3,
+      "suggestion": "An instruction was ignored: turn it into a hook or a rule the agent loads, not a one-off prompt."
+    },
+    {
+      "kind": "denial",
+      "name": "guard:secret-read",
+      "count": 1,
+      "turns_lost": 2,
+      "suggestion": "Review the guard rule: if the command is legitimate, allow it with `aval guard allow --last`; if not, add a rule that stops the agent from trying."
+    },
+    {
+      "kind": "error",
+      "name": "Edit:edit-no-match",
+      "count": 1,
+      "turns_lost": 2,
+      "suggestion": "Edits miss their target: require a Read right before an Edit, or a rule on re-reading changed files."
+    },
+    {
+      "kind": "interruption",
+      "name": "user",
+      "count": 1,
+      "turns_lost": 2,
+      "suggestion": "You interrupt the agent often: give it narrower tasks or a plan to approve before it acts."
+    },
+    {
+      "kind": "error",
+      "name": "Bash:exit-nonzero",
+      "count": 1,
+      "turns_lost": 1,
+      "suggestion": "Commands fail: run the check the agent skips before the task (a hook or a rule naming the command)."
+    }
+  ]
+}

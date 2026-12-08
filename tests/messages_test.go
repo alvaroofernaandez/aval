@@ -321,6 +321,8 @@ Health
                             [context] [--runs N] [--only zsh|hooks|statusline|doctor|sync] [--json]
   aval usage              tokens, cost or plan share per project, session, day and consumer
                             [--by project|session|day|consumer] [--window 5h|7d] [--json] [--check]
+  aval insights           audit of past sessions: complaints, errors, denials, skills, without content
+                            [--since 30d] [--project X] [--json] [--out <file>]
   aval deps               external tools aval relies on, and which are missing
                             [--json] [--layer harness|agent|env]
   aval lint               validate skills, links, hooks, MCP files and agent rules, offline
@@ -439,6 +441,8 @@ Salud
                             [context] [--runs N] [--only zsh|hooks|statusline|doctor|sync] [--json]
   aval usage              tokens, coste o cuota del plan por proyecto, sesión, día y consumidor
                             [--by project|session|day|consumer] [--window 5h|7d] [--json] [--check]
+  aval insights           auditoría de sesiones pasadas: quejas, errores, bloqueos y skills, sin contenido
+                            [--since 30d] [--project X] [--json] [--out <file>]
   aval deps               herramientas externas de las que depende aval, y cuáles faltan
                             [--json] [--layer harness|agent|env]
   aval lint               valida skills, enlaces, hooks, archivos MCP y reglas de agente, sin conexión

@@ -49,6 +49,7 @@ var englishCLI = catalog{
 	"cli.shot.fail":                  {other: "shot: FAIL - layout does not survive these widths"},
 	"cli.shot.ok":                    {other: "shot: OK - {count} screenshots in {dir}; no horizontal overflow, clipped text or overlapping controls. Look at them before claiming the fix."},
 	"cli.usage.cmd.usage":            {other: "tokens, cost or plan share per project, session, day and consumer"},
+	"cli.usage.cmd.insights":         {other: "audit of past sessions: complaints, errors, denials, skills, without content"},
 	"cli.usage.cmd.deps":             {other: "external tools aval relies on, and which are missing"},
 	"cli.usage.cmd.lint":             {other: "validate skills, links, hooks, MCP files and agent rules, offline"},
 	"cli.lint.usage":                 {other: "usage: aval lint [path] [--json]"},
