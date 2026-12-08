@@ -66,6 +66,22 @@ func TestRelayCompact_RefusalIsLogged(t *testing.T) {
 	}
 }
 
+// A compact answer other than replace is journaled with its action and reason,
+// so a compaction aval let pass shows why (#348: S1 left no trace).
+func TestRelayCompact_PassthroughAnswerIsLogged(t *testing.T) {
+	state := t.TempDir()
+	in := `{"version":1,"event":"compact","trigger":"plugin","session_id":"relay-abc","usage":{"tokens":145000,"window":233000},` +
+		`"messages":[{"handle":"h1","role":"user","text":"Write","toolUses":[]}]}`
+	resp, _ := compact(t, state, in, nil)
+	got := relayLog(t, state)
+	if len(got) != 1 {
+		t.Fatalf("log holds %d lines, want 1", len(got))
+	}
+	if m := got[0]; m.Trigger != "plugin" || m.Before != 145000 || !strings.HasPrefix(m.Action, relay.AnswerPassthrough) || !strings.Contains(m.Action, resp.Reason) {
+		t.Errorf("logged %+v, want trigger plugin, 145000 tokens and passthrough with reason %q", m, resp.Reason)
+	}
+}
+
 // A disabled relay writes nothing.
 func TestRelayCompact_DisabledLogsNothing(t *testing.T) {
 	state := t.TempDir()
