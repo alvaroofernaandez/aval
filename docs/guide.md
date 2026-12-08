@@ -1311,7 +1311,9 @@ aval relay doctor    # mod loaded, window matches, slow SessionStart hooks; exit
   skipped when the transcript moved more than 20k tokens, never a failure). Each request
   leaves one `metrics.jsonl` line with `trigger` `note` and a `note` object: `state`
   (`ready`, `failed` or `skipped:<reason>`), `cost_usd`, `latency_ms`, `cache_read_input_tokens`
-  and `cache_creation_input_tokens`.
+  and `cache_creation_input_tokens`. On a `note_prompt` the mod calls `$.model.fork` before the
+  clear, never waits for it and gives it 90 s; a fork that is missing, blocks or fails leaves
+  the clear untouched and is reported as `failed`. The call is unverified on a live session.
 - After that first measure the mod starts `aval relay notify`, without waiting for it: a
   notification such as `Relayed 201k → 38k` through osascript on macOS, notify-send on
   Linux (an OSC 9 terminal sequence without it), or a PowerShell toast on Windows and WSL.
