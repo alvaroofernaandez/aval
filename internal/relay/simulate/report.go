@@ -176,9 +176,24 @@ func RenderTable(w io.Writer, r Report) error {
 	if len(r.Rows) > 0 {
 		base = r.Rows[0].Name
 	}
-	fmt.Fprintf(tw, "policy\tcost\t95%% interval\tvs %s\t95%% interval\trelays\n", base)
+	fmt.Fprintf(tw, "policy\tcost\t95%% interval\tvs %s\t95%% interval\trelays\tcompactions\n", base)
 	for _, x := range r.Rows {
-		fmt.Fprintf(tw, "%s\t$%.2f\t$%.2f - $%.2f\t%.1f%%\t%.1f%% - %.1f%%\t%d\n", x.Name, x.Cost, x.CostLo, x.CostHi, 100*x.DeltaPct, 100*x.DeltaLo, 100*x.DeltaHi, x.Relays)
+		fmt.Fprintf(tw, "%s\t$%.2f\t$%.2f - $%.2f\t%.1f%%\t%.1f%% - %.1f%%\t%d\t%d\n", x.Name, x.Cost, x.CostLo, x.CostHi, 100*x.DeltaPct, 100*x.DeltaLo, 100*x.DeltaHi, x.Relays, x.Compactions)
 	}
 	return tw.Flush()
+}
+
+// RenderSweep writes a sweep as its table and the best value found.
+func RenderSweep(w io.Writer, s SweepResult) error {
+	fmt.Fprintf(w, "sweep %s\n", s.Param)
+	if err := RenderTable(w, s.Report); err != nil || len(s.Values) == 0 {
+		return err
+	}
+	best := s.Report.Rows[s.Best+1]
+	verdict := "not distinguishable from the base"
+	if s.Significant {
+		verdict = "the interval excludes 0"
+	}
+	_, err := fmt.Fprintf(w, "best %s: %.1f%% (%.1f%% - %.1f%%), %s\n", best.Name, 100*best.DeltaPct, 100*best.DeltaLo, 100*best.DeltaHi, verdict)
+	return err
 }

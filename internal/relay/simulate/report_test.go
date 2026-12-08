@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"math"
+	"strings"
 	"testing"
 	"time"
 
@@ -140,16 +141,16 @@ func TestSweepRejectsAnUnknownParameter(t *testing.T) {
 func TestRenderTable(t *testing.T) {
 	rep := Report{Sessions: 2, Requests: 10, Actual: 12.5, Resamples: 1000, Rows: []Row{
 		{Name: "recorded", Cost: 10, CostLo: 8, CostHi: 12},
-		{Name: "relay", Cost: 9.5, CostLo: 7.5, CostHi: 11, DeltaPct: -0.05, DeltaLo: -0.09, DeltaHi: -0.01, Relays: 3},
+		{Name: "relay", Cost: 9.5, CostLo: 7.5, CostHi: 11, DeltaPct: -0.05, DeltaLo: -0.09, DeltaHi: -0.01, Relays: 3, Compactions: 1},
 	}}
 	var b bytes.Buffer
 	if err := RenderTable(&b, rep); err != nil {
 		t.Fatal(err)
 	}
 	want := `sessions 2, requests 10, actual cost $12.50, 95% interval from 1000 resamples
-policy    cost    95% interval    vs recorded  95% interval   relays
-recorded  $10.00  $8.00 - $12.00  0.0%         0.0% - 0.0%    0
-relay     $9.50   $7.50 - $11.00  -5.0%        -9.0% - -1.0%  3
+policy    cost    95% interval    vs recorded  95% interval   relays  compactions
+recorded  $10.00  $8.00 - $12.00  0.0%         0.0% - 0.0%    0       0
+relay     $9.50   $7.50 - $11.00  -5.0%        -9.0% - -1.0%  3       1
 `
 	if b.String() != want {
 		t.Errorf("table:\n%s\nwant:\n%s", b.String(), want)
@@ -168,5 +169,25 @@ func TestReportJSONRoundTrips(t *testing.T) {
 	}
 	if len(back.Rows) != 2 || back.Rows[1] != rep.Rows[1] {
 		t.Errorf("round trip lost data: %+v", back)
+	}
+}
+
+func TestRenderSweepNamesTheBestAndItsSignificance(t *testing.T) {
+	rep := Report{Resamples: 1000, Rows: []Row{
+		{Name: "base", Cost: 10},
+		{Name: "hard=200k", Cost: 9, DeltaPct: -0.1, DeltaLo: -0.2, DeltaHi: -0.05},
+		{Name: "hard=300k", Cost: 10},
+	}}
+	var sig, flat bytes.Buffer
+	if err := RenderSweep(&sig, SweepResult{Param: "hard", Values: []int{200_000, 300_000}, Best: 0, Significant: true, Report: rep}); err != nil {
+		t.Fatal(err)
+	}
+	if err := RenderSweep(&flat, SweepResult{Param: "hard", Values: []int{200_000, 300_000}, Best: 0, Report: rep}); err != nil {
+		t.Fatal(err)
+	}
+	wantSig := "best hard=200k: -10.0% (-20.0% - -5.0%), the interval excludes 0\n"
+	wantFlat := "best hard=200k: -10.0% (-20.0% - -5.0%), not distinguishable from the base\n"
+	if !strings.Contains(sig.String(), wantSig) || !strings.Contains(flat.String(), wantFlat) || !strings.HasPrefix(sig.String(), "sweep hard\n") {
+		t.Errorf("sweep output:\n%s\n%s", sig.String(), flat.String())
 	}
 }
