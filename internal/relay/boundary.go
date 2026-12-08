@@ -64,8 +64,10 @@ type BoundaryTurn struct {
 
 // BoundaryRequest is what the mod sends `aval relay boundary`.
 type BoundaryRequest struct {
-	Version int          `json:"version"`
-	Tokens  int          `json:"tokens"`
+	Version int `json:"version"`
+	Tokens  int `json:"tokens"`
+	// RatePct is the share of the rate limit used; 0 when the runtime reports none.
+	RatePct int          `json:"rate_pct,omitempty"`
 	Turn    BoundaryTurn `json:"turn"`
 }
 
@@ -76,6 +78,9 @@ type BoundaryAnswer struct {
 	Action  string `json:"action"` // AnswerClear or AnswerNone
 	Reason  string `json:"reason,omitempty"`
 	Text    string `json:"text,omitempty"`
+	// NotePrompt asks the adapter for the handoff note: the instruction for a
+	// background fork. Empty unless this clear should carry a note (relay.note).
+	NotePrompt string `json:"note_prompt,omitempty"`
 }
 
 var commitCmd = regexp.MustCompile(`(?:^|[\s;&|(])git(?:\s+-C\s+\S+)?\s+commit(?:\s|$)`)

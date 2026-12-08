@@ -59,6 +59,12 @@ func boundaryAnswer(c cmdIO) relay.BoundaryAnswer {
 		}
 		recordBoundary(store, req, a.Reason, time.Now())
 	}
+	// The note is asked for by flag only: AVAL_RELAY_NOTE comes from the live
+	// settings `aval relay enable` wrote; this hook never reads the config. The
+	// fork itself runs in the mod, after this answer, never on this path.
+	if relay.WantNote(c.env(envRelayNote) == "1", claudemod.Capabilities, req.RatePct) {
+		a.NotePrompt = relay.NotePrompt
+	}
 	return a
 }
 

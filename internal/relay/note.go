@@ -27,6 +27,17 @@ const (
 	NoteSkipRateLimit = "rate-limit"
 )
 
+// NotePrompt is the instruction the background fork gets.
+const NotePrompt = "Write a handoff note for the session that continues this work, at most 300 words: " +
+	"the exact next step, the decisions taken and why, pitfalls hit, and dead ends not to retry. " +
+	"Plain text, no preamble, no credentials."
+
+// WantNote reports whether a clear should ask for a note: relay.note is on, the
+// adapter can fork in the background and the rate limit leaves room.
+func WantNote(on bool, caps Capabilities, ratePct int) bool {
+	return on && caps.Fork && ratePct < NoteRateLimitPct
+}
+
 // NoteSkip returns why a note written at tokensAt should not be used with the
 // context at tokensNow and ratePct of the rate limit used, or "" to use it.
 func NoteSkip(tokensAt, tokensNow, ratePct int) string {

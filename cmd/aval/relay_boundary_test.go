@@ -69,6 +69,26 @@ func TestRelayBoundary_ThresholdFromTheEnvironment(t *testing.T) {
 	}
 }
 
+func TestRelayBoundary_AsksForANoteOnlyWhenOnAndClearing(t *testing.T) {
+	base := func() map[string]string { return map[string]string{"XDG_STATE_HOME": t.TempDir(), "AVAL_RELAY": "1"} }
+	on := base()
+	on["AVAL_RELAY_NOTE"] = "1"
+	if a := boundary(t, on, boundaryCommit); a.Action != relay.AnswerClear || a.NotePrompt != relay.NotePrompt {
+		t.Errorf("note on: got %+v, want a clear carrying the note prompt", a)
+	}
+	if a := boundary(t, base(), boundaryCommit); a.Action != relay.AnswerClear || a.NotePrompt != "" {
+		t.Errorf("note off by default: got %+v, want a clear without a note", a)
+	}
+	small := strings.Replace(boundaryCommit, "150000", "5000", 1)
+	if a := boundary(t, on, small); a.Action != relay.AnswerNone || a.NotePrompt != "" {
+		t.Errorf("no clear: got %+v, want no note", a)
+	}
+	limited := strings.Replace(boundaryCommit, `"tokens":150000`, `"tokens":150000,"rate_pct":96`, 1)
+	if a := boundary(t, on, limited); a.Action != relay.AnswerClear || a.NotePrompt != "" {
+		t.Errorf("rate limit near: got %+v, want a clear without a note", a)
+	}
+}
+
 func TestRelayBoundary_ALogsTheClearItAnswers(t *testing.T) {
 	state := t.TempDir()
 	env := map[string]string{"XDG_STATE_HOME": state, "AVAL_RELAY": "1"}
