@@ -51,6 +51,12 @@ func Render(w io.Writer, r Report) error {
 	}
 	counts("Denials", r.Denials)
 	counts("Skills", r.Skills)
+	if len(r.UnusedSkills) > 0 {
+		p("\nSkills never used\n")
+		for _, n := range r.UnusedSkills {
+			p("  %s\n", n)
+		}
+	}
 	p("\nCompactions: %d auto, %d manual, %d other\n", r.Compactions.Auto, r.Compactions.Manual, r.Compactions.Other)
 	p("Interruptions: %d\n", r.Interruptions)
 	return err

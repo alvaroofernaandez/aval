@@ -39,6 +39,7 @@ type Report struct {
 	Errors        []ToolError `json:"errors"`
 	Denials       []Count     `json:"denials"`
 	Skills        []Count     `json:"skills"`
+	UnusedSkills  []string    `json:"unused_skills"`
 	Compactions   Compactions `json:"compactions"`
 	Interruptions int         `json:"interruptions"`
 	Ranking       []Finding   `json:"ranking"`

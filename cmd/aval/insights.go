@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/alvaroofernaandez/aval/internal/agent/insights"
+	"github.com/alvaroofernaandez/aval/internal/agent/skills"
 	"github.com/alvaroofernaandez/aval/internal/agent/transcript"
 	"github.com/alvaroofernaandez/aval/internal/agent/usage"
 )
@@ -28,6 +29,20 @@ func parseSince(s string, now time.Time) (time.Time, bool) {
 	n, _ := strconv.Atoi(m[1])
 	unit := map[string]time.Duration{"h": time.Hour, "d": 24 * time.Hour, "w": 7 * 24 * time.Hour}[m[2]]
 	return now.Add(-time.Duration(n) * unit), true
+}
+
+// installedSkillNames lists the user and plugin skills that are not switched
+// off; project skills depend on the directory and stay out, so the report does
+// not change with where the command runs.
+func installedSkillNames(home string) []string {
+	k := skillsCtx{home: home}
+	var names []string
+	for _, s := range skills.Discover(k.sources(), k.overrides()) {
+		if s.State != skills.Off {
+			names = append(names, s.Name)
+		}
+	}
+	return names
 }
 
 // runInsights is `aval insights`: a content-free audit of the local Claude
@@ -64,6 +79,7 @@ func runInsights(args []string, c cmdIO) error {
 	if err != nil {
 		return err
 	}
+	rep.MarkUnused(installedSkillNames(home))
 	var buf bytes.Buffer
 	if *asJSON {
 		err = insights.RenderJSON(&buf, rep)
