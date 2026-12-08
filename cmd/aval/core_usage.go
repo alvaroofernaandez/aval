@@ -36,7 +36,7 @@ var commands = []command{
 	{"budget", "[--json]", "Health"},
 	{"bench", "[context] [--runs N] [--only zsh|hooks|statusline|doctor|sync] [--json]", "Health"},
 	{"usage", "[--by project|session|day|consumer] [--window 5h|7d] [--json] [--check]", "Health"},
-	{"insights", "[--since 30d] [--project X] [--json] [--out <file>]", "Health"},
+	{"insights", "[--since 30d] [--project X] [--json] [--out <file>] | --propose | --apply", "Health"},
 	{"history", "<query> [--project X] [--since 90d] [--limit 10] [--json]", "Health"},
 	{"agents", "matrix [--json]", "Agent tooling"},
 	{"skills", "[--json] | new <name> | move <name> --to global|project | off|on <name>", "Agent tooling"},
