@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"github.com/alvaroofernaandez/aval/internal/core/manifest"
 )
@@ -130,4 +131,13 @@ func (p *Plan) Total() int {
 		n += len(g.Actions)
 	}
 	return n
+}
+
+// Preselect ticks exactly the groups named in ids and unticks the rest. An id
+// with no group in the plan (a group that does not apply on this OS) is
+// ignored. Both installers call it, so they start from the same selection.
+func (p *Plan) Preselect(ids []string) {
+	for i := range p.Groups {
+		p.Groups[i].Selected = slices.Contains(ids, p.Groups[i].ID)
+	}
 }
