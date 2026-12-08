@@ -119,9 +119,9 @@ func emptyDir(name string) func(t *testing.T, dir, home string) {
 func TestMessagesUsage(t *testing.T) {
 	runMessages(t, []msgCase{
 		{name: "install with an unknown flag", args: []string{"install", "--force"}, code: 1,
-			stderr: "error: usage: aval install [--dry-run] [--yes] [--copy]: flag provided but not defined: -force\n"},
+			stderr: "error: usage: aval install [--dry-run] [--yes] [--copy] [--profile NAME]: flag provided but not defined: -force\n"},
 		{name: "install with a stray argument", args: []string{"install", "extra"}, code: 1,
-			stderr: "error: usage: aval install [--dry-run] [--yes] [--copy]: unexpected argument \"extra\"\n"},
+			stderr: "error: usage: aval install [--dry-run] [--yes] [--copy] [--profile NAME]: unexpected argument \"extra\"\n"},
 		{name: "deck without a subcommand", args: []string{"deck"}, code: 1, stderr: "error: usage:\n  aval deck build <spec.json> -o <out.pdf> [--plan <odd/tasks/plan.md>] [--open]\n  aval deck check <spec.json>     validate the spec (layouts, required fields, text limits)\n  aval deck example               print a complete spec that uses every layout\n\nlayouts:\n  cards      2-4 side-by-side cards: title and text\n  checklist  2-6 things that are guaranteed or included\n  closing    last slide: title and an optional lede\n  compare    before and after: exactly 2 items\n  cover      first slide: title and an optional lede\n  flow       2-5 boxes joined by arrows, left to right\n  groups     1-4 groups: title, text and chips\n  section    divider between parts: title and an optional lede\n  statement  one big idea: title and lede\n  steps      2-5 numbered steps in order\n  table      2-4 columns and 1-8 rows of short cells\n  timeline   2-6 moments: tag is the time or label\n  tree       2-5 questions (title) leading to an answer (tag)\n\n"},
 		{name: "release without a kind", args: []string{"release"}, code: 1, stderr: "error: usage: aval release <command>\n\n  status                 latest tags, unreleased commits, next suggested version\n  patch | minor | major  cut a stable release\n  rc | beta              cut the next prerelease of the upcoming version\n  promote                turn the latest rc into the stable release (same commit)\n  environment <tag>      the GitHub environment the tag publishes from (used by CI)\n  npm-tag <tag>          the npm dist-tag the tag publishes under (used by CI)\n  notes <tag>            the full release body: both notes, links pinned to the tag, the\n                         commit list from --commits <file> folded in (used by CI)\n\n  cut commands take --yes (skip the prompt) and --dry-run (show only)\n"},
 		{name: "deps with an unknown layer", args: []string{"deps", "--layer", "kernel"}, code: 1,
@@ -209,10 +209,15 @@ func TestMessagesRepository(t *testing.T) {
 }
 
 func TestMessagesInstall(t *testing.T) {
+	withProfile := func(t *testing.T, dir, _ string) {
+		write(t, filepath.Join(dir, "repo", "install.manifest"),
+			"[g]\nlabel = G\ndetail = d\nplatforms = all\n\ngone    .gone\n\n[profile.minimal]\nlabel = M\ndetail = d\ngroups = g\n")
+	}
 	missingSource := func(t *testing.T, dir, _ string) {
 		write(t, filepath.Join(dir, "repo", "install.manifest"), "[g]\nlabel = G\ndetail = d\nplatforms = all\n\ngone    .gone\n")
 	}
 	runMessages(t, []msgCase{
+		{name: "an unknown profile lists the valid ones", setup: withProfile, args: []string{"install", "--yes", "--profile", "nope", "--repo", "DIR/repo"}, code: 1, stderr: "error: manifest: unknown profile \"nope\" (valid: minimal)\n"},
 		{name: "install without a terminal", setup: missingSource, args: []string{"install", "--repo", "DIR/repo"}, code: 1, stderr: "error: aval install needs a terminal. For scripts use: aval install --yes\n"},
 		{name: "an action fails", setup: missingSource, args: []string{"install", "--yes", "--repo", "DIR/repo"}, code: 1, stderr: "error: 1 action(s) failed\n"},
 		{name: "install without a terminal, Spanish", setup: missingSource, args: []string{"install", "--repo", "DIR/repo"}, env: []string{"AVAL_LANG=es"}, code: 1,
@@ -296,7 +301,8 @@ Usage:
 
 Setup
   aval install            link the repo's configs into HOME (TUI; --yes for none)
-                            [--dry-run] [--yes] [--copy]
+                            [--dry-run] [--yes] [--copy] [--profile NAME]
+  aval profiles           list the install profiles (minimal, web, go) with their entry counts
   aval update             pull the repo, then re-apply
                             [--dry-run]
   aval sync               merge repo-managed settings into the live config
@@ -311,8 +317,8 @@ Health
                             [--fix] [--json]
   aval budget             always-on context per agent and hook latency
                             [--json]
-  aval bench              p50 and p95 latency of the hooks and the status line against their budgets
-                            [context] [--runs N] [--only hooks|statusline] [--json]
+  aval bench              p50 and p95 latency of zsh startup, the hooks, the status line, doctor and sync against their budgets
+                            [context] [--runs N] [--only zsh|hooks|statusline|doctor|sync] [--json]
   aval usage              tokens, cost or plan share per project, session, day and consumer
                             [--by project|session|day|consumer] [--window 5h|7d] [--json] [--check]
   aval deps               external tools aval relies on, and which are missing
@@ -413,7 +419,8 @@ Uso:
 
 Preparación
   aval install            enlaza las configuraciones del repositorio en HOME (TUI; --yes para omitirla)
-                            [--dry-run] [--yes] [--copy]
+                            [--dry-run] [--yes] [--copy] [--profile NAME]
+  aval profiles           lista los perfiles de instalación (minimal, web, go) con su número de entradas
   aval update             actualiza el repositorio y vuelve a aplicar
                             [--dry-run]
   aval sync               fusiona los ajustes del repositorio en la configuración activa
@@ -428,8 +435,8 @@ Salud
                             [--fix] [--json]
   aval budget             contexto fijo por agente y latencia de los hooks
                             [--json]
-  aval bench              latencia p50 y p95 de los hooks y la barra de estado frente a su presupuesto
-                            [context] [--runs N] [--only hooks|statusline] [--json]
+  aval bench              latencia p50 y p95 del arranque de zsh, los hooks, la barra de estado, doctor y sync frente a su presupuesto
+                            [context] [--runs N] [--only zsh|hooks|statusline|doctor|sync] [--json]
   aval usage              tokens, coste o cuota del plan por proyecto, sesión, día y consumidor
                             [--by project|session|day|consumer] [--window 5h|7d] [--json] [--check]
   aval deps               herramientas externas de las que depende aval, y cuáles faltan

@@ -1,0 +1,72 @@
+{
+  "title": "Milestones v0.7.0 y v0.7.1",
+  "lang": "es",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · v0.7.0 y v0.7.1", "title": "aval se instala en cualquier sitio y te enseña lo que pasó", "lede": "Dos milestones: instalar y actualizar con verificación (también en Windows) y ver tu propio historial de trabajo sin que salga nada del ordenador.", "note": "Catorce issues abiertas, doce entran en este plan."},
+    {"layout": "statement", "eyebrow": "Primero, una palabra", "title": "Observabilidad local: mirar tu historial sin enviarlo a nadie", "lede": "aval lee las sesiones que ya guarda Claude Code en tu disco y te resume quejas, errores, bloqueos y compactaciones. Nada sale a la red."},
+    {"layout": "cards", "eyebrow": "El problema", "title": "Hoy faltan piezas para instalar, actualizar y entender", "items": [
+      {"title": "Actualizar es un git pull", "text": "Sin canales, sin comprobar lo descargado y sin vuelta atrás si algo falla.", "tone": "warn"},
+      {"title": "Windows va a medias", "text": "Compila, pero no hay terminal persistente ni instalador verificado.", "tone": "warn"},
+      {"title": "El historial no se aprovecha", "text": "Las sesiones pasadas no se pueden buscar ni convertir en lecciones.", "tone": "warn"}
+    ]},
+    {"layout": "groups", "eyebrow": "Qué cubre", "title": "Doce issues en cuatro tandas", "items": [
+      {"title": "Tanda 1", "text": "Piezas independientes, en paralelo.", "chips": ["#31 bench", "#49 lesson", "#51 perfiles", "#50 bugreport", "#28 insights"], "tone": "good"},
+      {"title": "Tanda 2", "text": "Lo que se apoya en insights y lesson.", "chips": ["#30 history", "#48 propose", "#221 usage"]},
+      {"title": "Tanda 3", "text": "Relay: medir y simular.", "chips": ["#71 métricas", "#74 simulador"]},
+      {"title": "Tanda 4", "text": "Distribución y Windows.", "chips": ["#33 update", "#60 install.ps1", "#34 Windows"]}
+    ]},
+    {"layout": "steps", "eyebrow": "Cómo se trabaja", "title": "Cada issue sigue el mismo camino", "items": [
+      {"title": "Rama y worktree propios", "text": "Un agente por issue, partiendo de main."},
+      {"title": "Test que falla primero", "text": "Después el código mínimo que lo pasa."},
+      {"title": "PR con Closes #N", "text": "Sin milestone en el PR; la lleva la issue."},
+      {"title": "CI verde, merge de uno en uno", "text": "Cada PR se rebasa sobre main antes de entrar.", "tone": "good"},
+      {"title": "Limpieza", "text": "Se borran rama y worktree; la milestone se cierra al quedar a cero."}
+    ]},
+    {"layout": "timeline", "eyebrow": "Un ejemplo", "title": "Lo que verá quien use aval al terminar", "items": [
+      {"tag": "lunes", "title": "aval update --check", "text": "Ve que hay versión nueva en el canal stable."},
+      {"tag": "lunes", "title": "aval update", "text": "Descarga, comprueba el SHA256 y la atestación, y hace copia antes de sustituir.", "tone": "good"},
+      {"tag": "viernes", "title": "aval insights", "text": "Las cinco quejas más repetidas de la semana, sin contenido de las sesiones."},
+      {"tag": "viernes", "title": "aval insights --propose", "text": "Un borrador de lección que solo se aplica si lo confirma."}
+    ]},
+    {"layout": "checklist", "eyebrow": "Qué se garantiza", "title": "Lo que no cambia con este plan", "items": [
+      {"title": "Nada sale a la red", "text": "insights, history y bugreport leen solo el disco local."},
+      {"title": "Nada se sustituye sin verificar", "text": "Un checksum o una atestación inválidos abortan antes de tocar nada."},
+      {"title": "Siempre hay vuelta atrás", "text": "Copia antes de actualizar y restauración si doctor falla."},
+      {"title": "Go, salvo install.ps1", "text": "La excepción que la propia issue #60 acuerda; sus tests son Go."}
+    ]},
+    {"layout": "section", "eyebrow": "Segunda parte", "title": "Por dentro: cómo se construye", "lede": "Dónde vive cada pieza, qué se decidió y qué queda fuera."},
+    {"layout": "flow", "eyebrow": "Las piezas", "title": "Un lector de sesiones alimenta tres comandos", "items": [
+      {"title": "Lector de sesiones", "text": "Recorre los JSONL en streaming, memoria acotada.", "tone": "good"},
+      {"title": "insights", "text": "Seis bloques: quejas, errores, bloqueos, skills, compactaciones, interrupciones."},
+      {"title": "history", "text": "Índice incremental y búsqueda difusa."},
+      {"title": "propose", "text": "Borradores de lección validados por lesson."}
+    ]},
+    {"layout": "table", "eyebrow": "Decisiones", "title": "Por qué se hace así", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
+      ["Atestación con gh; sin gh se aborta salvo --skip-attestation", "Fallar cerrado protege la cadena de suministro", "Aceptar solo el checksum en silencio"],
+      ["Límite de lección de 1200 caracteres", "Lo fija la issue #49", "Mantener 600 bytes"],
+      ["Perfiles minimal, web y go con los grupos actuales", "No inventa grupos nuevos", "Perfiles a medida"],
+      ["CHANGELOG solo al publicar", "Lo escribe la release", "Tocarlo en cada PR"],
+      ["Merges de uno en uno", "cli_docs.go y docs/cli.md los tocan casi todas", "Merges en paralelo con conflictos"]
+    ]},
+    {"layout": "table", "eyebrow": "Mapa", "title": "Dónde vive cada parte", "columns": ["Issue", "Dónde"], "rows": [
+      ["#28 #30 #48", "internal/agent/insights, internal/agent/history, cmd/aval"],
+      ["#49 #31", "internal/agent/lessons, internal/agent/budget"],
+      ["#51", "install.manifest, internal/core/manifest, internal/ui"],
+      ["#33 #60", "internal/core/update, install.ps1, .goreleaser.yaml"],
+      ["#34", "internal/term/pty, cmd/aval/ctl_serve"],
+      ["#71 #74 #221", "internal/relay, internal/core/api"]
+    ]},
+    {"layout": "cards", "eyebrow": "Fuera o sin verificar", "title": "Lo que este plan no puede cerrar solo", "items": [
+      {"title": "#217 Herdr", "text": "Bloqueada por aval-desktop#7, que sigue abierta.", "tone": "muted"},
+      {"title": "Piloto de #74", "text": "Unos 40M de tokens en ejecuciones reales: necesita tu visto bueno.", "tone": "warn"},
+      {"title": "Pruebas en vivo", "text": "Nota de #71, fuentes de #221 y tiempos en Windows quedan como checklist del dueño.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "El camino", "title": "Cuatro tandas, la primera abre la puerta", "items": [
+      {"title": "Tanda 1", "text": "Cinco issues independientes; su merge desbloquea la 2.", "tone": "good"},
+      {"title": "Tanda 2", "text": "history, propose y usage por el protocolo."},
+      {"title": "Tanda 3", "text": "Métricas y simulador del relay."},
+      {"title": "Tanda 4", "text": "update, install.ps1 y Windows, verificados en CI."}
+    ]},
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Arrancar la tanda 1", "lede": "Cinco agentes en worktrees separados: bench, lesson, perfiles, bugreport e insights."}
+  ]
+}

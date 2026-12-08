@@ -1,0 +1,27 @@
+{
+  "title": "Relay: compactación iniciada por el mod",
+  "lang": "es",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · #348", "title": "Cuando aval pide compactar, aval sustituye el contexto", "lede": "Hoy aval pide la compactación y Claude Code la hace a su manera. Tras este cambio, esa compactación usa la cápsula de aval.", "note": "Una frase: la compactación que aval inicia acaba con la cápsula de aval."},
+    {"layout": "statement", "eyebrow": "Primero, una palabra", "title": "El disparador dice quién pidió la compactación", "lede": "auto (umbral), manual (/compact), plugin (un mod) o precompute (por adelantado). aval solo respondía a auto y manual."},
+    {"layout": "cards", "eyebrow": "El problema", "title": "La compactación de aval no llegaba a aval", "items": [
+      {"title": "Se pide bien", "text": "A ~149k tokens el mod pidió compactar y Claude Code aceptó.", "tone": "good"},
+      {"title": "Se ignora", "text": "Llega con disparador plugin y aval responde passthrough.", "tone": "warn"},
+      {"title": "No deja rastro", "text": "aval relay log no registra por qué no sustituyó.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "La solución", "title": "Tres cambios pequeños", "items": [
+      {"title": "El mod marca la suya", "text": "Mientras su propia compactación está pendiente, envía el disparador relay en vez de plugin."},
+      {"title": "aval responde a relay", "text": "Igual que a auto y manual: misma política, mismos frenos.", "tone": "good"},
+      {"title": "Todo queda en el log", "text": "Cada respuesta a compact que no sea replace se registra con su motivo.", "tone": "good"}
+    ]},
+    {"layout": "table", "eyebrow": "Decisiones", "title": "Por qué así", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
+      ["Marcar solo la compactación del mod", "La de otro mod no debe recibir la cápsula de aval", "Aceptar cualquier disparador plugin"],
+      ["Registrar cada respuesta", "Sin registro el fallo de S1 no se podía confirmar", "Registrar solo las sustituciones"]
+    ]},
+    {"layout": "checklist", "eyebrow": "Qué falta verificar", "title": "Lo que solo confirma una sesión real", "items": [
+      {"title": "Tests en Go y en node", "text": "Cubren el disparador, la respuesta y el registro.", "tone": "good"},
+      {"title": "Repetir S1 en interactivo", "text": "Sin verificar: necesita una sesión de Claude Code con login, como en #321.", "tone": "warn"}
+    ]},
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Test RED en el núcleo", "lede": "TestProtocol_ModCompactionIsRelayed falla hoy con passthrough/trigger."}
+  ]
+}

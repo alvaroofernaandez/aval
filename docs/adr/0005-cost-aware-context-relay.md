@@ -162,3 +162,65 @@ the measure answer, so the cause was invisible. Fix issue #344.
 
 S1 `plugin` must be rerun by the owner: `aval sync`, open a new session, end a
 turn above about 60% of the window with no commit, then `aval relay log`.
+
+## Amendment (2026-12-08): S1 `plugin` rerun, S2 and S4 results; S7 and the runtime spikes close unrun
+
+S1 `plugin`, S2 and S4 were rerun in an interactive session with a 233k
+compaction window (#321).
+
+- **S1 `plugin`: the trigger fires, the replace does not.**
+  - At 148,565 tokens the measure answered `relay`.
+  - `$.session.compact()` from `turn.complete` was accepted: `aval relay log`
+    has no `refused:` line.
+  - Claude Code then wrote its native summary, which took 47 s.
+    `aval hook relay-precompact` steered it, and the SessionStart `compact`
+    hook put the capsule back. The next measure read 66,870 tokens.
+  - `aval relay log` has no replace entry.
+  - **Hypothesis**, unverified: the mod's `session.compact` hook forwards
+    trigger `plugin`, and `relay.Handle` passes that trigger through
+    (`TestProtocol_OnlyAutoAndManualAreRelayed`). If so, the 2026-12-07
+    amendment's statement that this hook answers does not hold yet.
+  - `aval relay compact` journals only replace answers among compact events,
+    so the log cannot confirm the cause. Fix issue #348.
+- **S2: partial.**
+  - The mod makes no `$.ui` call, so the `$.ui.log`, `$.ui.toast` and
+    `$.ui.notify` checks do not apply.
+  - The OS notification from `aval relay notify` comes only after a replace,
+    and it did not show.
+  - The session kept taking input after the compaction. Its visual state was
+    not recorded.
+- **S4: pass.** A background shell, a file monitor and a session cron all kept
+  running across the compaction:
+  - the shell's 20 s ticks show no gap over 25 s;
+  - the monitor reported a later probe;
+  - the cron ticked twice after the compaction.
+- **S7 and the runtime spikes close unrun.** Owner decision, 2026-12-08.
+  - S7 needs a Windows machine.
+  - P1, P2, O1, H1, G1, G2, U1, M1, Q1 and A1 need runtimes or logins that the
+    owner machine does not have. The agent installs and logs into nothing
+    (owner, 2026-12-07).
+  - #347 closes with each spike recorded as not run.
+  - Those runtimes stay at the floor tier: `SpikeNotRun` in
+    `internal/relay/runtime`, `Verified` false in
+    `internal/relay/runtime/hookdialect`.
+  - A1 did not run, so the `aval acp` proxy is neither confirmed nor removed
+    (criterion of #70).
+
+## Amendment (2026-12-08): the mod's own compaction is relayed (#348)
+
+The S1 hypothesis holds. The mods API types define `SessionCompactTrigger` as
+`'manual' | 'auto' | 'plugin' | 'precompute'`, and `$.session.compact()` fires
+`session.compact` with trigger `plugin`. `relay.Handle` passed that through.
+
+- The mod sets a mark while the `$.session.compact()` it started in
+  `compactIfDue` is pending. Its `session.compact` hook then forwards trigger
+  `relay` instead of `plugin` (`compactTrigger` in `logic.js`).
+- `relay.Handle` answers trigger `relay` like `auto` and `manual`, with the
+  same policy and brakes. `plugin` from another mod, `precompute`, a clear and
+  an empty trigger still pass through.
+- `aval relay compact` journals every `compact` answer other than replace,
+  with its action and reason, so `aval relay log` shows why a compaction ran
+  natively.
+
+Unverified until the owner reruns S1 as in #321: a replace entry in
+`aval relay log`, then the "Relayed …" OS notification.

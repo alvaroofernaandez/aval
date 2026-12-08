@@ -231,7 +231,7 @@ func dispatch(argv []string, c cmdIO) error {
 		return err
 	}
 
-	opts := installOpts{dryRun: *dryRun, yes: *yes, copy: *forceCopy}
+	opts := installOpts{dryRun: *dryRun, yes: *yes, copy: *forceCopy, profile: g.profile}
 	if fs.Arg(0) == "install" {
 		var err error
 		if opts, err = parseInstallArgs(opts, sub); err != nil {
@@ -242,17 +242,7 @@ func dispatch(argv []string, c cmdIO) error {
 	// install resolves the repository itself: with none found it opens the
 	// welcome screen instead of failing here.
 	if legacyInstall || fs.Arg(0) == "install" {
-		deps := realInstallDeps()
-		deps.ui = uiCfg
-		deps.out = c.stdout
-		deps.notify = func() {
-			if legacyInstall {
-				fmt.Fprintln(c.stderr, i18n.New(uiCfg.Lang).T("cli.install.deprecated", nil))
-			}
-			notifyIfOutdated(uiCfg, c.stderr)
-		}
-		return localizeErr(i18n.New(uiCfg.Lang), runInstallWith(func() (string, error) { return resolveRepoWith(*repoFlag, c.env) },
-			home, opts.dryRun, opts.yes, opts.copy, deps))
+		return runInstallCmd(c, uiCfg, *repoFlag, home, legacyInstall, opts)
 	}
 
 	repo, err := resolveRepoWith(*repoFlag, c.env)
@@ -265,6 +255,8 @@ func dispatch(argv []string, c cmdIO) error {
 	switch fs.Arg(0) {
 	case "doctor":
 		return runDoctor(repo, home, sub, c.stdout, uiCfg)
+	case "profiles":
+		return runProfiles(repo, home, sub, c.stdout, i18n.New(uiCfg.Lang))
 	case "budget":
 		return runBudget(home, sub, c.stdout)
 	case "sync":
@@ -291,7 +283,7 @@ func installFlagsGiven(fs *flag.FlagSet) bool {
 	given := false
 	fs.Visit(func(f *flag.Flag) {
 		switch f.Name {
-		case "dry-run", "yes", "copy":
+		case "dry-run", "yes", "copy", "profile":
 			given = true
 		}
 	})
@@ -384,6 +376,9 @@ type installDeps struct {
 	notify func()
 	// out takes the headless install's report. Nil means os.Stdout.
 	out io.Writer
+	// profile is the id of an install.manifest profile whose groups start
+	// ticked (TUI) or are the only ones installed (--yes). Empty means all.
+	profile string
 }
 
 func realInstallDeps() installDeps {
@@ -446,7 +441,7 @@ func runInstallWith(resolve func() (string, error), home string, dryRun, yes, fo
 	}
 
 	if yes {
-		_, p, pf, err := buildPlan(repo, home)
+		_, p, pf, err := buildPlanFor(repo, home, deps.profile)
 		if err != nil {
 			return err
 		}
@@ -473,7 +468,7 @@ func runInstallWith(resolve func() (string, error), home string, dryRun, yes, fo
 		runner *install.Runner
 	)
 	prepare := func(r string) (ui.Prepared, error) {
-		m, p, pf, err := buildPlan(r, home)
+		m, p, pf, err := buildPlanFor(r, home, deps.profile)
 		if err != nil {
 			return ui.Prepared{}, err
 		}
