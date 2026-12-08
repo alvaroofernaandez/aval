@@ -12,7 +12,7 @@ const ProtocolVersion = 1
 type Request struct {
 	Version     int           `json:"version"`
 	Event       string        `json:"event"`             // "compact" or "measure"
-	Trigger     string        `json:"trigger,omitempty"` // "auto", "manual"
+	Trigger     string        `json:"trigger,omitempty"` // "auto", "manual", "relay" (the mod's own)
 	SessionID   string        `json:"session_id"`
 	Turn        int           `json:"turn"`
 	Fingerprint string        `json:"fingerprint"`
@@ -104,7 +104,7 @@ func Handle(in []byte, p Policy, b Brakes) []byte {
 	brake := b.Check(Chain{Links: req.Chain}, Attempt{Fingerprint: req.Fingerprint, Turn: req.Turn})
 	switch req.Event {
 	case "compact":
-		if req.Trigger != "auto" && req.Trigger != "manual" {
+		if req.Trigger != "auto" && req.Trigger != "manual" && req.Trigger != "relay" {
 			return answer(Response{Action: AnswerPassthrough, Reason: ReasonTrigger})
 		}
 		if brake == BrakeMaxChain {

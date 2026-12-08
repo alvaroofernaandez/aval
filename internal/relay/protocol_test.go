@@ -137,7 +137,20 @@ func TestProtocol_MaxChainAsksForANewSession(t *testing.T) {
 	}
 }
 
-// Only the engine's auto and the person's manual compaction are relayed
+// The relay mod forwards trigger relay for the compaction it starts itself
+// ($.session.compact() reaches it as plugin); it is relayed like auto (#348).
+func TestProtocol_ModCompactionIsRelayed(t *testing.T) {
+	in, err := os.ReadFile(filepath.Join("testdata", "protocol", "compact-auto.in.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := handle(t, strings.Replace(string(in), `"trigger": "auto"`, `"trigger": "relay"`, 1))
+	if r.Action != AnswerReplace || r.Capsule == "" {
+		t.Fatalf("got %q/%q, want replace with a capsule", r.Action, r.Reason)
+	}
+}
+
+// Besides the mod's own (relay), only the engine's auto and the person's manual compaction are relayed
 // (plan T10); anything else, such as one a clear or a plugin starts, runs
 // natively. Found in the T11 sandbox run: a compaction during a clear.
 func TestProtocol_OnlyAutoAndManualAreRelayed(t *testing.T) {
