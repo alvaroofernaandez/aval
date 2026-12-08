@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -131,6 +132,55 @@ func TestBenchJSONHasAggregatesOnly(t *testing.T) {
 	got := strings.NewReplacer("\n", "", "  ", "", ": ", ":").Replace(b.String())
 	if got != want {
 		t.Errorf("json = %s\nwant   %s", got, want)
+	}
+}
+
+// The CLI commands share the offline budget (v0.3.0: under 1 s) and run against
+// the seeded bench repository, never the real one.
+func TestBenchTargetsCoverZshDoctorAndSync(t *testing.T) {
+	home := t.TempDir()
+	root := filepath.Dir(benchRepo(home))
+	byGroup := map[string]Target{}
+	for _, tg := range BenchTargets(home, 20*time.Millisecond) {
+		byGroup[tg.Group] = tg
+	}
+	for group, args := range map[string][]string{
+		"doctor": {"--repo", root, "doctor"},
+		"sync":   {"--repo", root, "sync", "--dry-run"},
+	} {
+		tg, ok := byGroup[group]
+		if !ok {
+			t.Errorf("group %q missing from the registry", group)
+			continue
+		}
+		if tg.Budget != cliBudget || !slices.Equal(tg.Args, args) {
+			t.Errorf("%s target = budget %s args %v, want %s %v", group, tg.Budget, tg.Args, cliBudget, args)
+		}
+	}
+	z, ok := byGroup["zsh"]
+	if !ok || z.Budget != zshBudget {
+		t.Fatalf("zsh target = %+v, want budget %s", z, zshBudget)
+	}
+	if z.Skip == "" && (z.Exe == "" || !slices.Equal(z.Args, []string{"-i", "-c", "exit"})) {
+		t.Errorf("zsh target = %+v, want `zsh -i -c exit` or a skip reason", z)
+	}
+	if err := SeedBenchRepo(home); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "install.manifest")); err != nil {
+		t.Errorf("doctor and sync need the seeded repo to be an aval repository: %v", err)
+	}
+}
+
+func TestBenchSkippedTargetIsReportedNotMeasured(t *testing.T) {
+	tg := Target{Group: "zsh", Name: "zsh startup", Skip: "zsh not found", Budget: time.Millisecond}
+	boom := func(Target) (time.Duration, error) { return 0, errors.New("measured a skipped target") }
+	rep, err := Bench(BenchOptions{Runs: 2, Only: "zsh", Targets: []Target{tg}, Measure: boom})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rep.Rows) != 1 || !rep.Rows[0].Skipped || rep.Rows[0].Over || rep.Over {
+		t.Errorf("report = %+v, want one skipped row, not over", rep)
 	}
 }
 

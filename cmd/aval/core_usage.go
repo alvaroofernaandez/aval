@@ -30,7 +30,7 @@ var commands = []command{
 	{"sync", "[--dry-run]", "Setup"},
 	{"rules", "sync [--check]", "Agent tooling"},
 	{"budget", "[--json]", "Health"},
-	{"bench", "[context] [--runs N] [--only hooks|statusline] [--json]", "Health"},
+	{"bench", "[context] [--runs N] [--only zsh|hooks|statusline|doctor|sync] [--json]", "Health"},
 	{"usage", "[--by project|session|day|consumer] [--window 5h|7d] [--json] [--check]", "Health"},
 	{"agents", "matrix [--json]", "Agent tooling"},
 	{"skills", "[--json] | new <name> | move <name> --to global|project | off|on <name>", "Agent tooling"},

@@ -16,7 +16,7 @@ import (
 // benchMeasure builds the runner for a throwaway home; tests inject a fake.
 type benchMeasure func(home string) budget.Measure
 
-// runBench is `aval bench [--runs N] [--only hooks|statusline] [--json]`: it
+// runBench is `aval bench [--runs N] [--only zsh|hooks|statusline|doctor|sync] [--json]`: it
 // invokes this very binary the way an agent does, in a temporary HOME, and
 // exits 1 when any p95 is over its budget. It reads no config and no repo.
 func runBench(args []string, flags uiFlags, c cmdIO) error {
@@ -46,7 +46,7 @@ func runBenchHooks(args []string, flags uiFlags, c cmdIO, mk benchMeasure) error
 
 	fs := newFlagSet("bench", io.Discard)
 	runs := fs.Int("runs", 20, "executions per target, after one warm-up")
-	only := fs.String("only", "", "measure one group: hooks or statusline")
+	only := fs.String("only", "", "measure one group: zsh, hooks, statusline, doctor or sync")
 	asJSON := fs.Bool("json", false, "print the report as JSON")
 	if err := fs.Parse(args); err != nil {
 		return &usageError{msg: usage + ": " + err.Error(), err: err}
@@ -97,7 +97,10 @@ func renderBench(w io.Writer, rep *budget.BenchReport, tr i18n.Translator) error
 	}, "\t"))
 	for _, r := range rep.Rows {
 		status := tr.T("cli.bench.status.ok", nil)
-		if r.Over {
+		switch {
+		case r.Skipped:
+			status = tr.T("cli.bench.status.skipped", nil)
+		case r.Over:
 			status = tr.T("cli.bench.status.over", nil)
 		}
 		fmt.Fprintf(tw, "%s\t%.1f\t%.1f\t%.1f\t%g ms\t%s\n", r.Name, r.P50Ms, r.P95Ms, r.MaxMs, r.BudgetMs, status)

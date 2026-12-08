@@ -81,9 +81,9 @@ usage: aval budget [--json]
 ### aval bench
 
 ```text
-aval bench: p50 and p95 latency of the hooks and the status line against their budgets
+aval bench: p50 and p95 latency of zsh startup, the hooks, the status line, doctor and sync against their budgets
 
-usage: aval bench [context] [--runs N] [--only hooks|statusline] [--json]
+usage: aval bench [context] [--runs N] [--only zsh|hooks|statusline|doctor|sync] [--json]
 ```
 
 ### aval usage
