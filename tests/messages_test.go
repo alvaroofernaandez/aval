@@ -369,6 +369,8 @@ Agent tooling
                             list | protect <path> | level <rule> deny|ask|allow | allow <command>
   aval notes              per-repo notes the agent sees at session start
                             [add decision|gotcha|next <text> [--evidence <path>]]
+  aval standup            recent commits, open tasks and notes of your repos, as JSON
+                            --json [--since 24h] [DIR...]
   aval lesson             write a lesson with triggers, validate it and test it against payloads: add, test, list
                             add NAME [--paths GLOB] [--commands REGEX] [--body-file F] [--payload F] [--force] | test NAME --payload F | list
   aval memory             agent memory behind one port: save, search, context, summary, export and import
@@ -499,6 +501,8 @@ Herramientas de agentes
                             list | protect <path> | level <rule> deny|ask|allow | allow <command>
   aval notes              notas del repo que el agente ve al empezar la sesión
                             [add decision|gotcha|next <text> [--evidence <path>]]
+  aval standup            commits recientes, tareas abiertas y notas de tus repos, en JSON
+                            --json [--since 24h] [DIR...]
   aval lesson             crea una lección con disparadores, valídala y pruébala con payloads: add, test, list
                             add NAME [--paths GLOB] [--commands REGEX] [--body-file F] [--payload F] [--force] | test NAME --payload F | list
   aval memory             memoria del agente tras un solo puerto: guardar, buscar, contexto, resumen, exportar e importar

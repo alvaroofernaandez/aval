@@ -59,8 +59,8 @@ func runStandalone(name string, sub []string, repoFlag string, ui uiFlags, c cmd
 		return true, runDeck(sub, c.stdout, realDeckDeps())
 	case "dev":
 		return true, runDevSub(sub, repoFlag, ui, c)
-	case "deps", "bench", "guard", "lint", "eval", "memory", "job", "agents", "init": // bench invokes the hooks in a temporary HOME: no repo, no config
-		return true, map[string]func([]string, uiFlags, cmdIO) error{"deps": runDeps, "bench": runBench, "guard": runGuardPolicy, "lint": runLint, "eval": runEval, "memory": runMemoryFlags, "job": runJob, "agents": runAgents, "init": runInitCwd}[name](sub, ui, c)
+	case "deps", "bench", "guard", "lint", "eval", "memory", "job", "agents", "init", "standup": // bench invokes the hooks in a temporary HOME: no repo, no config
+		return true, map[string]func([]string, uiFlags, cmdIO) error{"deps": runDeps, "bench": runBench, "guard": runGuardPolicy, "lint": runLint, "eval": runEval, "memory": runMemoryFlags, "job": runJob, "agents": runAgents, "init": runInitCwd, "standup": runStandupFlags}[name](sub, ui, c)
 	case "run":
 		return true, runTask(sub, c)
 	case "acp":

@@ -75,6 +75,7 @@ var englishCLI = catalog{
 	"cli.usage.cmd.run":              {other: "run an agent on a task of odd/tasks in its own worktree, and tell you when it ends"},
 	"cli.usage.cmd.ctl":              {other: "drive aval core's terminals: serve, run, send, wait, ls, kill"},
 	"cli.usage.cmd.notes":            {other: "per-repo notes the agent sees at session start"},
+	"cli.usage.cmd.standup":          {other: "recent commits, open tasks and notes of your repos, as JSON"},
 	"cli.usage.cmd.lesson":           {other: "write a lesson with triggers, validate it and test it against payloads: add, test, list"},
 	"cli.usage.cmd.memory":           {other: "agent memory behind one port: save, search, context, summary, export and import"},
 	"cli.usage.cmd.guard":            {other: "what the guard does per rule: list, protect a path, set a level, allow a command"},
