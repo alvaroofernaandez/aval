@@ -71,3 +71,4 @@ What changed and why.
 | [0015](0015-memory-port-adopts-an-own-sqlite-store.md) | Accepted (2026-12-07) | `aval memory` is a port with an own SQLite store by default and Engram as an adapter. |
 | [0016](0016-context-tools-stay-behind-ports.md) | Accepted (2026-12-07) | RTK and code-review-graph stay behind ports as adapters with a passthrough fallback; measured savings keep RTK, and the graph is off the hot path. |
 | [0017](0017-acp-clients-are-hand-rolled.md) | Accepted (2026-12-07) | The ACP and Codex app-server clients are hand-rolled over one JSON-RPC transport; no SDK, no new dependency. |
+| [0018](0018-public-contract-from-the-next-release.md) | Accepted (2026-12-08) | The public contract (config, command line, hooks, generations, deprecation policy) is defined in `docs/contract.md` and guarded by fixtures from the next release, without cutting 1.0.0. |
