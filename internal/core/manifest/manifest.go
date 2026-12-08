@@ -168,13 +168,7 @@ func Parse(r io.Reader) (*Manifest, error) {
 
 	flush := func() error {
 		if curP != nil {
-			for _, p := range m.Profiles {
-				if p.ID == curP.ID {
-					return fmt.Errorf("manifest: %w %q", ErrDuplicateProfile, p.ID)
-				}
-			}
-			m.Profiles = append(m.Profiles, *curP)
-			curP = nil
+			return m.addProfile(*curP)
 		}
 		if cur == nil {
 			return nil
@@ -203,13 +197,7 @@ func Parse(r io.Reader) (*Manifest, error) {
 			if err := flush(); err != nil {
 				return nil, err
 			}
-			cur, curP = nil, nil
-			id := strings.Trim(text, "[]")
-			if pid, ok := strings.CutPrefix(id, profilePrefix); ok {
-				curP = &Profile{ID: pid}
-			} else {
-				cur = &Group{ID: id}
-			}
+			cur, curP = newSection(strings.Trim(text, "[]"))
 			seenPlatforms = false
 			continue
 		}
@@ -226,30 +214,11 @@ func Parse(r io.Reader) (*Manifest, error) {
 		}
 
 		if key, value, ok := strings.Cut(text, "="); ok {
-			key = strings.TrimSpace(key)
-			value = strings.TrimSpace(value)
-			switch key {
-			case "label":
-				cur.Label = value
-			case "detail":
-				cur.Detail = value
-			case "platforms":
-				switch value {
-				case "unix":
-					cur.Platforms = PlatformUnix
-				case "all":
-					cur.Platforms = PlatformAll
-				default:
-					return nil, fmt.Errorf("manifest: line %d: %w %q", line, errUnknownPlatform, value)
-				}
-				seenPlatforms = true
-			case "fanout-source":
-				cur.FanoutSource = value
-			case "fanout-dests":
-				cur.FanoutDests = strings.Fields(value)
-			default:
-				return nil, fmt.Errorf("manifest: line %d: unknown key %q", line, key)
+			declared, err := cur.setKey(line, strings.TrimSpace(key), strings.TrimSpace(value))
+			if err != nil {
+				return nil, err
 			}
+			seenPlatforms = seenPlatforms || declared
 			continue
 		}
 
@@ -269,6 +238,54 @@ func Parse(r io.Reader) (*Manifest, error) {
 		return nil, err
 	}
 	return m, nil
+}
+
+// newSection opens the section a header names: a profile for [profile.<id>],
+// a group otherwise. Exactly one of the results is non-nil.
+func newSection(id string) (*Group, *Profile) {
+	if pid, ok := strings.CutPrefix(id, profilePrefix); ok {
+		return nil, &Profile{ID: pid}
+	}
+	return &Group{ID: id}, nil
+}
+
+// setKey applies one "key = value" line to the group and reports whether it
+// was the platforms key.
+func (g *Group) setKey(line int, key, value string) (platformsDeclared bool, err error) {
+	switch key {
+	case "label":
+		g.Label = value
+	case "detail":
+		g.Detail = value
+	case "platforms":
+		switch value {
+		case "unix":
+			g.Platforms = PlatformUnix
+		case "all":
+			g.Platforms = PlatformAll
+		default:
+			return false, fmt.Errorf("manifest: line %d: %w %q", line, errUnknownPlatform, value)
+		}
+		return true, nil
+	case "fanout-source":
+		g.FanoutSource = value
+	case "fanout-dests":
+		g.FanoutDests = strings.Fields(value)
+	default:
+		return false, fmt.Errorf("manifest: line %d: unknown key %q", line, key)
+	}
+	return false, nil
+}
+
+// addProfile appends p, refusing a second profile with the same id.
+func (m *Manifest) addProfile(p Profile) error {
+	for _, have := range m.Profiles {
+		if have.ID == p.ID {
+			return fmt.Errorf("manifest: %w %q", ErrDuplicateProfile, p.ID)
+		}
+	}
+	m.Profiles = append(m.Profiles, p)
+	return nil
 }
 
 // parseProfileLine reads one line of a [profile.<id>] section: label, detail

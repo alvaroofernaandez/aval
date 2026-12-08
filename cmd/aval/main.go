@@ -242,18 +242,7 @@ func dispatch(argv []string, c cmdIO) error {
 	// install resolves the repository itself: with none found it opens the
 	// welcome screen instead of failing here.
 	if legacyInstall || fs.Arg(0) == "install" {
-		deps := realInstallDeps()
-		deps.ui = uiCfg
-		deps.out = c.stdout
-		deps.profile = opts.profile
-		deps.notify = func() {
-			if legacyInstall {
-				fmt.Fprintln(c.stderr, i18n.New(uiCfg.Lang).T("cli.install.deprecated", nil))
-			}
-			notifyIfOutdated(uiCfg, c.stderr)
-		}
-		return localizeErr(i18n.New(uiCfg.Lang), runInstallWith(func() (string, error) { return resolveRepoWith(*repoFlag, c.env) },
-			home, opts.dryRun, opts.yes, opts.copy, deps))
+		return runInstallCmd(c, uiCfg, *repoFlag, home, legacyInstall, opts)
 	}
 
 	repo, err := resolveRepoWith(*repoFlag, c.env)
@@ -338,21 +327,6 @@ func buildPlan(repo, home string) (*manifest.Manifest, *plan.Plan, platform.Plat
 		return nil, nil, pf, err
 	}
 	return m, p, pf, nil
-}
-
-// applyProfile narrows p to the groups of the named install.manifest profile.
-// An empty id leaves the plan as buildPlan made it. Both installers call it
-// on the plan they are about to use, so a profile means one thing in each.
-func applyProfile(m *manifest.Manifest, p *plan.Plan, id string) error {
-	if id == "" {
-		return nil
-	}
-	prof, err := m.Profile(id)
-	if err != nil {
-		return err
-	}
-	p.Preselect(prof.Groups)
-	return nil
 }
 
 // symlinkMode decides link-vs-copy by probing rather than by consulting GOOS:
@@ -467,11 +441,8 @@ func runInstallWith(resolve func() (string, error), home string, dryRun, yes, fo
 	}
 
 	if yes {
-		m, p, pf, err := buildPlan(repo, home)
+		_, p, pf, err := buildPlanFor(repo, home, deps.profile)
 		if err != nil {
-			return err
-		}
-		if err := applyProfile(m, p, deps.profile); err != nil {
 			return err
 		}
 		if len(p.Groups) == 0 {
@@ -497,11 +468,8 @@ func runInstallWith(resolve func() (string, error), home string, dryRun, yes, fo
 		runner *install.Runner
 	)
 	prepare := func(r string) (ui.Prepared, error) {
-		m, p, pf, err := buildPlan(r, home)
+		m, p, pf, err := buildPlanFor(r, home, deps.profile)
 		if err != nil {
-			return ui.Prepared{}, err
-		}
-		if err := applyProfile(m, p, deps.profile); err != nil {
 			return ui.Prepared{}, err
 		}
 		if len(p.Groups) == 0 {

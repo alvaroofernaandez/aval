@@ -6,6 +6,7 @@ import (
 	"io"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"testing"
 
@@ -78,7 +79,7 @@ func tuiLabels(t *testing.T, repo, profile string, keys ...string) ([]string, er
 // have to agree on.
 func profileLabels(t *testing.T, repo string, m *manifest.Manifest, ids []string) []string {
 	t.Helper()
-	p, err := plan.Build(m, plan.Options{Repo: repo, Home: "/h", GOOS: "linux"})
+	p, err := plan.Build(m, plan.Options{Repo: repo, Home: "/h", GOOS: runtime.GOOS})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -174,11 +175,8 @@ func BenchmarkProfilePlan(b *testing.B) {
 		b.Fatal(err)
 	}
 	for b.Loop() {
-		m, p, _, err := buildPlan(repo, b.TempDir())
+		_, _, _, err := buildPlanFor(repo, b.TempDir(), "go")
 		if err != nil {
-			b.Fatal(err)
-		}
-		if err := applyProfile(m, p, "go"); err != nil {
 			b.Fatal(err)
 		}
 	}

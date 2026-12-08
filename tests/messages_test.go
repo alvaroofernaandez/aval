@@ -301,7 +301,8 @@ Usage:
 
 Setup
   aval install            link the repo's configs into HOME (TUI; --yes for none)
-                            [--dry-run] [--yes] [--copy]
+                            [--dry-run] [--yes] [--copy] [--profile NAME]
+  aval profiles           list the install profiles (minimal, web, go) with their entry counts
   aval update             pull the repo, then re-apply
                             [--dry-run]
   aval sync               merge repo-managed settings into the live config
@@ -418,7 +419,8 @@ Uso:
 
 Preparación
   aval install            enlaza las configuraciones del repositorio en HOME (TUI; --yes para omitirla)
-                            [--dry-run] [--yes] [--copy]
+                            [--dry-run] [--yes] [--copy] [--profile NAME]
+  aval profiles           lista los perfiles de instalación (minimal, web, go) con su número de entradas
   aval update             actualiza el repositorio y vuelve a aplicar
                             [--dry-run]
   aval sync               fusiona los ajustes del repositorio en la configuración activa
