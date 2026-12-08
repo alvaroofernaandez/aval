@@ -1,7 +1,7 @@
 // Run: node --test config/claude/plugins/aval-relay/hooks/logic.test.js
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { newSessionId, envelope, answer, steered, newSessionPrompt, nextPending, measured, boundaryEnvelope, boundaryText, measureEnvelope, withCompactionWindow, refusedEnvelope, compactTrigger, STEER, PROTOCOL_VERSION } from "./logic.js";
+import { newSessionId, envelope, answer, steered, newSessionPrompt, nextPending, measured, boundaryEnvelope, boundaryText, notePrompt, forkNote, noteEnvelope, measureEnvelope, withCompactionWindow, refusedEnvelope, compactTrigger, STEER, PROTOCOL_VERSION } from "./logic.js";
 
 const messages = [
   { handle: "h1", role: "user", text: "Turn 1", toolUses: [] },
@@ -362,4 +362,115 @@ test("compactTrigger marks only the mod's own plugin compaction", () => {
   assert.equal(compactTrigger("plugin", true), "relay");
   assert.equal(compactTrigger("plugin", false), "plugin");
   for (const t of ["auto", "manual", "precompute"]) assert.equal(compactTrigger(t, true), t);
+});
+
+// Handoff note (issue #71): the fork never delays the clear.
+test("notePrompt is the instruction of a clear answer, else null", () => {
+  assert.equal(notePrompt({ version: 1, action: "clear", text: "T", note_prompt: "write it" }), "write it");
+  assert.equal(notePrompt({ version: 1, action: "clear", text: "T" }), null);
+  assert.equal(notePrompt({ version: 1, action: "none", note_prompt: "write it" }), null);
+  assert.equal(notePrompt({ version: 2, action: "clear", note_prompt: "write it" }), null);
+  assert.equal(notePrompt(null), null);
+});
+
+function fakeTimers() {
+  const t = { fns: [], cleared: 0 };
+  t.setTimer = (fn) => t.fns.push(fn);
+  t.clearTimer = () => { t.cleared++; };
+  return t;
+}
+
+test("forkNote reports the text, the cost, the cache tokens and the latency", async () => {
+  let clock = 1000;
+  const timers = fakeTimers();
+  const fork = async (prompt) => {
+    assert.equal(prompt, "write it");
+    clock += 3100;
+    return { text: "next: run the tests", cost: { usd: 0.042 }, usage: { cache_read_input_tokens: 118000, cache_creation_input_tokens: 2000 } };
+  };
+  const got = await forkNote(fork, "write it", { now: () => clock, setTimer: timers.setTimer, clearTimer: timers.clearTimer });
+  assert.deepEqual(got, { text: "next: run the tests", cost_usd: 0.042, cache_read_input_tokens: 118000, cache_creation_input_tokens: 2000, latency_ms: 3100 });
+  assert.equal(timers.cleared, 1, "the timeout timer must be cleared");
+});
+
+test("forkNote gives up when the fork blocks and when it fails", async () => {
+  const timers = fakeTimers();
+  const blocked = forkNote(() => new Promise(() => {}), "p", { setTimer: timers.setTimer, clearTimer: timers.clearTimer, timeoutMs: 5 });
+  await new Promise((resolve) => setImmediate(resolve));
+  timers.fns[0]();
+  assert.equal((await blocked).error, "timeout");
+  const failed = await forkNote(async () => { throw new Error("fork refused"); }, "p", { setTimer: fakeTimers().setTimer, clearTimer: () => {} });
+  assert.equal(failed.error, "fork refused");
+});
+
+test("noteEnvelope names the epoch and the tokens the fork started at", () => {
+  const got = noteEnvelope("relay-a", 120000, { text: "t", latency_ms: 5 });
+  assert.deepEqual(got, { version: PROTOCOL_VERSION, session_id: "relay-a", tokens_at: 120000, text: "t", latency_ms: 5 });
+});
+
+async function noteHarness(fork, answer = { version: 1, action: "clear", reason: "commit", text: "T", note_prompt: "write it" }) {
+  const h = await harness();
+  h.forks = [];
+  h.cleared = 0;
+  h.submitted = [];
+  h.$.session.messages = async () => [
+    { role: "user", text: "go", toolUses: [] },
+    { role: "assistant", text: "Committed.", toolUses: [{ tool: "Bash", input: { command: "git commit -m x" } }] },
+  ];
+  h.$.session.usage = async () => ({ context: { tokens: 150000, window: 233000 } });
+  h.$.session.waitUntil = (p) => p;
+  h.$.command = { run: async () => { h.cleared++; } };
+  h.$.prompt = { submit: async (p) => { h.submitted.push(p.text); } };
+  if (fork) h.$.model = { fork: (arg) => { h.forks.push(arg); return fork(arg); } };
+  h.$.process.run = async (argv, opt) => {
+    h.calls.push({ argv, input: JSON.parse(opt.stdin) });
+    return { exitCode: 0, stdout: argv[2] === "boundary" ? JSON.stringify(answer) : "" };
+  };
+  return h;
+}
+
+// A handler that waits on the fork would hang here, so the race fails the test.
+async function finishes(p) {
+  const guard = new Promise((resolve) => setTimeout(() => resolve("hung"), 1000));
+  return Promise.race([p, guard]);
+}
+
+test("turn.complete clears while a blocking fork is still running", async () => {
+  const h = await noteHarness(() => new Promise(() => {}));
+  const e = { reason: "answer" };
+  assert.deepEqual(await finishes(h.handlers["turn.complete"](h.$, e, h.next)), { passed: e });
+  assert.equal(h.forks.length, 1);
+  assert.equal(h.cleared, 1);
+  assert.deepEqual(h.submitted, ["T"]);
+  assert.equal(h.calls.filter((c) => c.argv[2] === "note").length, 0, "no note was reported yet");
+});
+
+test("turn.complete clears when the fork fails, and the failure is reported", async () => {
+  const h = await noteHarness(async () => { throw new Error("fork refused"); });
+  assert.deepEqual(await finishes(h.handlers["turn.complete"](h.$, { reason: "answer" }, h.next)), { passed: { reason: "answer" } });
+  assert.equal(h.cleared, 1);
+  await new Promise((resolve) => setImmediate(resolve));
+  const note = h.calls.find((c) => c.argv[2] === "note");
+  assert.ok(note, "the failed fork was not reported");
+  assert.equal(note.input.error, "fork refused");
+  assert.equal(note.input.tokens_at, 150000);
+});
+
+test("turn.complete reports a finished note under the epoch it was asked in", async () => {
+  const h = await noteHarness(async () => ({ text: "next step" }));
+  await h.handlers["turn.complete"](h.$, { reason: "answer" }, h.next);
+  await new Promise((resolve) => setImmediate(resolve));
+  const note = h.calls.find((c) => c.argv[2] === "note");
+  assert.equal(note.input.text, "next step");
+  assert.match(note.input.session_id, /^relay-/);
+});
+
+test("turn.complete asks for no note without a note prompt or without $.model.fork", async () => {
+  const noPrompt = await noteHarness(async () => ({ text: "x" }), { version: 1, action: "clear", text: "T" });
+  await noPrompt.handlers["turn.complete"](noPrompt.$, { reason: "answer" }, noPrompt.next);
+  assert.equal(noPrompt.forks.length, 0);
+  const noFork = await noteHarness(null);
+  await noFork.handlers["turn.complete"](noFork.$, { reason: "answer" }, noFork.next);
+  assert.equal(noFork.cleared, 1);
+  assert.equal(noFork.calls.filter((c) => c.argv[2] === "note").length, 0);
 });

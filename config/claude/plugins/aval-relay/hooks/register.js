@@ -5,7 +5,7 @@
 // next(e) and starts no process (ADR 0007). Any error, timeout or non-zero
 // exit falls to ladder level 1: Claude Code compacts natively, steered by the
 // fixed STEER text. A capsule that cannot be applied falls the same way.
-import { newSessionId, envelope, answer, steered, nextPending, measured, boundaryEnvelope, boundaryText, measureEnvelope, withCompactionWindow, refusedEnvelope, compactTrigger } from "./logic.js";
+import { newSessionId, envelope, answer, steered, nextPending, measured, boundaryEnvelope, boundaryText, notePrompt, forkNote, noteEnvelope, NOTE_TIMEOUT_MS, measureEnvelope, withCompactionWindow, refusedEnvelope, compactTrigger } from "./logic.js";
 
 const TIMEOUT_MS = 2000;
 const MEASURE_MIN_TOKENS = 50000; // payload guard only: below any threshold, send no messages
@@ -59,6 +59,19 @@ async function compactIfDue($) {
   }
 }
 
+// Handoff note: the fork starts before the clear and is never awaited by it.
+// It runs under a timeout and reports to `aval relay note` whatever happens;
+// a missing, failed or late note leaves the clear exactly as it was. The
+// fork is called once, synchronously, so it sees the conversation as it was.
+// UNVERIFIED against a live session: `$.model.fork` and its result (#71).
+function startNote($, prompt, epoch, tokensAt) {
+  if (!$.model || typeof $.model.fork !== "function") return;
+  const work = forkNote((p) => $.model.fork({ prompt: p }), prompt)
+    .then((result) => aval($, ["note"], noteEnvelope(epoch, tokensAt, result), NOTE_TIMEOUT_MS))
+    .catch(() => {});
+  if ($.session.waitUntil) $.session.waitUntil(work, { label: "aval-relay note" });
+}
+
 // Never throws: a failed report must not hide the refusal's own turn.
 async function reportRefused($, usage, reason) {
   try {
@@ -108,14 +121,22 @@ export const register = (on) => {
     try {
       if (await relayOn($)) {
         let text = null;
+        let noteAsk = null;
+        let noteTokens = 0;
         if (!submitPending) {
           const req = boundaryEnvelope(await $.session.messages({ last: 60 }), await $.session.usage());
-          if (req) text = boundaryText(await aval($, ["boundary"], req));
+          if (req) {
+            const resp = await aval($, ["boundary"], req);
+            text = boundaryText(resp);
+            noteAsk = notePrompt(resp);
+            noteTokens = req.tokens;
+          }
           if (!text) {
             await compactIfDue($); // no clear: the context may still be due
             return next(e); // finally still resets clearing
           }
         }
+        if (noteAsk) startNote($, noteAsk, session, noteTokens);
         await $.command.run({ command: "clear" });
         // Read after the clear: compactions that ran while it waited may
         // have left a newer capsule.
