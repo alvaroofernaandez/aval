@@ -29,7 +29,7 @@ var usageGroups = []string{"Setup", "Health", "Undo", "Agent tooling", "Plumbing
 var commands = []command{
 	{"install", "[--dry-run] [--yes] [--copy] [--profile NAME]", "Setup"},
 	{"profiles", "", "Setup"},
-	{"update", "[--dry-run]", "Setup"},
+	{"update", "[--dry-run] [--channel stable|main] [--check] [--rollback] [--skip-attestation]", "Setup"},
 	{"doctor", "[--fix] [--json]", "Health"},
 	{"sync", "[--dry-run]", "Setup"},
 	{"rules", "sync [--check]", "Agent tooling"},

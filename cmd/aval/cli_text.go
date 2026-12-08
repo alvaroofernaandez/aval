@@ -6,6 +6,7 @@ import (
 
 	"github.com/alvaroofernaandez/aval/internal/core/doctor"
 	"github.com/alvaroofernaandez/aval/internal/core/install"
+	"github.com/alvaroofernaandez/aval/internal/core/update"
 	"github.com/alvaroofernaandez/aval/internal/i18n"
 )
 
@@ -74,5 +75,34 @@ func localizeErr(tr i18n.Translator, err error) error {
 	case errors.Is(err, errNeedsTerminal):
 		return localizedError{err: err, text: tr.T("cli.install.needs_terminal", nil)}
 	}
+	for _, u := range updateErrors {
+		if errors.Is(err, u.sentinel) {
+			return localizedError{err: err, text: u.text(tr)}
+		}
+	}
 	return err
+}
+
+// updateErrors maps what `aval update` can fail with to its catalog text. The
+// first match wins, so a wrapping error (a failed doctor) is listed before
+// what it wraps.
+var updateErrors = []struct {
+	sentinel error
+	text     func(tr i18n.Translator) string
+}{
+	{update.ErrRestoreFailed, func(tr i18n.Translator) string { return tr.T("cli.update.err.restore", nil) }},
+	{update.ErrDoctorFailed, func(tr i18n.Translator) string { return tr.T("cli.update.err.doctor", nil) }},
+	{update.ErrOffline, func(tr i18n.Translator) string { return tr.T("cli.update.err.offline", nil) }},
+	{update.ErrNoStableRelease, func(tr i18n.Translator) string { return tr.T("cli.update.err.no_stable", nil) }},
+	{update.ErrChecksumMismatch, func(tr i18n.Translator) string { return tr.T("cli.update.err.checksum", nil) }},
+	{update.ErrChecksumMissing, func(tr i18n.Translator) string { return tr.T("cli.update.err.checksum_missing", nil) }},
+	{update.ErrAttestationUnavailable, func(tr i18n.Translator) string { return tr.T("cli.update.err.no_gh", nil) }},
+	{update.ErrAttestation, func(tr i18n.Translator) string { return tr.T("cli.update.err.attestation", nil) }},
+	{update.ErrArchive, func(tr i18n.Translator) string { return tr.T("cli.update.err.archive", nil) }},
+	{update.ErrDevBuild, func(tr i18n.Translator) string { return tr.T("cli.update.err.dev_build", nil) }},
+	{update.ErrNoBinaryForMain, func(tr i18n.Translator) string { return tr.T("cli.update.err.main_binary", nil) }},
+	{update.ErrNoPrevious, func(tr i18n.Translator) string { return tr.T("cli.update.err.no_previous", nil) }},
+	{update.ErrUnknownChannel, func(tr i18n.Translator) string { return tr.T("cli.update.err.channel", nil) }},
+	{update.ErrStatus, func(tr i18n.Translator) string { return tr.T("cli.update.err.status", nil) }},
+	{errUpdateUsage, func(tr i18n.Translator) string { return tr.T("cli.update.err.usage", nil) }},
 }

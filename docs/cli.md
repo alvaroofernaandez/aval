@@ -40,9 +40,9 @@ usage: aval profiles
 ### aval update
 
 ```text
-aval update: pull the repo, then re-apply
+aval update: update the binary from a release channel, or pull the repo and re-apply
 
-usage: aval update [--dry-run]
+usage: aval update [--dry-run] [--channel stable|main] [--check] [--rollback] [--skip-attestation]
 ```
 
 ### aval sync
