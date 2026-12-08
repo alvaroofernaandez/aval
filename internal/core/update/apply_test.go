@@ -13,6 +13,8 @@ import (
 	"runtime"
 	"sort"
 	"testing"
+
+	"github.com/alvaroofernaandez/aval/internal/core/backup"
 )
 
 // tarGz builds a release archive holding one file.
@@ -79,6 +81,7 @@ func newInstall(t *testing.T) *install {
 	if err := os.WriteFile(exe, []byte(oldBinary), 0o755); err != nil {
 		t.Fatal(err)
 	}
+	home := t.TempDir()
 	archive := tarGz(t, "aval", []byte("new-aval-binary"))
 	name := "aval_0.10.0_linux_amd64.tar.gz"
 	rel := &fakeReleases{
@@ -91,6 +94,8 @@ func newInstall(t *testing.T) *install {
 	att := &fakeAttest{}
 	return &install{exe: exe, dir: dir, archive: archive, rel: rel, att: att, engine: &Engine{
 		Releases: rel, Attest: att, FS: osFS{}, Exe: exe,
+		Store: backup.NewStore(home), StatePath: filepath.Join(home, ".aval-backup", "update.json"),
+		Doctor:  func(context.Context, string) error { return nil },
 		Current: Current{Version: "0.9.0"}, GOOS: "linux", GOARCH: "amd64",
 	}}
 }

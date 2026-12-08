@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/alvaroofernaandez/aval/internal/core/backup"
 	"github.com/alvaroofernaandez/aval/internal/release"
 )
 
@@ -65,10 +66,14 @@ type Engine struct {
 	Attest   Attestor
 	FS       FS
 	Exe      string // the binary an update replaces
-	Current  Current
-	GOOS     string // the archive to fetch; empty means the running platform
-	GOARCH   string
-	Now      func() time.Time
+	Store    *backup.Store
+	// Doctor is the post-check run on the new binary; an error restores.
+	Doctor    func(ctx context.Context, exe string) error
+	StatePath string // where the previous version is recorded
+	Current   Current
+	GOOS      string // the archive to fetch; empty means the running platform
+	GOARCH    string
+	Now       func() time.Time
 }
 
 func (e *Engine) now() time.Time {
