@@ -1,6 +1,7 @@
 package platform
 
 import (
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -96,6 +97,23 @@ func TestSupportsSymlinksIsTrueOnUnix(t *testing.T) {
 	p := Platform{OS: runtime.GOOS}
 	if p.Unix() && !p.SupportsSymlinks(t.TempDir()) {
 		t.Error("symlinks must be reported as supported on Unix")
+	}
+}
+
+// A Windows account without Developer Mode or elevation cannot create a
+// symlink; the probe must say so, and still clean up.
+func TestSupportsSymlinksIsFalseWithoutThePrivilege(t *testing.T) {
+	old := symlink
+	t.Cleanup(func() { symlink = old })
+	symlink = func(oldname, newname string) error {
+		return &os.LinkError{Op: "symlink", Old: oldname, New: newname, Err: fs.ErrPermission}
+	}
+	dir := t.TempDir()
+	if (Platform{OS: "windows"}).SupportsSymlinks(dir) {
+		t.Error("SupportsSymlinks = true although creating a symlink is denied")
+	}
+	if entries, err := os.ReadDir(dir); err != nil || len(entries) != 0 {
+		t.Errorf("probe left %v behind (err %v)", entries, err)
 	}
 }
 

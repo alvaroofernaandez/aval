@@ -75,6 +75,10 @@ func (p Platform) InstallStyle(symlinks bool) string {
 	return "copied: re-run the installer after changing the repo"
 }
 
+// symlink is os.Symlink; a test swaps it to simulate a Windows account without
+// the symlink privilege.
+var symlink = os.Symlink
+
 // SupportsSymlinks probes whether a symlink can actually be created in dir.
 //
 // It probes rather than checking the OS, because the answer on Windows depends
@@ -95,7 +99,7 @@ func (p Platform) SupportsSymlinks(dir string) bool {
 	}
 	defer os.Remove(target)
 
-	if err := os.Symlink(target, link); err != nil {
+	if err := symlink(target, link); err != nil {
 		return false
 	}
 	defer os.Remove(link)
