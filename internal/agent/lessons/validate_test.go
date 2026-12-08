@@ -105,3 +105,17 @@ func TestValidName(t *testing.T) {
 		}
 	}
 }
+
+// Budget from #49: validating one lesson takes under 10 ms.
+func BenchmarkValidate(b *testing.B) {
+	s := Spec{
+		Paths:    []string{"web/src/**/*.tsx", "internal/**/*.go"},
+		Commands: []string{`^docker (compose )?build\b`},
+		Body:     strings.Repeat("ñ", MaxBody),
+	}
+	for range b.N {
+		if err := Validate(s); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
