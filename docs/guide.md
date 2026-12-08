@@ -592,8 +592,14 @@ triggers:            # path globs, matched against tool_input.file_path
 commands:            # regex, matched against Bash's tool_input.command
   - '(^|[;&|(] *)docker( |$)'
 ---
-Body of the lesson, at most 600 characters.
+Body of the lesson, at most 1200 characters.
 ```
+
+`aval lesson add NAME` writes one for you and checks it: at most 1200 characters, at least one trigger, no glob or
+regex that matches everything, no regex that does not compile or runs too slow. `aval lesson test NAME --payload f.json`
+runs `PreToolUse` payloads (one object or an array) through the same matcher the hook uses and asks for at least one
+that fires and one that does not; `add --payload f.json` does that before saving. `aval lesson list` shows size and
+triggers. An existing lesson is only replaced with `--force`.
 
 A lesson fires only once per session, prints nothing when there is no match, never blocks, and takes ~3 ms.
 The hook uses `~/.local/bin/aval` or, if absent, the `aval` on `PATH`; without a binary it is a silent no-op.

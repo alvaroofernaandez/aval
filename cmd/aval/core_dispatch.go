@@ -63,6 +63,8 @@ func runStandalone(name string, sub []string, repoFlag string, ui uiFlags, c cmd
 		return true, runGenerations(sub, repoFlag, c)
 	case "secrets":
 		return true, runSecrets(sub, c, realSecretsDeps(ui.Lang))
+	case "lesson":
+		return true, runLesson(sub, c, realLessonDeps())
 	case "notes":
 		wd, _ := os.Getwd()
 		return true, runNotes(sub, repoRootOr(wd), time.Now(), c)
