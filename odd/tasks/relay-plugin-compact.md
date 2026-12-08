@@ -17,16 +17,16 @@ Decisions:
   so a passthrough or a steer shows in `aval relay log`. Replace keeps `recordRelay`.
 
 ## T1 core: relay the mod's mark (Go)
-- [ ] RED: `TestProtocol_ModCompactionIsRelayed` in `internal/relay/protocol_test.go`
-- [ ] GREEN: `protocol.go` accepts trigger `relay`; `TestProtocol_OnlyAutoAndManualAreRelayed` keeps `""`, `plugin`, `clear`
+- [x] RED: `TestProtocol_ModCompactionIsRelayed` in `internal/relay/protocol_test.go`
+- [x] GREEN: `protocol.go` accepts trigger `relay`; `TestProtocol_OnlyAutoAndManualAreRelayed` keeps `""`, `plugin`, `clear`
 
 ## T2 journal: every compact answer (Go)
-- [ ] RED: a `cmd/aval` test: a passthrough compact answer appends one metric with action and reason
-- [ ] GREEN: `cmd/aval/relay.go` `compactAnswer`
+- [x] RED: a `cmd/aval` test: a passthrough compact answer appends one metric with action and reason
+- [x] GREEN: `cmd/aval/relay.go` `compactAnswer`
 
 ## T3 mod: mark the compaction compactIfDue starts (JS)
-- [ ] RED: `logic.test.js`: `compactTrigger` maps `plugin` to `relay` only while the mod's own compaction is pending
-- [ ] GREEN: `logic.js` + `register.js`
+- [x] RED: `logic.test.js`: `compactTrigger` maps `plugin` to `relay` only while the mod's own compaction is pending
+- [x] GREEN: `logic.js` + `register.js`
 
 ## T4 docs: ADR 0005 amendment (no test: docs)
 
