@@ -299,6 +299,7 @@ Full reference. `aval help` prints the usage, and so does a bare `aval` without 
 | `aval bench [--runs N] [--only zsh\|hooks\|statusline\|doctor\|sync] [--json]` | p50, p95 and max latency of zsh startup (80 ms), the hooks and the status line (guard 10 ms, the rest 20 ms), `doctor` and `sync --dry-run` (1 s) against their budget, in a temporary HOME; exits 1 when a p95 is over | no |
 | `aval usage [--by project\|session\|day\|consumer] [--window 5h\|7d] [--json] [--check] [--rate-limits <file\|->]` | Tokens, cost or plan share from the local agent transcripts; `--check` exits 1 when a budget is over | no |
 | `aval insights [--since 30d] [--project X] [--json] [--out <file>]` | Content-free audit of past sessions: complaints, tool errors, denials, skills, compactions, interruptions, ranked with a suggestion each | no |
+| `aval history <query> [--project X] [--since 90d] [--limit 10] [--json]` | Fuzzy search across the past sessions of every project; each result prints the project, date, first prompt and the command that resumes it; exits 1 when nothing matches | no |
 | `aval lint [path] [--json]` | Validates the agent configuration offline: `SKILL.md` frontmatter, relative Markdown links, `aval` hooks and commands in `settings.json`, MCP files and duplicated sections in `AGENTS.md` and `CLAUDE.md`; exits 1 on an error, warnings do not fail. It replaced `npx agnix`; `go test ./...` runs it on this repository | no |
 | `aval deps [--json] [--layer harness\|agent\|env]` | External tool inventory: layer, users, effect if missing, native substitute, and whether each is installed; exits 1 when a blocking tool is missing | no |
 | `aval guard list \| why <command> \| protect <path> \| level <rule> deny\|ask\|allow \| allow <command>\|--last \| preset strict\|balanced\|relaxed` | Reads or edits the private guard policy and allow-list (atomic write, only from an interactive terminal; the guard denies these writes from an agent's Bash, `list` and `why` stay open). `why` prints the rule, level and layer that decide a command; `allow --last` allows the last denied command | no |
@@ -772,6 +773,16 @@ The report holds counters and tool, rule and skill names only: the text of a pro
 it. Lines that are not valid JSON are skipped and counted under `corrupt`. It reads one line at a time, opens no network
 connection and writes nothing unless `--out` is given. `--since` takes `12h`, `30d` or `4w`; `--project` matches part of the
 project directory name; `--json` is stable. aval never edits a rule or a hook for you: it only suggests.
+
+**History** (`aval history <query> [--project X] [--since 90d] [--limit 10] [--json]`). A fuzzy search across the past
+sessions of all projects, over the same Claude Code transcripts as `aval insights`, read through the same reader. Every
+word of the query must match a word the person typed in the session: exact, prefix, inside a word, one typo (a wrong,
+missing or extra letter, or two swapped) or in order; the first prompt weighs more, then the newest session wins a tie.
+Each result prints the project, the date, the first prompt and `cd <dir> && claude --resume <id>`; aval only prints it.
+The index lives in `~/.cache/aval/history.idx` (`$XDG_CACHE_HOME/aval/` when set), mode 0600, and holds the first prompt
+and the words of each session's prompts, never the responses. It is rebuilt only for files whose modification time or size
+changed, and deleting it loses nothing. Nothing else is written and there is no network. With no match it exits 1.
+`--since` takes `12h`, `90d` or `4w`; `--project` matches the project directory or the session's directory.
 
 ### 🧵 aval core and aval ctl
 
