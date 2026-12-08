@@ -1298,7 +1298,12 @@ aval relay doctor    # mod loaded, window matches, slow SessionStart hooks; exit
   of `boundary-commit`, `boundary-plan`, `auto-compact` or `manual-clear` (`cold-cache` is
   reserved and not written yet); the mod's own `relay` trigger and the `plugin` and `measure`
   records keep their names. Fields are only ever added, never renamed. Appending is one write
-  with no config read.
+  with no config read. A relay line also carries, when measured: `relay_ms` (answer time),
+  `install_ms` (answer to the first measure of the new context), `tier` (T0 replace, T1 steer,
+  T2 new session), `freed_pct`, `capsule_tokens`, `tail_tokens`, and `cache_read_input_tokens`
+  and `cache_creation_input_tokens` of the first request when the mod reports them (unverified
+  on a live session). A refused relay carries `brake`. `aval relay log` shows them under each
+  relay, with the relays and epochs per hour.
 - The estimator's learned ratio per model is `calibration.json` beside it, and `aval relay
   doctor` reports a `calibration-drift` finding when a ratio leaves the assumed 15% bound.
   Nothing writes the ratios yet: they come from the relay simulator.

@@ -54,6 +54,9 @@ func CapsuleFirst(text string) (string, bool) {
 // tokensOf is a conservative token count for capsule text (E1 of #63).
 func tokensOf(s string) int { return int(float64(len(s))/charsPerToken + 0.999) }
 
+// EstimateTokens is the token count aval assumes for s.
+func EstimateTokens(s string) int { return tokensOf(s) }
+
 // Render returns the capsule text, redacted, within budget tokens. Over
 // budget it drops the note, then the earlier requests, then the edited files,
 // then shortens the objective; it never returns more than budget tokens.

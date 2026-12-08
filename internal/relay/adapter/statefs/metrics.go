@@ -24,6 +24,20 @@ type Metric struct {
 	After   int       `json:"tokens_after"`
 	Floor   int       `json:"floor"`
 	Repo    string    `json:"repo,omitempty"` // the repository root the relay ran in
+	// Measured per relay (issue #71). Fields are only ever added. A field is
+	// absent, not zero, when its source is not known.
+	RelayMs       int    `json:"relay_ms,omitempty"`   // hook enter to return of the compact answer
+	InstallMs     int    `json:"install_ms,omitempty"` // answer to the first measure of the new context
+	Tier          string `json:"tier,omitempty"`       // T0 replace, T1 steer, T2 new session
+	FreedPct      int    `json:"freed_pct,omitempty"`  // (before - after) / before
+	CapsuleTokens int    `json:"capsule_tokens,omitempty"`
+	TailTokens    int    `json:"tail_tokens,omitempty"`
+	// CacheRead and CacheCreation are the first request after the swap, when
+	// the mod reports them.
+	CacheRead     int `json:"cache_read_input_tokens,omitempty"`
+	CacheCreation int `json:"cache_creation_input_tokens,omitempty"`
+	// Brake is why a relay was refused (no_progress, thrash, max_chain, cost_cap).
+	Brake string `json:"brake,omitempty"`
 	// Note is set on the line of a handoff note request (trigger "note").
 	Note *NoteStats `json:"note,omitempty"`
 }

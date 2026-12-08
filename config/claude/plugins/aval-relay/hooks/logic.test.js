@@ -136,6 +136,13 @@ test("measured gives the commit input, then the notify input", () => {
   assert.deepEqual(notify, { version: PROTOCOL_VERSION, session_id: "s-1" });
 });
 
+test("measured carries the cache tokens of the first request when the event has them", () => {
+  const e = { context: { tokens: 61000 }, usage: { cache_read_input_tokens: 14576, cache_creation_input_tokens: 28051 } };
+  const { commit } = measured("s-1", e);
+  assert.equal(commit.cache_read_input_tokens, 14576);
+  assert.equal(commit.cache_creation_input_tokens, 28051);
+});
+
 test("measured survives a measure with no context", () => {
   assert.equal(measured("s-1", {}).commit.tokens, 0);
 });

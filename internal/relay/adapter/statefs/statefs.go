@@ -45,6 +45,10 @@ type Entry struct {
 	TokensBefore int       `json:"tokens_before"`
 	TokensAfter  int       `json:"tokens_after,omitempty"`
 	At           time.Time `json:"at"`
+
+	RelayMs       int `json:"relay_ms,omitempty"`
+	CapsuleTokens int `json:"capsule_tokens,omitempty"`
+	TailTokens    int `json:"tail_tokens,omitempty"`
 }
 
 // Summary is what the status line shows for a session.

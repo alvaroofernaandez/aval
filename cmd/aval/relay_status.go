@@ -156,11 +156,61 @@ func relayLogCmd(asJSON bool, flags uiFlags, c cmdIO) error {
 			"at": m.At.Local().Format("2006-01-02 15:04"), "trigger": padRight(m.Trigger, trig), "action": padRight(m.Action, act),
 			"before": relay.Tokens(m.Before), "after": relay.Tokens(m.After),
 		})
+		if m.Tier != "" {
+			line += "\n" + relayLogDetail(tr, m)
+		}
 		if _, err := fmt.Fprintln(c.stdout, line); err != nil {
 			return err
 		}
 	}
-	return nil
+	if total := relayLogTotal(tr, metrics); total != "" {
+		_, err = fmt.Fprintln(c.stdout, total)
+	}
+	return err
+}
+
+// relayLogDetail is the line of costs measured for one relay.
+func relayLogDetail(tr i18n.Translator, m statefs.Metric) string {
+	line := tr.T("cli.relay.log.detail", i18n.Args{
+		"tier": m.Tier, "relay": strconv.Itoa(m.RelayMs) + " ms", "install": strconv.Itoa(m.InstallMs) + " ms",
+		"freed": strconv.Itoa(m.FreedPct), "capsule": relay.Tokens(m.CapsuleTokens), "tail": relay.Tokens(m.TailTokens),
+	})
+	if m.CacheRead == 0 && m.CacheCreation == 0 {
+		return line
+	}
+	return tr.T("cli.relay.log.cache", i18n.Args{"detail": line, "read": relay.Tokens(m.CacheRead), "write": relay.Tokens(m.CacheCreation)})
+}
+
+// relayLogTotal counts the measured relays and their rate per hour over the
+// time the log spans; one instant has no rate. No measured relay, no line.
+func relayLogTotal(tr i18n.Translator, metrics []statefs.Metric) string {
+	n := 0
+	var first, last time.Time
+	for _, m := range metrics {
+		if m.Tier == "" {
+			continue
+		}
+		if n == 0 || m.At.Before(first) {
+			first = m.At
+		}
+		last = max2(last, m.At)
+		n++
+	}
+	if n == 0 {
+		return ""
+	}
+	rate := "-"
+	if hours := last.Sub(first).Hours(); hours > 0 {
+		rate = strconv.FormatFloat(float64(n)/hours, 'f', 1, 64)
+	}
+	return tr.T("cli.relay.log.total", i18n.Args{"relays": strconv.Itoa(n), "rate": rate})
+}
+
+func max2(a, b time.Time) time.Time {
+	if b.After(a) {
+		return b
+	}
+	return a
 }
 
 func writeJSON(w io.Writer, v any) error {

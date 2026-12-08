@@ -110,8 +110,13 @@ export function nextPending(current, response) {
 // of the tokens the new context holds, then the notification of that relay.
 export function measured(sessionId, event) {
   const tokens = (event && event.context && event.context.tokens) || 0;
+  // UNVERIFIED: the measure event's usage shape; absent fields are left out.
+  const usage = (event && event.usage) || {};
+  const cache = {};
+  if (num(usage.cache_read_input_tokens) !== undefined) cache.cache_read_input_tokens = usage.cache_read_input_tokens;
+  if (num(usage.cache_creation_input_tokens) !== undefined) cache.cache_creation_input_tokens = usage.cache_creation_input_tokens;
   return {
-    commit: { version: PROTOCOL_VERSION, session_id: sessionId, tokens },
+    commit: { version: PROTOCOL_VERSION, session_id: sessionId, tokens, ...cache },
     notify: { version: PROTOCOL_VERSION, session_id: sessionId },
   };
 }
