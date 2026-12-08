@@ -173,6 +173,14 @@ func compactAnswer(c cmdIO) relay.Response {
 	if !ok {
 		return passthrough(reasonNoState)
 	}
+	resp := answerWith(store, req, c.env)
+	if req.Event == "compact" && resp.Action != relay.AnswerReplace {
+		logAnswer(store, req, resp, time.Now())
+	}
+	return resp
+}
+
+func answerWith(store statefs.Store, req relay.Request, env func(string) string) relay.Response {
 	if root, err := relayRoot(); err == nil && store.Paused(root) {
 		return passthrough(reasonPaused)
 	}
@@ -201,7 +209,7 @@ func compactAnswer(c cmdIO) relay.Response {
 		return passthrough(relay.ReasonMalformed)
 	}
 	var resp relay.Response
-	if err := json.Unmarshal(relay.Handle(in, relayPolicy(c.env), relayBrakes(c.env)), &resp); err != nil {
+	if err := json.Unmarshal(relay.Handle(in, relayPolicy(env), relayBrakes(env)), &resp); err != nil {
 		return passthrough(relay.ReasonMalformed)
 	}
 	if resp.Action == relay.AnswerReplace {
@@ -226,6 +234,20 @@ func logMod(store statefs.Store, req relay.Request, now time.Time) {
 	repo, _ := relayRoot()
 	_ = store.AppendMetric(statefs.Metric{
 		At: now, Session: req.SessionID, Trigger: "plugin", Action: "refused: " + reason,
+		Source: req.Reading.Source, Before: req.Reading.Tokens, Repo: repo,
+	})
+}
+
+// logAnswer journals a compact answer other than replace, with its reason, so
+// a compaction aval let run natively shows why in `aval relay log` (#348).
+func logAnswer(store statefs.Store, req relay.Request, resp relay.Response, now time.Time) {
+	action := resp.Action
+	if resp.Reason != "" {
+		action += " (" + resp.Reason + ")"
+	}
+	repo, _ := relayRoot()
+	_ = store.AppendMetric(statefs.Metric{
+		At: now, Session: req.SessionID, Trigger: req.Trigger, Action: action,
 		Source: req.Reading.Source, Before: req.Reading.Tokens, Repo: repo,
 	})
 }

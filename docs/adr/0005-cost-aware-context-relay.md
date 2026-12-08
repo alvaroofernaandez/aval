@@ -205,3 +205,22 @@ compaction window (#321).
     `internal/relay/runtime/hookdialect`.
   - A1 did not run, so the `aval acp` proxy is neither confirmed nor removed
     (criterion of #70).
+
+## Amendment (2026-12-08): the mod's own compaction is relayed (#348)
+
+The S1 hypothesis holds. The mods API types define `SessionCompactTrigger` as
+`'manual' | 'auto' | 'plugin' | 'precompute'`, and `$.session.compact()` fires
+`session.compact` with trigger `plugin`. `relay.Handle` passed that through.
+
+- The mod sets a mark while the `$.session.compact()` it started in
+  `compactIfDue` is pending. Its `session.compact` hook then forwards trigger
+  `relay` instead of `plugin` (`compactTrigger` in `logic.js`).
+- `relay.Handle` answers trigger `relay` like `auto` and `manual`, with the
+  same policy and brakes. `plugin` from another mod, `precompute`, a clear and
+  an empty trigger still pass through.
+- `aval relay compact` journals every `compact` answer other than replace,
+  with its action and reason, so `aval relay log` shows why a compaction ran
+  natively.
+
+Unverified until the owner reruns S1 as in #321: a replace entry in
+`aval relay log`, then the "Relayed …" OS notification.
