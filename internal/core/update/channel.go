@@ -62,7 +62,12 @@ type Target struct {
 // Engine runs updates. Every collaborator is a seam.
 type Engine struct {
 	Releases Releases
+	Attest   Attestor
+	FS       FS
+	Exe      string // the binary an update replaces
 	Current  Current
+	GOOS     string // the archive to fetch; empty means the running platform
+	GOARCH   string
 	Now      func() time.Time
 }
 
@@ -89,7 +94,10 @@ func ParseChannel(s string) (Channel, error) {
 func (e *Engine) Check(ctx context.Context, ch Channel) (Target, error) {
 	ctx, cancel := context.WithDeadline(ctx, e.now().Add(CheckBudget))
 	defer cancel()
+	return e.resolve(ctx, ch)
+}
 
+func (e *Engine) resolve(ctx context.Context, ch Channel) (Target, error) {
 	t := Target{Channel: ch}
 	switch ch {
 	case Stable:
