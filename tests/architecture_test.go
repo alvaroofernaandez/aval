@@ -61,6 +61,7 @@ var archRules = []archRule{
 	{pkg: "internal/deck", why: "leaf"},
 	{pkg: "internal/diffreview", why: "leaf: diff parser, review comments and message behind the core review methods (ADR 0002, 2026-12-07)"},
 	{pkg: "internal/lint", why: "leaf: offline rules over agent configuration, behind aval lint (ADR 0002, 2026-12-07)"},
+	{pkg: "internal/eval", why: "leaf: scenarios, runner seam and report behind aval eval (ADR 0002, 2026-12-08)"},
 	{pkg: "internal/release", why: "leaf"},
 	{pkg: "internal/devmode", why: "leaf"},
 	{pkg: "internal/devmode/*", why: "leaf: the step table and runner behind aval dev check (ADR 0002, 2026-11-28)"},

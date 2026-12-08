@@ -169,3 +169,12 @@ its own copy with hand-built separators; any package may import it, the way any
 test may import `internal/testenv`. `archRules` gets a rule for the package and
 the checker treats an import of it as always allowed. It imports nothing
 internal.
+
+### 2026-12-08 (rule-compliance scenarios)
+
+`internal/eval` (issue #37, `aval eval`) is a new leaf: the scenario types, the
+`Runner` seam, the comparison of the decision a hook printed with the expected
+one, and the report. It imports nothing internal. `cmd/aval` supplies the
+runner that sends each payload through its own `run` seam, so the real hooks
+run and the package never imports an agent package. `archRules` matches
+`internal/eval` exactly.

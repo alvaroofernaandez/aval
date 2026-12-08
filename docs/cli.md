@@ -7,7 +7,7 @@ Run `aval <command> --help` for the same text in the terminal.
 ## Index
 
 - Setup: [install](#aval-install), [profiles](#aval-profiles), [update](#aval-update), [sync](#aval-sync), [config](#aval-config), [dev](#aval-dev)
-- Health: [doctor](#aval-doctor), [budget](#aval-budget), [bench](#aval-bench), [usage](#aval-usage), [insights](#aval-insights), [history](#aval-history), [deps](#aval-deps), [bugreport](#aval-bugreport), [lint](#aval-lint), [context](#aval-context), [version](#aval-version), [help](#aval-help)
+- Health: [doctor](#aval-doctor), [budget](#aval-budget), [bench](#aval-bench), [usage](#aval-usage), [insights](#aval-insights), [history](#aval-history), [deps](#aval-deps), [bugreport](#aval-bugreport), [lint](#aval-lint), [eval](#aval-eval), [context](#aval-context), [version](#aval-version), [help](#aval-help)
 - Undo: [restore](#aval-restore), [generations](#aval-generations), [uninstall](#aval-uninstall)
 - Agent tooling: [rules](#aval-rules), [agents](#aval-agents), [skills](#aval-skills), [mcp](#aval-mcp), [shot](#aval-shot), [review](#aval-review), [job](#aval-job), [run](#aval-run), [guard](#aval-guard), [notes](#aval-notes), [lesson](#aval-lesson), [memory](#aval-memory), [deck](#aval-deck), [pdf](#aval-pdf), [release](#aval-release)
 - Plumbing: [hook](#aval-hook), [statusline](#aval-statusline), [relay](#aval-relay), [acp](#aval-acp), [secrets](#aval-secrets), [ctl](#aval-ctl), [tmux](#aval-tmux), [macos](#aval-macos), [reap-orphan-tests](#aval-reap-orphan-tests), [kiri](#aval-kiri), [docker](#aval-docker)
@@ -141,6 +141,14 @@ usage: aval bugreport [--out FILE] [--preview] [--no-logs]
 aval lint: validate skills, links, hooks, MCP files and agent rules, offline
 
 usage: aval lint [path] [--json]
+```
+
+### aval eval
+
+```text
+aval eval: replay scripted agent actions against the real hooks and check the rules still hold, offline
+
+usage: aval eval [--json]
 ```
 
 ### aval context
