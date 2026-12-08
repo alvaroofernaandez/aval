@@ -29,7 +29,7 @@ Health
   aval usage              tokens, cost or plan share per project, session, day and consumer
                             [--by project|session|day|consumer] [--window 5h|7d] [--json] [--check]
   aval insights           audit of past sessions: complaints, errors, denials, skills, without content
-                            [--since 30d] [--project X] [--json] [--out <file>]
+                            [--since 30d] [--project X] [--json] [--out <file>] | --propose | --apply
   aval deps               external tools aval relies on, and which are missing
                             [--json] [--layer harness|agent|env]
   aval bugreport          redacted archive of doctor, deps, versions and recent denials, to share

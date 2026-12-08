@@ -298,7 +298,7 @@ Full reference. `aval help` prints the usage, and so does a bare `aval` without 
 | `aval budget [--json] [--skip-hooks] [--runs N]` | Always-on context and hook latency | no |
 | `aval bench [--runs N] [--only zsh\|hooks\|statusline\|doctor\|sync] [--json]` | p50, p95 and max latency of zsh startup (80 ms), the hooks and the status line (guard 10 ms, the rest 20 ms), `doctor` and `sync --dry-run` (1 s) against their budget, in a temporary HOME; exits 1 when a p95 is over | no |
 | `aval usage [--by project\|session\|day\|consumer] [--window 5h\|7d] [--json] [--check] [--rate-limits <file\|->]` | Tokens, cost or plan share from the local agent transcripts; `--check` exits 1 when a budget is over | no |
-| `aval insights [--since 30d] [--project X] [--json] [--out <file>]` | Content-free audit of past sessions: complaints, tool errors, denials, skills, compactions, interruptions, ranked with a suggestion each | no |
+| `aval insights [--since 30d] [--project X] [--json] [--out <file>] \| --propose \| --apply` | Content-free audit of past sessions: complaints, tool errors, denials, skills, compactions, interruptions, ranked with a suggestion each | no |
 | `aval lint [path] [--json]` | Validates the agent configuration offline: `SKILL.md` frontmatter, relative Markdown links, `aval` hooks and commands in `settings.json`, MCP files and duplicated sections in `AGENTS.md` and `CLAUDE.md`; exits 1 on an error, warnings do not fail. It replaced `npx agnix`; `go test ./...` runs it on this repository | no |
 | `aval deps [--json] [--layer harness\|agent\|env]` | External tool inventory: layer, users, effect if missing, native substitute, and whether each is installed; exits 1 when a blocking tool is missing | no |
 | `aval guard list \| why <command> \| protect <path> \| level <rule> deny\|ask\|allow \| allow <command>\|--last \| preset strict\|balanced\|relaxed` | Reads or edits the private guard policy and allow-list (atomic write, only from an interactive terminal; the guard denies these writes from an agent's Bash, `list` and `why` stay open). `why` prints the rule, level and layer that decide a command; `allow --last` allows the last denied command | no |
@@ -771,7 +771,20 @@ interruptions. It then ranks them by count times the turns one occurrence is est
 The report holds counters and tool, rule and skill names only: the text of a prompt, a command or a result never reaches
 it. Lines that are not valid JSON are skipped and counted under `corrupt`. It reads one line at a time, opens no network
 connection and writes nothing unless `--out` is given. `--since` takes `12h`, `30d` or `4w`; `--project` matches part of the
-project directory name; `--json` is stable. aval never edits a rule or a hook for you: it only suggests.
+project directory name; `--json` is stable. `aval insights` itself never edits a rule or a hook: it only suggests.
+
+`aval insights --propose` closes the loop. A failed Bash command or edit that repeats at least 3 times across at least 3
+sessions (`--min-occurrences`, `--min-sessions`) becomes a lesson draft: its trigger is the first word of the command or
+the extension of the file, and its body is the finding's suggestion. Every draft goes through the `aval lesson`
+validation (1200 characters, a trigger that matches something and not everything) and is run against the calls that
+originated it; a draft that fails is discarded. The result is one unified patch, `~/.cache/aval/proposals/<date>.patch`
+(under `XDG_CACHE_HOME` when set), that creates files under `config/claude/lessons/` and applies with `git apply --check`,
+and a summary with the session, the date and a redacted snippet of each call. No model writes the drafts. With too little
+evidence it prints a message and exits 0. `aval insights --apply`, run from the repository that holds `config/claude/lessons/`,
+shows the diff and asks for confirmation: `y` creates the lesson files (it never replaces one) and never runs `git commit`
+or `git push`; `n` remembers the findings in `suppressed.txt` next to the patch so they are not proposed again; any other
+answer changes nothing. Only tool errors with a derivable trigger become drafts: complaints, denials and compactions have
+none, and rule drafts are not generated.
 
 ### 🧵 aval core and aval ctl
 

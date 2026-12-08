@@ -108,7 +108,7 @@ usage: aval usage [--by project|session|day|consumer] [--window 5h|7d] [--json] 
 ```text
 aval insights: audit of past sessions: complaints, errors, denials, skills, without content
 
-usage: aval insights [--since 30d] [--project X] [--json] [--out <file>]
+usage: aval insights [--since 30d] [--project X] [--json] [--out <file>] | --propose | --apply
 ```
 
 ### aval deps

@@ -322,7 +322,7 @@ Health
   aval usage              tokens, cost or plan share per project, session, day and consumer
                             [--by project|session|day|consumer] [--window 5h|7d] [--json] [--check]
   aval insights           audit of past sessions: complaints, errors, denials, skills, without content
-                            [--since 30d] [--project X] [--json] [--out <file>]
+                            [--since 30d] [--project X] [--json] [--out <file>] | --propose | --apply
   aval deps               external tools aval relies on, and which are missing
                             [--json] [--layer harness|agent|env]
   aval bugreport          redacted archive of doctor, deps, versions and recent denials, to share
@@ -446,7 +446,7 @@ Salud
   aval usage              tokens, coste o cuota del plan por proyecto, sesión, día y consumidor
                             [--by project|session|day|consumer] [--window 5h|7d] [--json] [--check]
   aval insights           auditoría de sesiones pasadas: quejas, errores, bloqueos y skills, sin contenido
-                            [--since 30d] [--project X] [--json] [--out <file>]
+                            [--since 30d] [--project X] [--json] [--out <file>] | --propose | --apply
   aval deps               herramientas externas de las que depende aval, y cuáles faltan
                             [--json] [--layer harness|agent|env]
   aval bugreport          archivo redactado con doctor, deps, versiones y denegaciones recientes, para compartir
