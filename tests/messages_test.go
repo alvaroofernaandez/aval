@@ -359,6 +359,8 @@ Agent tooling
                             list | protect <path> | level <rule> deny|ask|allow | allow <command>
   aval notes              per-repo notes the agent sees at session start
                             [add decision|gotcha|next <text> [--evidence <path>]]
+  aval lesson             write a lesson with triggers, validate it and test it against payloads: add, test, list
+                            add NAME [--paths GLOB] [--commands REGEX] [--body-file F] [--payload F] [--force] | test NAME --payload F | list
   aval memory             agent memory behind one port: save, search, context, summary, export and import
                             <save|search|context|summary|export|import> ...
   aval deck               turn a plan into a PDF slide deck, rendered locally
@@ -477,6 +479,8 @@ Herramientas de agentes
                             list | protect <path> | level <rule> deny|ask|allow | allow <command>
   aval notes              notas del repo que el agente ve al empezar la sesión
                             [add decision|gotcha|next <text> [--evidence <path>]]
+  aval lesson             crea una lección con disparadores, valídala y pruébala con payloads: add, test, list
+                            add NAME [--paths GLOB] [--commands REGEX] [--body-file F] [--payload F] [--force] | test NAME --payload F | list
   aval memory             memoria del agente tras un solo puerto: guardar, buscar, contexto, resumen, exportar e importar
                             <save|search|context|summary|export|import> ...
   aval deck               convierte un plan en una presentación PDF, generada en local

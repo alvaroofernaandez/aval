@@ -43,6 +43,9 @@ func realLessonDeps() lessonDeps {
 	}}
 }
 
+// runLessonReal is runLesson with the real editor.
+func runLessonReal(sub []string, c cmdIO) error { return runLesson(sub, c, realLessonDeps()) }
+
 // runLesson runs `aval lesson add|test|list` on the folder the lessons hook
 // reads: $AVAL_LESSONS_DIR, else ~/.claude/lessons.
 func runLesson(sub []string, c cmdIO, d lessonDeps) error {

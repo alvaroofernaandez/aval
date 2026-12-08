@@ -63,16 +63,14 @@ func runStandalone(name string, sub []string, repoFlag string, ui uiFlags, c cmd
 		return true, runGenerations(sub, repoFlag, c)
 	case "secrets":
 		return true, runSecrets(sub, c, realSecretsDeps(ui.Lang))
-	case "lesson":
-		return true, runLesson(sub, c, realLessonDeps())
 	case "notes":
 		wd, _ := os.Getwd()
 		return true, runNotes(sub, repoRootOr(wd), time.Now(), c)
 	case "context":
 		wd, _ := os.Getwd()
 		return true, runContext(sub, wd, c)
-	case "usage", "skills", "mcp", "shot", "ctl":
-		return true, map[string]func([]string, cmdIO) error{"usage": runUsage, "skills": runSkills, "mcp": runMCP, "shot": runShot, "ctl": runCtl}[name](sub, c)
+	case "usage", "skills", "mcp", "shot", "ctl", "lesson":
+		return true, map[string]func([]string, cmdIO) error{"usage": runUsage, "skills": runSkills, "mcp": runMCP, "shot": runShot, "ctl": runCtl, "lesson": runLessonReal}[name](sub, c)
 	}
 	return false, nil
 }
