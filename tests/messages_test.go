@@ -317,6 +317,8 @@ Health
                             [--by project|session|day|consumer] [--window 5h|7d] [--json] [--check]
   aval deps               external tools aval relies on, and which are missing
                             [--json] [--layer harness|agent|env]
+  aval bugreport          redacted archive of doctor, deps, versions and recent denials, to share
+                            [--out FILE] [--preview] [--no-logs]
   aval lint               validate skills, links, hooks, MCP files and agent rules, offline
                             [path] [--json]
   aval context            context floor: tokens loaded before the first prompt
@@ -434,6 +436,8 @@ Salud
                             [--by project|session|day|consumer] [--window 5h|7d] [--json] [--check]
   aval deps               herramientas externas de las que depende aval, y cuáles faltan
                             [--json] [--layer harness|agent|env]
+  aval bugreport          archivo redactado con doctor, deps, versiones y denegaciones recientes, para compartir
+                            [--out FILE] [--preview] [--no-logs]
   aval lint               valida skills, enlaces, hooks, archivos MCP y reglas de agente, sin conexión
                             [path] [--json]
   aval context            suelo de contexto: tokens cargados antes del primer prompt

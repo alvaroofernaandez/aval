@@ -59,6 +59,8 @@ func runStandalone(name string, sub []string, repoFlag string, ui uiFlags, c cmd
 		return true, runAcp(sub, ui, c)
 	case "relay":
 		return true, runRelay(sub, ui, c)
+	case "bugreport":
+		return true, runBugreport(sub, repoFlag, ui, c)
 	case "generations":
 		return true, runGenerations(sub, repoFlag, c)
 	case "secrets":

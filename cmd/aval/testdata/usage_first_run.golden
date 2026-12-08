@@ -29,6 +29,8 @@ Health
                             [--by project|session|day|consumer] [--window 5h|7d] [--json] [--check]
   aval deps               external tools aval relies on, and which are missing
                             [--json] [--layer harness|agent|env]
+  aval bugreport          redacted archive of doctor, deps, versions and recent denials, to share
+                            [--out FILE] [--preview] [--no-logs]
   aval lint               validate skills, links, hooks, MCP files and agent rules, offline
                             [path] [--json]
   aval context            context floor: tokens loaded before the first prompt
