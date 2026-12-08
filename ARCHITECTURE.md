@@ -67,6 +67,7 @@ Layers, from the top: `cmd/aval` may import anything; `ui/cli` sits on `ui`, `ui
 | `internal/deck` | leaf | Renders a JSON slide spec into a PDF deck. |
 | `internal/diffreview` | leaf | Reads the uncommitted diff, keeps line review comments and composes the message sent to an agent; used by the core review methods. |
 | `internal/lint` | leaf | The rules and runner behind `aval lint`: skills, links, hooks, MCP files and agent rules, offline. |
+| `internal/eval` | leaf | The scenarios, runner seam and report behind `aval eval`: scripted agent actions replayed against the real hooks, offline. |
 | `internal/agent/budget` | leaf | Measures always-on context and hook latency per agent. |
 | `internal/agent/skills` | leaf | Discovers skills by scope with their cost and recent use; creates, moves and switches them. |
 | `internal/agent/mcp` | leaf | Lists MCP servers by scope, probes their always-on cost, counts their use and switches them on or off. |

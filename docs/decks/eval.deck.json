@@ -1,0 +1,42 @@
+{
+  "title": "aval eval",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · aval eval", "title": "Know the rules still hold, without asking a model", "lede": "One command replays scripted agent actions against the real hooks and tells you if any rule stopped being enforced."},
+    {"layout": "statement", "eyebrow": "First, one word", "title": "A scenario is a script of agent actions", "lede": "The exact JSON Claude Code sends to a hook, and the reaction the rules promise: deny, block or allow."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "A rule can stop working and nobody notices", "items": [
+      {"title": "Tested in pieces", "text": "Each hook has its own tests; nobody checks the whole.", "tone": "warn"},
+      {"title": "Silent regressions", "text": "A change can turn a deny into an allow.", "tone": "warn"},
+      {"title": "A model is slow", "text": "Real agents cost money and give different answers.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "How it works", "title": "Four steps, no model, no network", "items": [
+      {"title": "Load the suite", "text": "One scenario per critical rule."},
+      {"title": "Replay the payloads", "text": "Into the real aval hook code, in a temp home."},
+      {"title": "Read the decision", "text": "Deny, block or allow, plus exit code."},
+      {"title": "Compare", "text": "Pass, or fail with expected versus actual.", "tone": "good"}
+    ]},
+    {"layout": "timeline", "eyebrow": "An example", "title": "The Stop gate, step by step", "items": [
+      {"tag": "step 1", "title": "Stop with a broken test", "text": "Expected: block."},
+      {"tag": "step 2", "title": "Stop again, stop_hook_active", "text": "Expected: allow, never a loop.", "tone": "good"},
+      {"tag": "step 3", "title": "Same Stop under standard", "text": "Expected: allow, the gate is off."}
+    ]},
+    {"layout": "section", "eyebrow": "Part two", "title": "Inside: how it is built", "lede": "A small leaf package and one command."},
+    {"layout": "flow", "eyebrow": "The pieces", "title": "Scenarios, runner, report", "items": [
+      {"title": "Scenarios", "text": "Payloads and expected reaction."},
+      {"title": "Runner seam", "text": "Runs the real hook through the run seam.", "tone": "good"},
+      {"title": "Report", "text": "Text or JSON, exit 1 on a regression."}
+    ]},
+    {"layout": "table", "eyebrow": "Decisions taken", "title": "Why it is built this way", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["Run hooks in process", "Same code, fast, deterministic", "Spawning a binary per step"],
+      ["Skip, never pass, without go", "Skipped is not passed", "Faking the Stop result"],
+      ["Plan-gate stands in for design-gate", "design-gate does not exist in this repo", "Inventing a new gate"]
+    ]},
+    {"layout": "checklist", "eyebrow": "Safety", "title": "What it never does", "items": [
+      {"title": "No network or model", "text": "A test forbids both."},
+      {"title": "No real home", "text": "Every scenario gets a temp home."},
+      {"title": "No destructive command", "text": "Payloads go to the guard only."},
+      {"title": "No hook change", "text": "Hooks load and run as before."}
+    ]},
+    {"layout": "closing", "eyebrow": "Next step", "title": "Start with the guard scenario", "lede": "RED first: a runner that allows a wipe must fail the suite."}
+  ]
+}

@@ -25,6 +25,7 @@ flowchart TD
     devops["devops/*"]
     diffreview["diffreview"]
     docs["docs/*"]
+    eval["eval"]
     herdr["herdr/*"]
     i18n["i18n"]
     lint["lint"]
@@ -61,6 +62,7 @@ flowchart TD
   cmd_aval --> devmode_check
   cmd_aval --> devops
   cmd_aval --> docs
+  cmd_aval --> eval
   cmd_aval --> i18n
   cmd_aval --> lint
   cmd_aval --> relay
@@ -138,6 +140,7 @@ flowchart TD
 | `internal/deck` | nothing internal | - | leaf |
 | `internal/diffreview` | nothing internal | - | leaf: diff parser, review comments and message behind the core review methods (ADR 0002, 2026-12-07) |
 | `internal/lint` | nothing internal | - | leaf: offline rules over agent configuration, behind aval lint (ADR 0002, 2026-12-07) |
+| `internal/eval` | nothing internal | - | leaf: scenarios, runner seam and report behind aval eval (ADR 0002, 2026-12-08) |
 | `internal/release` | nothing internal | - | leaf |
 | `internal/devmode` | nothing internal | - | leaf |
 | `internal/devmode/*` | nothing internal | - | leaf: the step table and runner behind aval dev check (ADR 0002, 2026-11-28) |
