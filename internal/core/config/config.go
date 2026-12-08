@@ -43,6 +43,7 @@ var defaults = map[string]string{
 	"motion":       "auto",
 	"update_check": "on",
 	"language":     "auto",
+	"relay.note":   "off",
 }
 
 var enums = map[string][]string{
@@ -52,6 +53,7 @@ var enums = map[string][]string{
 	"update_check":  {"on", "off"},
 	"language":      {"auto", "en", "es"},
 	"usage.billing": {"api", "subscription"},
+	"relay.note":    {"on", "off"},
 }
 
 var envNames = map[string]string{
@@ -142,7 +144,7 @@ func Load(path string) (*File, []Warning, error) {
 		if !ok {
 			continue
 		}
-		if !slices.Contains(keys, k) && !usageKey(k) {
+		if !slices.Contains(keys, k) && !openKey(k) {
 			f.unknown = append(f.unknown, k)
 			f.unknownAt = append(f.unknownAt, UnknownKey{Key: k, Line: i + 1})
 			continue
@@ -193,7 +195,7 @@ func (f *File) Resolve(key string, flags map[string]string, getenv func(string) 
 // untouched on error. Comments, unknown keys and order are preserved; an
 // existing line is replaced in place, a new key is appended.
 func Set(path, key, value string) error {
-	if !slices.Contains(keys, key) && !usageKey(key) {
+	if !slices.Contains(keys, key) && !openKey(key) {
 		return fmt.Errorf("config: unknown key %q. Valid: %s", key, strings.Join(keys, ", "))
 	}
 	if bad := invalid(key, value); bad != nil {
@@ -391,9 +393,13 @@ func (f *File) Prefixed(prefix string) map[string]string {
 	return out
 }
 
-// Known reports whether key is a setting aval has: one of Keys() or a usage.*
-// key.
-func Known(key string) bool { return slices.Contains(keys, key) || usageKey(key) }
+// Known reports whether key is a setting aval has: one of Keys(), relay.note or
+// a usage.* key.
+func Known(key string) bool { return slices.Contains(keys, key) || openKey(key) }
+
+// openKey reports a setting outside Keys(): relay.note (the opt-in handoff
+// note, off by default) or a usage.* key.
+func openKey(key string) bool { return key == "relay.note" || usageKey(key) }
 
 // usageKey reports whether key belongs to the open usage family: usage.billing
 // and usage.budget.<consumer>.<window>. It is not in Keys(), which is the list

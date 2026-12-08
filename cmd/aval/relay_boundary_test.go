@@ -80,7 +80,7 @@ func TestRelayBoundary_ALogsTheClearItAnswers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(metrics) != 1 || metrics[0].Trigger != "boundary" || metrics[0].Action != relay.AnswerClear || metrics[0].Before != 150000 {
+	if len(metrics) != 1 || metrics[0].Trigger != relay.TriggerBoundaryCommit || metrics[0].Action != relay.AnswerClear || metrics[0].Before != 150000 {
 		t.Fatalf("metrics %+v, want one boundary/clear entry holding 150000 tokens", metrics)
 	}
 }

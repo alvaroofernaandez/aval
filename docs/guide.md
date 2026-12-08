@@ -1306,6 +1306,19 @@ aval relay doctor    # mod loaded, window matches, slow SessionStart hooks; exit
   - An agent that sends no `usage_update` is measured from the text it streams.
 - Each applied relay is one line of `~/.local/state/aval/relay/metrics.jsonl` (mode 0600),
   written when the mod first measures the new context; `status` and `log` read it.
+  The format is stable (the relay simulator reads it): `at`, `session_id`, `trigger`,
+  `action`, `source`, `tokens_before`, `tokens_after`, `floor` and `repo`. `trigger` is one
+  of `boundary-commit`, `boundary-plan`, `auto-compact` or `manual-clear` (`cold-cache` is
+  reserved and not written yet); the mod's own `relay` trigger and the `plugin` and `measure`
+  records keep their names. Fields are only ever added, never renamed. Appending is one write
+  with no config read.
+- The estimator's learned ratio per model is `calibration.json` beside it, and `aval relay
+  doctor` reports a `calibration-drift` finding when a ratio leaves the assumed 15% bound.
+  Nothing writes the ratios yet: they come from the relay simulator.
+- `relay.note = on` (off by default; `aval config set relay.note on`) opts in to a short
+  handoff note written by the model before a boundary clear. The rules are in place (at most
+  300 words, skipped when the transcript moved more than 20k tokens or the rate limit is at
+  95% or more, never delays a relay); the background model call is not wired yet.
 - After that first measure the mod starts `aval relay notify`, without waiting for it: a
   notification such as `Relayed 201k → 38k` through osascript on macOS, notify-send on
   Linux (an OSC 9 terminal sequence without it), or a PowerShell toast on Windows and WSL.
