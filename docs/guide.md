@@ -767,7 +767,8 @@ the window consumed, not to the plan); `usage.budget.daemon.5h 2000000` is a pla
 **Insights** (`aval insights [--since 30d] [--project X] [--json] [--out <file>]`). An audit of how the harness behaves, from
 the Claude Code transcripts already on disk (`projects/**/*.jsonl` under `CLAUDE_CONFIG_DIR`, else `~/.config/claude` and
 `~/.claude`). It counts six things: complaint signals in Spanish (`otra vez`, `te dije`, `no era eso`, `revierte`, and
-`para` as a whole message), tool errors by tool and type, guard and hook denials by rule, skills used, compactions and
+`para` as a whole message), tool errors by tool and type, guard and hook denials by rule, skills used (and, as
+`unused_skills`, the installed user and plugin skills that were never invoked), compactions and
 interruptions. It then ranks them by count times the turns one occurrence is estimated to cost, with one suggestion each.
 The report holds counters and tool, rule and skill names only: the text of a prompt, a command or a result never reaches
 it. Lines that are not valid JSON are skipped and counted under `corrupt`. It reads one line at a time, opens no network
