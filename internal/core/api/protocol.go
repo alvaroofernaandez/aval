@@ -78,6 +78,24 @@ type TerminalInfo struct {
 	Workspace string   `json:"workspace,omitempty"`
 }
 
+// The sources of a provider's weekly share in ProviderUsage.LimitSource.
+const (
+	LimitStatusLine = "status_line" // the rate limits the status line persisted
+	LimitNone       = "none"        // the provider exposes nothing: the share is n/a
+)
+
+// ProviderUsage is one provider in the usage result: what it spent and used
+// in the 7-day window and the share of its weekly limit. A null SpendUSD or
+// SharePercent is n/a; a limit is never estimated.
+type ProviderUsage struct {
+	Provider     string   `json:"provider"`
+	SpendUSD     *float64 `json:"spend_usd"`
+	Tokens       int64    `json:"tokens"`
+	Window       string   `json:"window"`
+	SharePercent *float64 `json:"share_percent"`
+	LimitSource  string   `json:"limit_source"`
+}
+
 // ErrRunning is another server holding the state dir.
 var ErrRunning = errors.New("aval core: already running")
 
