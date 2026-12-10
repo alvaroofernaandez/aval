@@ -410,6 +410,12 @@ test("forkNote gives up when the fork blocks and when it fails", async () => {
   assert.equal(failed.error, "fork refused");
 });
 
+// `$.model.fork` resolves `isAnswered: false` with a `reason` instead of rejecting.
+test("forkNote reports an unanswered fork as an error", async () => {
+  const got = await forkNote(async () => ({ isAnswered: false, reason: "nothing-to-fork", usage: {} }), "p", { now: () => 0, setTimer: fakeTimers().setTimer, clearTimer: () => {} });
+  assert.deepEqual(got, { error: "nothing-to-fork", latency_ms: 0 });
+});
+
 test("noteEnvelope names the epoch and the tokens the fork started at", () => {
   const got = noteEnvelope("relay-a", 120000, { text: "t", latency_ms: 5 });
   assert.deepEqual(got, { version: PROTOCOL_VERSION, session_id: "relay-a", tokens_at: 120000, text: "t", latency_ms: 5 });
@@ -472,12 +478,9 @@ test("turn.complete reports a finished note under the epoch it was asked in", as
   assert.match(note.input.session_id, /^relay-/);
 });
 
-test("turn.complete asks for no note without a note prompt or without $.model.fork", async () => {
+test("turn.complete asks for no note without a note prompt", async () => {
   const noPrompt = await noteHarness(async () => ({ text: "x" }), { version: 1, action: "clear", text: "T" });
   await noPrompt.handlers["turn.complete"](noPrompt.$, { reason: "answer" }, noPrompt.next);
   assert.equal(noPrompt.forks.length, 0);
-  const noFork = await noteHarness(null);
-  await noFork.handlers["turn.complete"](noFork.$, { reason: "answer" }, noFork.next);
-  assert.equal(noFork.cleared, 1);
-  assert.equal(noFork.calls.filter((c) => c.argv[2] === "note").length, 0);
+  assert.equal(noPrompt.cleared, 1);
 });

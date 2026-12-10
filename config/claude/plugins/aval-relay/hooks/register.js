@@ -63,13 +63,13 @@ async function compactIfDue($) {
 // It runs under a timeout and reports to `aval relay note` whatever happens;
 // a missing, failed or late note leaves the clear exactly as it was. The
 // fork is called once, synchronously, so it sees the conversation as it was.
-// UNVERIFIED against a live session: `$.model.fork` and its result (#71).
+// The loader refuses `$` read as a value, so `$.model.fork` is called, never
+// probed. UNVERIFIED against a live session: the note it writes (#71).
 function startNote($, prompt, epoch, tokensAt) {
-  if (!$.model || typeof $.model.fork !== "function") return;
   const work = forkNote((p) => $.model.fork({ prompt: p }), prompt)
     .then((result) => aval($, ["note"], noteEnvelope(epoch, tokensAt, result), NOTE_TIMEOUT_MS))
     .catch(() => {});
-  if ($.session.waitUntil) $.session.waitUntil(work, { label: "aval-relay note" });
+  $.session.waitUntil(work, { label: "aval-relay note" });
 }
 
 // Never throws: a failed report must not hide the refusal's own turn.

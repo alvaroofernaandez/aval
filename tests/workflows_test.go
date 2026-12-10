@@ -268,6 +268,7 @@ var ciExemptRunners = map[string]string{}
 // finds preinstalled. The tests skip cleanly without them.
 var ciExemptTools = map[string]string{
 	"atuin":             "optional shell-history tool; its integration test skips when absent and CI does not install it",
+	"claude":            "Claude Code CLI; the relay mod's loader check skips when absent, and the static $-spelling test runs everywhere",
 	"engram":            "the live half of the memory contract runs on a throwaway store only where engram is installed; the simulated binary runs everywhere",
 	"codex":             "OpenAI Codex CLI; the agentcfg real-CLI check skips when absent and CI does not install it",
 	"delta":             "optional diff pager; its test skips when absent and CI does not install it",

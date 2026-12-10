@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"testing"
 )
 
@@ -32,6 +33,40 @@ func TestRelayModLogic(t *testing.T) {
 	out, err := exec.Command(node, "--test", filepath.Join(repo, relayMod, "hooks", "logic.test.js")).CombinedOutput()
 	if err != nil {
 		t.Fatalf("node --test failed: %v\n%s", err, out)
+	}
+}
+
+// The mods loader refuses a module that reads a noun of `$` as a value
+// (`if ($.model)`), so the whole relay silently stops loading.
+func TestRelayModSpellsDollarAtTheCallSite(t *testing.T) {
+	use := regexp.MustCompile(`\$\.`)
+	call := regexp.MustCompile(`^\$\.\w+\.\w+\(`)
+	for _, f := range []string{"register.js", "logic.js"} {
+		b, err := os.ReadFile(filepath.Join(repo, relayMod, "hooks", f))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i, line := range strings.Split(string(b), "\n") {
+			if strings.HasPrefix(strings.TrimSpace(line), "//") {
+				continue
+			}
+			for _, at := range use.FindAllStringIndex(line, -1) {
+				if !call.MatchString(line[at[0]:]) {
+					t.Errorf("%s:%d: $ is not spelled $.noun.method(...): %s", f, i+1, strings.TrimSpace(line))
+				}
+			}
+		}
+	}
+}
+
+func TestRelayModValidates(t *testing.T) {
+	claude, err := exec.LookPath("claude")
+	if err != nil {
+		t.Skip("claude not installed")
+	}
+	out, err := exec.Command(claude, "plugin", "validate", filepath.Join(repo, relayMod)).CombinedOutput()
+	if err != nil {
+		t.Fatalf("claude plugin validate failed: %v\n%s", err, out)
 	}
 }
 
