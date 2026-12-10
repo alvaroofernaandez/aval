@@ -82,3 +82,43 @@ type PaneResizeParams struct {
 	Dir   string `json:"dir"`
 	Delta int    `json:"delta"`
 }
+
+// WorkspaceNewParams make workspace ID called Name; an empty ID is w<N>, N the
+// first free number. An id used by any workspace, tab, pane or terminal is
+// ErrBadRequest, and so is a blank Name.
+type WorkspaceNewParams struct {
+	ID   string `json:"id,omitempty"`
+	Name string `json:"name"`
+}
+
+// WorkspaceNewResult names the new workspace.
+type WorkspaceNewResult struct {
+	ID string `json:"id"`
+}
+
+// RenameParams set the name of the workspace or tab ID: ErrNotFound for an
+// unknown id, ErrBadRequest for a blank Name.
+type RenameParams struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+// TabNewParams make a tab in Workspace with one pane running Command in Cwd.
+// Name defaults to the command, Command to [$SHELL], else ["/bin/sh"].
+// Restart, Cols and Rows are those of RunParams.
+type TabNewParams struct {
+	Workspace string   `json:"workspace"`
+	Name      string   `json:"name,omitempty"`
+	Cwd       string   `json:"cwd"`
+	Command   []string `json:"command,omitempty"`
+	Restart   bool     `json:"restart,omitempty"`
+	Cols      int      `json:"cols,omitempty"`
+	Rows      int      `json:"rows,omitempty"`
+}
+
+// TabNewResult names the new tab, its pane and its terminal.
+type TabNewResult struct {
+	Tab      string `json:"tab"`
+	Pane     string `json:"pane"`
+	Terminal string `json:"terminal"`
+}

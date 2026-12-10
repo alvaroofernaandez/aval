@@ -241,6 +241,11 @@ var methods = map[string]method{
 	"pane.move":   (*Server).paneMove,
 	"pane.resize": (*Server).paneResize,
 
+	"workspace.new":    (*Server).workspaceNew,
+	"workspace.rename": (*Server).workspaceRename,
+	"tab.new":          (*Server).tabNew,
+	"tab.rename":       (*Server).tabRename,
+
 	"ui.show":   (*Server).uiShow,
 	"ui.answer": (*Server).uiAnswer,
 	"ui.wait":   (*Server).uiWait,

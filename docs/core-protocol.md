@@ -59,6 +59,10 @@ and the connection closes after either.
 | `usage` | none | `[{"provider", "spend_usd", "tokens", "window": "7d", "share_percent", "limit_source"}]`; `spend_usd` and `share_percent` are `null` (n/a) when not known, see [usage limits](usage-limits.md) |
 | `focus` | `{"focused": true}` | `{}` |
 | `model` | none | `{"seq": 41, "workspaces": [{"id", "name", "tabs": [{"id", "name", "layout", "panes"}]}]}`, see [the model](#the-model) |
+| `workspace.new` | `{"id": "w2", "name": "api"}`, `id` optional | `{"id": "w2"}` |
+| `workspace.rename` | `{"id": "w2", "name": "backend"}` | `{}` |
+| `tab.new` | `{"workspace": "w2", "name": "dev", "cwd": "/abs/dir", "command": ["zsh"], "restart": true, "cols": 80, "rows": 24}`, `name`, `command`, `restart`, `cols`, `rows` optional | `{"tab": "t3.tab", "pane": "t3.pane", "terminal": "t3"}` |
+| `tab.rename` | `{"id": "t3.tab", "name": "build"}` | `{}` |
 | `pane.split` | `{"pane": "t1.pane", "dir": "row", "cwd": "/abs/dir", "command": ["zsh"], "restart": true, "cols": 80, "rows": 24}`, all but `pane` and `dir` optional | `{"pane": "t2.pane", "terminal": "t2"}` |
 | `pane.close` | `{"pane": "t1.pane", "children": true}` | `{}` |
 | `pane.move` | `{"pane": "t3.pane", "target": "t1.pane", "dir": "column"}` | `{}` |
@@ -237,6 +241,20 @@ side at 50 or more of 1000. An unknown pane, or a `target` that is not in the ta
 `pane`, is `not_found`; a `dir` that is not `row` or `column`, or no split in that
 direction holding the pane, is `bad_request`. A closing core answers `internal`. Every
 change publishes `model.changed`. All were added within version 1.
+
+### Workspaces and tabs
+
+`workspace.new` makes an empty workspace. Without `id` it is `w<N>`, N the first free
+number; an id already used by any workspace, tab, pane or terminal, or a blank `name`,
+is `bad_request`. `workspace.rename` and `tab.rename` set a name: an unknown id is
+`not_found` (a workspace id given to `tab.rename` too), a blank `name` `bad_request`.
+
+`tab.new` makes a tab with one pane running a new terminal, in an existing workspace
+(an unknown one is `not_found`; only `run` creates a workspace). `name` defaults to the
+command, `command` to `[$SHELL]` as the core process reads it, else `["/bin/sh"]`;
+`restart`, `cols` and `rows` are those of `run`, as in `pane.split`. A command that does
+not start is `spawn`. No method closes a workspace or a tab: a tab goes with its last
+pane, a workspace stays. All were added within version 1.
 
 ## Events
 

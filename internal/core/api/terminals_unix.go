@@ -232,12 +232,16 @@ func (s *Server) addTab(id model.ID, p RunParams) error {
 		}
 	}
 	x := model.Terminal{ID: id, Cwd: p.Cwd, Command: p.Command, NoRestart: !p.Restart, ParentID: model.ID(p.Parent)}
-	tab := model.Event{Op: model.OpTab, Workspace: ws, Tab: id + ".tab", Pane: id + ".pane",
-		Name: strings.Join(p.Command, " "), Terminal: &x}
+	return s.newTab(ws, strings.Join(p.Command, " "), x)
+}
+
+// newTab records terminal x as alive in a new tab of workspace ws. Hold s.mu.
+func (s *Server) newTab(ws model.ID, name string, x model.Terminal) error {
+	tab := model.Event{Op: model.OpTab, Workspace: ws, Tab: x.ID + ".tab", Pane: x.ID + ".pane", Name: name, Terminal: &x}
 	if err := s.apply(tab); err != nil {
 		return err
 	}
-	return s.apply(model.Event{Op: model.OpState, Pane: id + ".pane", State: model.Alive})
+	return s.apply(model.Event{Op: model.OpState, Pane: x.ID + ".pane", State: model.Alive})
 }
 
 // running returns the process of terminal id: ErrNotRunning when it has
