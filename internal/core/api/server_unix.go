@@ -277,8 +277,7 @@ func (s *Server) handle(nc *net.UnixConn) {
 	defer func() {
 		s.mu.Lock()
 		delete(s.conns, c)
-		delete(s.subs, c)
-		s.dropWatches(c)
+		s.unsubscribe(c)
 		if c.focused {
 			s.focused.Add(-1)
 		}

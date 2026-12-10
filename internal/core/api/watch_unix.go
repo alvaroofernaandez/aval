@@ -102,8 +102,10 @@ func (s *Server) unwatch(root string, w *rootWatch, c *conn) {
 	}
 }
 
-// dropWatches ends every watch of c, when it hangs up. Hold s.mu.
-func (s *Server) dropWatches(c *conn) {
+// unsubscribe ends the subscription of c and every watch it holds, when it
+// hangs up. Hold s.mu.
+func (s *Server) unsubscribe(c *conn) {
+	delete(s.subs, c)
 	for root, w := range s.watches {
 		if w.conns[c] {
 			s.unwatch(root, w, c)
