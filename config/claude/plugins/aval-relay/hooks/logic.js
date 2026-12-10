@@ -201,9 +201,9 @@ export function withCompactionWindow(usage, detailed) {
 
 // Handoff note (issue #71). aval answers a boundary clear with note_prompt when
 // relay.note is on; the mod then asks `$.model.fork` for the note in the
-// background. `$.model.fork`, its argument and its result are UNVERIFIED
-// against a live session: the result is read leniently and the whole path is
-// skipped when the call does not exist. Nothing here is awaited by the clear.
+// background. Its result (`isAnswered`, `text`, `usage`, or `reason`) is in the
+// mods API types; the note it writes is UNVERIFIED against a live session.
+// Nothing here is awaited by the clear.
 export const NOTE_TIMEOUT_MS = 90000;
 
 /** The instruction for the fork when aval answers a clear with one, else null. */
@@ -226,6 +226,7 @@ export async function forkNote(fork, prompt, opts = {}) {
   });
   try {
     const r = (await Promise.race([Promise.resolve().then(() => fork(prompt)), timeout])) || {};
+    if (r.isAnswered === false) return { error: String(r.reason), latency_ms: now() - started };
     const usage = r.usage || {};
     const out = {
       text: typeof r.text === "string" ? r.text : "",

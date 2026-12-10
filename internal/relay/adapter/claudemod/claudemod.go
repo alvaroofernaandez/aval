@@ -24,8 +24,8 @@ const Source = "exact"
 // resubmit at a turn boundary (S6).
 //
 // Fork is the mods API's background model call, `$.model.fork`. It is
-// UNVERIFIED against a live session (owner checklist of #71): the mod only
-// uses it when the call exists, so a host without it yields no note.
+// called directly, since the mods loader refuses `$` read as a value; the note
+// it writes is UNVERIFIED against a live session (owner checklist of #71).
 var Capabilities = relay.Capabilities{Compaction: relay.CompactionReplace, Inject: true, Session: relay.SessionRestart, Fork: true}
 
 // ErrMalformed is returned for input that is not a mod envelope.
