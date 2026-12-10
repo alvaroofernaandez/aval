@@ -18,6 +18,11 @@ const (
 	EvResync     = "terminal.resync" // Seq: reset the emulator; the terminal's replay starts at Seq
 )
 
+// Events is the name of every event the server pushes, as hello reports them.
+func Events() []string {
+	return []string{EvOutput, EvAgentState, EvGap, EvModel, EvExit, EvDiff, EvResync, EvUIShown}
+}
+
 // Event is a line the server pushes to a subscribed client. It has no id.
 type Event struct {
 	Event    string       `json:"event"`

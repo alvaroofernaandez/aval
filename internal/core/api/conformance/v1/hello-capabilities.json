@@ -1,0 +1,10 @@
+{
+  "doc": "The hello answer may carry build, methods and events besides the version; the client ignores what it does not know and is connected.",
+  "client": [],
+  "script": [
+    {"recv": {"id": "@a", "method": "hello", "params": {"version": 1}}},
+    {"send": {"id": "@a", "result": {"version": 1, "build": "0.6.0", "methods": ["hello", "ls", "model"], "events": ["agent.state", "model.changed"], "unknown": true}}},
+    {"close": true}
+  ],
+  "expect": [{"connect": "ok"}]
+}

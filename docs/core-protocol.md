@@ -31,11 +31,26 @@ The first request must be `hello` with `{"version": 1}`; the answer repeats the 
 version. Any other first request gets `handshake`, a different version gets `version`,
 and the connection closes after either.
 
+The result carries more than the version. Each field is additive: the protocol version
+stays 1 and a client ignores the fields it does not know.
+
+| Field | Meaning |
+| --- | --- |
+| `build` | the core's build version (`0.6.0`), `dev` for a source build |
+| `methods` | every method the core serves, sorted, `hello` included |
+| `events` | every event the core pushes, as in [Events](#events) |
+
+A client finds out whether the core is new enough without calling a method and reading
+`bad_request: unknown method`: the minimum core is the one whose `methods` contains what
+the client calls (and whose `events` contains what it waits for). Otherwise it tells the
+person to update aval. A request with other fields than `version` still works, and an old
+client that sends `{"version": 1}` and reads only `version` is unaffected.
+
 ## Methods
 
 | Method | Params | Result |
 | --- | --- | --- |
-| `hello` | `{"version": 1}` | `{"version": 1}` |
+| `hello` | `{"version": 1}` | `{"version": 1, "build": "0.6.0", "methods": ["agents", "hello", ...], "events": ["agent.state", ...]}`, see [Handshake](#handshake) |
 | `ls` | none | `[{"id", "command", "cwd", "state", "exit_code", "parent", "workspace"}]` |
 | `run` | `{"command": ["sh", "-c", "..."], "cwd": "/abs/dir", "parent": "t1", "workspace": "task-a", "restart": true}` | `{"id": "t1"}` |
 | `send` | `{"id": "t1", "data": "<base64>"}` | `{}`, bytes typed as they are |

@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io/fs"
+	"maps"
 	"net"
 	"os"
 	"path/filepath"
@@ -26,6 +27,7 @@ type Options struct {
 	StateDir string // holds the lock and the model's store
 	Socket   string // where to listen; see SocketPath
 	Spawn    Spawner
+	Build    string // the core's build version, reported by hello; empty: "dev"
 
 	// Spend is the session spend in USD of the agent that runs in cwd since
 	// the given time; false when it is not known. Nil: spend is never reported.
@@ -342,7 +344,10 @@ func (s *Server) hello(params json.RawMessage) (any, *Error) {
 	if err := json.Unmarshal(params, &h); err != nil || h.Version != Version {
 		return nil, errorf(ErrVersion, "the client speaks version %d, this core %d", h.Version, Version)
 	}
-	return Hello{Version: Version}, nil
+	names := slices.Sorted(maps.Keys(methods))
+	names = slices.Insert(names, 0, "hello")
+	slices.Sort(names)
+	return Hello{Version: Version, Build: cmp.Or(s.o.Build, "dev"), Methods: names, Events: Events()}, nil
 }
 
 // errNoPeerCred is an OS whose peer credentials syscall does not reach: the
