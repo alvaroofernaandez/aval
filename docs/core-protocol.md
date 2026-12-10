@@ -39,6 +39,7 @@ and the connection closes after either.
 | `ls` | none | `[{"id", "command", "cwd", "state", "exit_code", "parent", "workspace"}]` |
 | `run` | `{"command": ["sh", "-c", "..."], "cwd": "/abs/dir", "parent": "t1", "workspace": "task-a"}` | `{"id": "t1"}` |
 | `send` | `{"id": "t1", "data": "<base64>"}` | `{}`, bytes typed as they are |
+| `resize` | `{"id": "t1", "cols": 120, "rows": 40}` | `{}` |
 | `wait` | `{"id": "t1", "timeout_ms": 5000}` | the `ls` entry plus `"tail": "<base64>"` |
 | `kill` | `{"id": "t1", "children": true}` | `{}`; an exited terminal is not an error |
 | `task.new` | `{"cwd": "/abs/repo", "name": "login-fix", "base": "main"}` | `{"name", "path", "branch", "port", "workspace"}` |
@@ -57,6 +58,15 @@ and the connection closes after either.
 | `agents` | none | `[{"terminal", "state", "since", "spend_usd"}]`, most urgent first |
 | `usage` | none | `[{"provider", "spend_usd", "tokens", "window": "7d", "share_percent", "limit_source"}]`; `spend_usd` and `share_percent` are `null` (n/a) when not known, see [usage limits](usage-limits.md) |
 | `focus` | `{"focused": true}` | `{}` |
+
+`resize` sets the size of a running terminal in cells; the program gets `SIGWINCH`
+as with any terminal. `cols` and `rows` are 1 to 65535; one that is missing or out of
+range is `bad_request`, an unknown terminal `not_found` and one that has exited
+`not_running`. `run` takes the same `cols` and `rows`, both or neither (one alone is
+`bad_request`), so the first output is already at that size; without them the PTY
+keeps the size of the system. Both were added within version 1: a client that never
+sends them is unaffected. Core does not keep the size (`ls` does not show it), so a
+client sends it again after it reconnects to a core that restarted.
 
 `parent` and `workspace` of `run` are optional (added in version 1, older clients
 are unaffected). `parent` is a terminal that is still running; the new terminal
