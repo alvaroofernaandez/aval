@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/alvaroofernaandez/aval/internal/core/api"
 	"github.com/alvaroofernaandez/aval/internal/term/pty"
 )
 
@@ -58,7 +59,7 @@ func (r *recSink) output() string {
 
 func TestPTYTerminalRunsOnATerminal(t *testing.T) {
 	r := newRecSink()
-	term, err := spawnPTY([]string{"sh", "-c", "read l; [ -t 0 ] && echo tty $l; exit 3"}, t.TempDir(), r)
+	term, err := spawnPTY([]string{"sh", "-c", "read l; [ -t 0 ] && echo tty $l; exit 3"}, t.TempDir(), api.Size{}, r)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,7 +76,7 @@ func TestPTYTerminalRunsOnATerminal(t *testing.T) {
 
 func TestPTYKillTakesTheWholeProcessGroup(t *testing.T) {
 	r := newRecSink()
-	term, err := spawnPTY([]string{"sh", "-c", "sleep 60 & echo child $!; wait"}, "", r)
+	term, err := spawnPTY([]string{"sh", "-c", "sleep 60 & echo child $!; wait"}, "", api.Size{}, r)
 	if err != nil {
 		t.Fatal(err)
 	}

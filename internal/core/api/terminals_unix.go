@@ -136,7 +136,7 @@ func (s *Server) run(_ *conn, params json.RawMessage) (any, *Error) {
 	if err != nil {
 		return nil, errorf(ErrInternal, "%v", err)
 	}
-	t, err := s.o.Spawn(p.Command, p.Cwd, sink{s, id})
+	t, err := s.o.Spawn(p.Command, p.Cwd, Size{}, sink{s, id})
 	if err != nil {
 		s.exited(id, 127)
 		return nil, errorf(ErrSpawn, "%s: %v", p.Command[0], err)

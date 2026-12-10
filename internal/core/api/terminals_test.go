@@ -35,6 +35,8 @@ func (f *fakeTerm) Kill() error {
 	return nil
 }
 
+func (f *fakeTerm) Resize(uint16, uint16) error { return nil }
+
 func (f *fakeTerm) exit(code int) {
 	f.mu.Lock()
 	done := f.done
@@ -58,7 +60,7 @@ type fakes struct {
 	terms []*fakeTerm
 }
 
-func (fs *fakes) spawn(cmd []string, _ string, sink api.Sink) (api.Terminal, error) {
+func (fs *fakes) spawn(cmd []string, _ string, _ api.Size, sink api.Sink) (api.Terminal, error) {
 	if cmd[0] == "missing" {
 		return nil, errors.New("exec: not found")
 	}

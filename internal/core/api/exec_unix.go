@@ -14,7 +14,7 @@ import (
 // PTY: stdout and stderr reach the sink as output, Write feeds stdin. aval ctl
 // serve runs terminals on PTYs; Exec is for byte-exact output, as tests want,
 // and a program that wants a terminal sees none.
-func Exec(cmd []string, cwd string, sink Sink) (Terminal, error) {
+func Exec(cmd []string, cwd string, _ Size, sink Sink) (Terminal, error) {
 	c := exec.Command(cmd[0], cmd[1:]...)
 	c.Dir = cwd
 	c.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
@@ -44,6 +44,9 @@ func (t execTerm) Write(p []byte) (int, error) { return t.in.Write(p) }
 
 // Kill ends the whole process group, so a shell takes its children with it.
 func (t execTerm) Kill() error { return syscall.Kill(-t.c.Process.Pid, syscall.SIGKILL) }
+
+// Resize does nothing: a program on pipes has no terminal size.
+func (t execTerm) Resize(uint16, uint16) error { return nil }
 
 type sinkWriter struct{ s Sink }
 

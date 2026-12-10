@@ -17,7 +17,7 @@ const ptyRing = 1 << 20
 
 // spawnPTY is the core's Spawner: cmd on a PTY session (internal/term/pty).
 // Output and agent states reach sink; the exit comes last, after every state.
-func spawnPTY(cmd []string, cwd string, sink api.Sink) (api.Terminal, error) {
+func spawnPTY(cmd []string, cwd string, _ api.Size, sink api.Sink) (api.Terminal, error) {
 	c := exec.Command(cmd[0], cmd[1:]...)
 	c.Dir = cwd
 	states := newStateHandoff(sink)
@@ -54,6 +54,8 @@ type ptyTerm struct {
 }
 
 func (t ptyTerm) Write(p []byte) (int, error) { return t.s.Write(p) }
+
+func (t ptyTerm) Resize(rows, cols uint16) error { return t.s.Resize(rows, cols) }
 
 // Kill ends the program's whole process group: the PTY makes it a session
 // leader, so the group is its pid and agent children go with it.
