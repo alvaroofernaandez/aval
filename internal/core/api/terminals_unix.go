@@ -44,6 +44,7 @@ func (s *Server) apply(e model.Event) error {
 		return err
 	}
 	s.model = m
+	e.Seq = s.store.Seq()
 	s.publish(Event{Event: EvModel, Change: &e})
 	return nil
 }
