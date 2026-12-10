@@ -6,6 +6,8 @@ the short reference. Protocol version: **1**.
 
 ## Transport
 
+The transport is a unix socket, not stdio; see the [2026-12-10 amendment to ADR 0008](adr/0008-process-boundary-core-memory-desktop.md#2026-12-10).
+
 - A unix socket, mode `0600`: `$XDG_RUNTIME_DIR/aval/core.sock` when that variable is an
   absolute path, else `core.sock` in the state dir (`$XDG_STATE_HOME/aval/core/`, by
   default `~/.local/state/aval/core/`). Windows named pipes are not built.

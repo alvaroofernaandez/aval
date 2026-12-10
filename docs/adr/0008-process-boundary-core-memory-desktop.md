@@ -69,3 +69,35 @@ No repository imports another's Go code.
   or `ui`.
 - The extraction criteria (one minor release with no protocol break) are
   checked when the move is proposed; the move itself is an amendment here.
+
+## Amendments
+
+### 2026-12-10
+
+The decision above stays as written; this entry records what the protocol
+became in the code, so this repository and aval-desktop state the same
+boundary. Three phrases read differently now:
+
+- **"a versioned JSON-RPC protocol over stdio"** (Decision). The core protocol
+  is JSON lines over a unix socket. One UTF-8 JSON object per line, `\n`
+  terminated, at most 1 MiB. Requests are `{"id","method","params"}`;
+  responses are `{"id","result"}` or `{"id","error":{"code","message"}}` with a
+  string `code`; events are `{"event":...}`. It is not JSON-RPC 2.0: there is
+  no `jsonrpc` member. The socket has mode 0600 and lives at
+  `$XDG_RUNTIME_DIR/aval/core.sock`, else `core.sock` in the state dir; the
+  server also checks the peer's uid. Windows named pipes are not built.
+- **"it starts `aval` and speaks the protocol"** (Desktop). `aval ctl serve` is
+  one long-running process per user and state dir (an exclusive lock on
+  `core.lock`), not a child per client. A client connects to the socket, and
+  starts `aval ctl serve` itself only when nothing answers.
+- **"negotiated at start-up"** (Versioning). The first request is `hello` with
+  an integer `version`, matched exactly: another value gets the `version`
+  error and the connection closes. It is a check, not a selection among
+  versions.
+
+Stdio still applies where an agent is the client, the "MCP-compatible" part of
+the decision: the MCP servers `aval ctl ui-mcp` and `aval relay mcp`, and
+`aval acp` (JSON-RPC, see [ADR 0017](0017-acp-clients-are-hand-rolled.md)).
+The conformance suite (`aval ctl conformance --protocol 1`) is unchanged as
+the correctness rule. Evidence: [core-protocol.md](../core-protocol.md) and
+`internal/core/api`.
