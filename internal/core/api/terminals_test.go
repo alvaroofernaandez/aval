@@ -12,6 +12,7 @@ import (
 
 	"github.com/alvaroofernaandez/aval/internal/core/api"
 	"github.com/alvaroofernaandez/aval/internal/core/client"
+	"github.com/alvaroofernaandez/aval/internal/core/model"
 )
 
 // fakeTerm is a terminal with no process: the test drives its sink and reads
@@ -249,5 +250,76 @@ func TestAWaiterThatHangsUpIsReleased(t *testing.T) {
 	}
 	if got := ls(t, dial(t, sock)); got[0].State != "alive" {
 		t.Errorf("t1 %s, want alive: the hang-up must not touch the terminal", got[0].State)
+	}
+}
+
+func TestTerminalExitFollowsTheLastOutputAndTheStateEvent(t *testing.T) {
+	var fs fakes
+	sock := start(t, api.Options{Spawn: fs.spawn})
+	all, only2 := dial(t, sock), dial(t, sock)
+	if err := all.Subscribe(); err != nil {
+		t.Fatal(err)
+	}
+	if err := only2.Subscribe("t2"); err != nil {
+		t.Fatal(err)
+	}
+	c := dial(t, sock)
+	run(t, c, "ok")
+	run(t, c, "fail")
+	fs.term(0).sink.Output([]byte("bye"))
+	fs.term(0).exit(0)
+	fs.term(1).sink.Output([]byte("oops"))
+	fs.term(1).exit(3)
+
+	type seen struct {
+		event, terminal, state string
+		code                   int
+	}
+	collect := func(c *client.Conn, exits int) []seen {
+		var out []seen
+		stop := time.AfterFunc(5*time.Second, func() { c.Close() }) // a missing terminal.exit must fail, not hang
+		defer stop.Stop()
+		for exits > 0 {
+			e, err := c.Next()
+			if err != nil {
+				t.Fatalf("waiting for terminal.exit after %+v: %v", out, err)
+			}
+			s := seen{event: e.Event, terminal: e.Terminal, code: -1}
+			switch {
+			case e.Event == api.EvExit:
+				exits--
+				if e.ExitCode == nil {
+					t.Fatalf("terminal.exit without exit_code: %+v", e)
+				}
+				s.code = *e.ExitCode
+			case e.Event == api.EvModel && e.Change.Op == model.OpState && e.Change.State == model.Exited:
+				s.terminal, s.state = string(e.Change.Pane), string(e.Change.State)
+			case e.Event == api.EvOutput:
+			default:
+				continue
+			}
+			out = append(out, s)
+		}
+		return out
+	}
+	want := []seen{
+		{"terminal.output", "t1", "", -1},
+		{"model.changed", "t1.pane", "exited", -1},
+		{"terminal.exit", "t1", "", 0},
+		{"terminal.output", "t2", "", -1},
+		{"model.changed", "t2.pane", "exited", -1},
+		{"terminal.exit", "t2", "", 3},
+	}
+	if got := collect(all, 2); !reflect.DeepEqual(got, want) {
+		t.Errorf("unfiltered subscriber:\n got %+v\nwant %+v", got, want)
+	}
+	got := collect(only2, 1)
+	for _, s := range got {
+		if s.event == api.EvExit && s.terminal != "t2" {
+			t.Errorf("subscriber of t2 got %+v", s)
+		}
+	}
+	if n := len(got); n == 0 || got[n-1] != want[5] {
+		t.Errorf("subscriber of t2 saw %+v, want it to end with %+v", got, want[5])
 	}
 }

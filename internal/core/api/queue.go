@@ -13,6 +13,7 @@ const (
 	EvAgentState = "agent.state"     // State, From, At, SpendUSD: the agent's change of state in the terminal
 	EvGap        = "terminal.gap"    // Dropped: outputs of the terminal lost here to backpressure
 	EvModel      = "model.changed"   // Change: the model event applied
+	EvExit       = "terminal.exit"   // ExitCode: the terminal's program ended, after its last output; never dropped
 	EvResync     = "terminal.resync" // Seq: reset the emulator; the terminal's replay starts at Seq
 )
 
@@ -28,6 +29,7 @@ type Event struct {
 	Kind     string       `json:"kind,omitempty"`      // agent.state: why a blocked agent waits: permission, question or auth
 	Msg      string       `json:"msg,omitempty"`       // agent.state: what a blocked agent asks
 	Tool     string       `json:"tool,omitempty"`      // agent.state: the tool of an "approve <Tool>: ..." msg
+	ExitCode *int         `json:"exit_code,omitempty"` // terminal.exit: a pointer so 0 is sent
 	Dropped  int          `json:"dropped,omitempty"`
 	Seq      int64        `json:"seq,omitempty"` // terminal.output, terminal.resync: offset of the first byte
 	Change   *model.Event `json:"change,omitempty"`
