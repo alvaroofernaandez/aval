@@ -1,0 +1,35 @@
+{
+  "title": "Resize a terminal over the protocol",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · core resize", "title": "Terminals get the size of their pane", "lede": "Today every terminal starts at 0 by 0, so full-screen programs draw wrong. A client will tell core the size.", "note": "What changes for the desktop user."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "Programs do not know how big they are", "items": [
+      {"title": "Size is 0 by 0", "text": "stty size prints 0 0 in a new terminal.", "tone": "warn"},
+      {"title": "Full-screen apps break", "text": "Editors and agents draw in the wrong place.", "tone": "warn"},
+      {"title": "No way to fix it", "text": "No protocol method reaches the PTY size.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "How it works", "title": "Start at size, then follow the pane", "items": [
+      {"title": "run with cols and rows", "text": "First output is already at the right size."},
+      {"title": "resize on every change", "text": "The client sends id, cols and rows."},
+      {"title": "Core tells the PTY", "text": "The kernel signals the program (SIGWINCH).", "tone": "good"}
+    ]},
+    {"layout": "checklist", "eyebrow": "What is guaranteed", "title": "Clear errors and no side effects", "items": [
+      {"title": "Unknown terminal", "text": "not_found."},
+      {"title": "Exited terminal", "text": "not_running."},
+      {"title": "Bad or missing size", "text": "bad_request, range 1 to 65535."},
+      {"title": "Other terminals", "text": "Their size never changes."}
+    ]},
+    {"layout": "section", "eyebrow": "Part two", "title": "Inside: how it is built", "lede": "Where the size travels."},
+    {"layout": "flow", "eyebrow": "The pieces", "title": "From the socket to the PTY", "items": [
+      {"title": "resize method", "text": "Validates and finds the terminal."},
+      {"title": "Terminal.Resize", "text": "New method on the terminal seam."},
+      {"title": "PTY session", "text": "Sets the window size.", "tone": "good"}
+    ]},
+    {"layout": "table", "eyebrow": "Decisions taken", "title": "Why it is built this way", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["Stay in protocol version 1", "The change only adds a method and params", "Bumping the version"],
+      ["Do not store the size in the model", "The desktop resends it on connect", "A new model event"],
+      ["Spawner takes a size", "The PTY must start at size", "Resize right after start"]
+    ]},
+    {"layout": "closing", "eyebrow": "Next step", "title": "Write the failing resize test", "lede": "Unknown method first, then the code."}
+  ]
+}
