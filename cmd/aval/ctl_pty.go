@@ -17,11 +17,11 @@ const ptyRing = 1 << 20
 
 // spawnPTY is the core's Spawner: cmd on a PTY session (internal/term/pty).
 // Output and agent states reach sink; the exit comes last, after every state.
-func spawnPTY(cmd []string, cwd string, _ api.Size, sink api.Sink) (api.Terminal, error) {
+func spawnPTY(cmd []string, cwd string, size api.Size, sink api.Sink) (api.Terminal, error) {
 	c := exec.Command(cmd[0], cmd[1:]...)
 	c.Dir = cwd
 	states := newStateHandoff(sink)
-	sess, err := pty.Start(c, ptyRing, states.push)
+	sess, err := pty.StartSize(c, size.Rows, size.Cols, ptyRing, states.push)
 	if err != nil {
 		states.close()
 		return nil, err

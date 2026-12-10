@@ -144,3 +144,32 @@ func TestStatesNeverBlockThePTYReader(t *testing.T) {
 		t.Errorf("%d states reached the core, want all 10000 in order", n)
 	}
 }
+
+func TestPTYStartsAtTheSizeAsked(t *testing.T) {
+	r := newRecSink()
+	if _, err := spawnPTY([]string{"sh", "-c", "stty size"}, t.TempDir(), api.Size{Rows: 30, Cols: 100}, r); err != nil {
+		t.Fatal(err)
+	}
+	r.exit(t)
+	if got := r.output(); !strings.Contains(got, "30 100") {
+		t.Errorf("output %q, want stty size to print 30 100", got)
+	}
+}
+
+func TestPTYResizeReachesTheProgram(t *testing.T) {
+	r := newRecSink()
+	term, err := spawnPTY([]string{"sh"}, t.TempDir(), api.Size{Rows: 30, Cols: 100}, r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := term.Resize(25, 90); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := term.Write([]byte("stty size; exit\n")); err != nil {
+		t.Fatal(err)
+	}
+	r.exit(t)
+	if got := r.output(); !strings.Contains(got, "25 90") {
+		t.Errorf("output %q, want stty size to print 25 90 after the resize", got)
+	}
+}

@@ -15,9 +15,13 @@ type unixPty struct {
 	cmd  *exec.Cmd
 }
 
-// startPty runs cmd on a new Unix PTY.
-func startPty(cmd *exec.Cmd) (Pty, error) {
-	ptmx, err := pty.Start(cmd)
+// startPty runs cmd on a new Unix PTY, at rows by cols unless both are 0.
+func startPty(cmd *exec.Cmd, rows, cols uint16) (Pty, error) {
+	var size *pty.Winsize
+	if rows != 0 || cols != 0 {
+		size = &pty.Winsize{Rows: rows, Cols: cols}
+	}
+	ptmx, err := pty.StartWithSize(cmd, size)
 	if err != nil {
 		return nil, err
 	}

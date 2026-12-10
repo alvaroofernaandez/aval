@@ -98,7 +98,7 @@ func (s *seen) waitFor(t *testing.T, want string) {
 
 func startContract(t *testing.T) (Pty, *seen) {
 	t.Helper()
-	p, err := startPty(helperCmd("contract"))
+	p, err := startPty(helperCmd("contract"), 0, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -161,7 +161,7 @@ func TestPtyContractCloseEndsTheProgramAndTheOutput(t *testing.T) {
 }
 
 func TestPtyContractStartFailsForAMissingProgram(t *testing.T) {
-	p, err := startPty(exec.Command("aval-no-such-program-for-the-pty-contract"))
+	p, err := startPty(exec.Command("aval-no-such-program-for-the-pty-contract"), 0, 0)
 	if err == nil {
 		_ = p.Kill()
 		_ = p.Close()
