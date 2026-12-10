@@ -9,6 +9,12 @@ list GoReleaser generates from conventional commits (see [docs/releasing.md](doc
 This file keeps a short, dated summary per release and links the notes; the section
 "Before v0.1.0" is the history before versions existed.
 
+## v0.7.0 (2026-12-10)
+
+[Release notes](docs/releases/v0.7.0.md) · [Notas en español](docs/releases/v0.7.0.es.md)
+
+The core protocol gains what a desktop client needs, all within version 1 and with no breaking changes. `model` returns every workspace, tab, layout tree and pane and each `model.changed` carries a `seq`; `pane.split`, `pane.close`, `pane.move`, `pane.resize`, `workspace.new`, `workspace.rename`, `tab.new` and `tab.rename` change the layout (#409, #411; PRs #426, #428, #430). `resize` and a size on `run` set a terminal's PTY, and `run --restart` (`aval ctl run --restart`) brings a terminal back after a core restart. `agent.state` and `agents` carry `kind`, `msg` and `tool` of a blocked prompt, `ui.ls` lists the open panels, `terminal.exit` reports a program's end by terminal id, and `review.watch` with `diff.changed` reports changed uncommitted work (PRs #423 to #431). `hello` reports `build`, `methods` and `events` (#413, PR #434); the methods table grew from 22 to 35 rows, the events table from 6 to 8 and the conformance cases from 7 to 12 files. ADR 0008 is amended to the unix socket with JSON lines (#414, PR #433) and ADR 0011 records the GPUI spike go (PR #422). Fix: the Claude Code mods loader refused the relay mod for reading `$.model` as a value, so the mod now calls `$.model.fork` directly (PR #432). Dependencies: bubbletea 1.3.11, lipgloss 1.1.1, `golang.org/x/sys` 0.50.0 and `actions/setup-node` 7.2.0 (PRs #420, #421). Unrun: the relay live checks of #393 (the note written by `$.model.fork` is unverified on a live session), the cost of the diff poller on a large repository, and a hand run of the mod under the loader.
+
 ## v0.6.0 (2026-12-08)
 
 [Release notes](docs/releases/v0.6.0.md) · [Notas en español](docs/releases/v0.6.0.es.md)
