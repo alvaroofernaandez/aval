@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/alvaroofernaandez/aval/internal/core/model"
 )
@@ -184,4 +185,93 @@ func (s *Server) paneResize(_ *conn, params json.RawMessage) (any, *Error) {
 		return nil, e
 	}
 	return struct{}{}, nil
+}
+
+// workspaceNew makes an empty workspace.
+func (s *Server) workspaceNew(_ *conn, params json.RawMessage) (any, *Error) {
+	var p WorkspaceNewParams
+	if e := decode(params, &p); e != nil {
+		return nil, e
+	}
+	if strings.TrimSpace(p.Name) == "" {
+		return nil, errorf(ErrBadRequest, "a workspace needs a name")
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed {
+		return nil, errorf(ErrInternal, "aval core is closing")
+	}
+	id := model.ID(p.ID)
+	for n := 1; id == ""; n++ {
+		if w := model.ID(fmt.Sprintf("w%d", n)); s.model.Free(w) {
+			id = w
+		}
+	}
+	if err := s.apply(model.Event{Op: model.OpWorkspace, Workspace: id, Name: p.Name}); err != nil {
+		return nil, modelErr(err)
+	}
+	return WorkspaceNewResult{ID: string(id)}, nil
+}
+
+func (s *Server) workspaceRename(_ *conn, params json.RawMessage) (any, *Error) {
+	var p RenameParams
+	if e := decode(params, &p); e != nil {
+		return nil, e
+	}
+	if e := s.change(model.Event{Op: model.OpRename, Workspace: model.ID(p.ID), Name: p.Name}); e != nil {
+		return nil, e
+	}
+	return struct{}{}, nil
+}
+
+func (s *Server) tabRename(_ *conn, params json.RawMessage) (any, *Error) {
+	var p RenameParams
+	if e := decode(params, &p); e != nil {
+		return nil, e
+	}
+	if e := s.change(model.Event{Op: model.OpRename, Tab: model.ID(p.ID), Name: p.Name}); e != nil {
+		return nil, e
+	}
+	return struct{}{}, nil
+}
+
+// tabNew makes a tab with one pane running a new terminal.
+func (s *Server) tabNew(_ *conn, params json.RawMessage) (any, *Error) {
+	var p TabNewParams
+	if e := decode(params, &p); e != nil {
+		return nil, e
+	}
+	size, e := runSize(p.Cols, p.Rows)
+	if e != nil {
+		return nil, e
+	}
+	if s.o.Spawn == nil {
+		return nil, errorf(ErrSpawn, "this core starts no terminals")
+	}
+	if len(p.Command) == 0 {
+		p.Command = shell()
+	}
+	if p.Name == "" {
+		p.Name = strings.Join(p.Command, " ")
+	}
+	s.mu.Lock()
+	if s.closed {
+		s.mu.Unlock()
+		return nil, errorf(ErrInternal, "aval core is closing")
+	}
+	id := model.ID(fmt.Sprintf("t%d", s.next))
+	s.next++
+	l := &live{pane: id + ".pane", done: make(chan struct{}), cwd: p.Cwd, at: s.now(), restart: p.Restart}
+	err := s.newTab(model.ID(p.Workspace), p.Name, model.Terminal{ID: id, Cwd: p.Cwd, Command: p.Command, NoRestart: !p.Restart})
+	if err == nil {
+		s.live[id] = l
+	}
+	s.mu.Unlock()
+	if err != nil {
+		return nil, modelErr(err)
+	}
+	if e := s.launch(id, l, p.Command, p.Cwd, size); e != nil {
+		return nil, e
+	}
+	return TabNewResult{Tab: string(id + ".tab"), Pane: string(id + ".pane"), Terminal: string(id)}, nil
 }

@@ -279,6 +279,9 @@ func (m Model) fresh(ids ...ID) bool {
 	return true
 }
 
+// Free reports whether id is set and used by no workspace, tab, pane or terminal.
+func (m Model) Free(id ID) bool { return m.fresh(id) }
+
 // hasParent reports whether x names no parent, or one that is a terminal of m.
 func (m Model) hasParent(x Terminal) bool {
 	if x.ParentID == "" {
