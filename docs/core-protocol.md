@@ -58,6 +58,7 @@ and the connection closes after either.
 | `agents` | none | `[{"terminal", "state", "since", "spend_usd"}]`, most urgent first |
 | `usage` | none | `[{"provider", "spend_usd", "tokens", "window": "7d", "share_percent", "limit_source"}]`; `spend_usd` and `share_percent` are `null` (n/a) when not known, see [usage limits](usage-limits.md) |
 | `focus` | `{"focused": true}` | `{}` |
+| `model` | none | `{"seq": 41, "workspaces": [{"id", "name", "tabs": [{"id", "name", "layout", "panes"}]}]}`, see [the model](#the-model) |
 
 `resize` sets the size of a running terminal in cells; the program gets `SIGWINCH`
 as with any terminal. `cols` and `rows` are 1 to 65535; one that is missing or out of
@@ -195,6 +196,23 @@ user scope through `claude mcp add-json` (`aval sync --dry-run` only prints the 
 a server of that name that aval did not create is left alone). The tool
 returns `{"id", "rev", "answer"}`; a `stale` failure tells the agent to show the panel again.
 
+## The model
+
+`model` returns every workspace, tab, layout tree and pane, so a client never
+re-implements layout logic. `layout` is a leaf `{"pane": "t1.pane"}` or a split
+`{"dir": "row|column", "ratio": 500, "a": {...}, "b": {...}}` (`ratio` in thousandths
+for the first side). `panes` maps each pane id to its terminal: `{"id", "cwd",
+"command", "size": {"cols", "rows"}, "state", "no_restart", "parent_id",
+"exit_code"}`, all keys always present. It has no `tail`: up to 16 KiB per terminal
+would pass the 1 MiB line limit with many terminals; get output from `subscribe`
+with `replay`. `seq` is the seq of the last journaled model event and survives a
+core restart. Added within version 1.
+
+Every `model.changed` carries `change.seq`, the seq of that event. To follow the
+model without a gap or a duplicate: subscribe, call `model`, then drop each
+`model.changed` whose `change.seq` is not above the `seq` of the result. A client
+that sees a `change.seq` more than one above the last it applied calls `model` again.
+
 ## Events
 
 | Event | Fields | Meaning |
@@ -204,7 +222,7 @@ returns `{"id", "rev", "answer"}`; a `stale` failure tells the agent to show the
 | `terminal.gap` | `terminal`, `dropped` | that many outputs of the terminal were dropped here |
 | `terminal.resync` | `terminal`, `seq` | replay subscribers only: reset your emulator; the terminal.output events that follow restart at `seq` |
 | `ui.shown` | `ui` (`id`, `kind`, `rev`, `payload`) | a panel was shown or shown again; sent to every subscriber |
-| `model.changed` | `change` (a model event) | the persistent model changed; sent to every subscriber |
+| `model.changed` | `change` (a model event, with `change.seq`) | the persistent model changed; sent to every subscriber |
 
 Events of one kind and terminal arrive in the order they happened. An `agent.state`
 is reported after the output that carried it was read, but it can reach a client a

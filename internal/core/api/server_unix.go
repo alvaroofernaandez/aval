@@ -235,6 +235,8 @@ var methods = map[string]method{
 
 	"resize": (*Server).resize,
 
+	"model": (*Server).modelSnapshot,
+
 	"ui.show":   (*Server).uiShow,
 	"ui.answer": (*Server).uiAnswer,
 	"ui.wait":   (*Server).uiWait,

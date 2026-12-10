@@ -1,0 +1,29 @@
+{
+  "doc": "model answers {seq, workspaces}: a workspace holds tabs, a tab a layout tree and its panes by id; a pane has no tail and its keys are always present. The client passes the result through unchanged.",
+  "client": [{"call": "model"}],
+  "script": [
+    {"recv": {"id": "@a", "method": "hello", "params": {"version": 1}}},
+    {"send": {"id": "@a", "result": {"version": 1}}},
+    {"recv": {"id": "@b", "method": "model"}},
+    {"send": {"id": "@b", "result": {"seq": 6, "workspaces": [
+      {"id": "bg", "name": "background", "tabs": [
+        {"id": "t1.tab", "name": "sh", "layout": {"dir": "row", "ratio": 400, "a": {"pane": "t1.pane"}, "b": {"pane": "t2.pane"}}, "panes": {
+          "t1.pane": {"id": "t1", "cwd": "/w", "command": ["sh"], "size": {"cols": 80, "rows": 24}, "state": "alive", "no_restart": false, "parent_id": "", "exit_code": 0},
+          "t2.pane": {"id": "t2", "cwd": "/w", "command": ["sh"], "size": {"cols": 0, "rows": 0}, "state": "exited", "no_restart": true, "parent_id": "t1", "exit_code": 1}
+        }}
+      ]}
+    ]}}},
+    {"close": true}
+  ],
+  "expect": [
+    {"connect": "ok"},
+    {"result": {"seq": 6, "workspaces": [
+      {"id": "bg", "name": "background", "tabs": [
+        {"id": "t1.tab", "name": "sh", "layout": {"dir": "row", "ratio": 400, "a": {"pane": "t1.pane"}, "b": {"pane": "t2.pane"}}, "panes": {
+          "t1.pane": {"id": "t1", "cwd": "/w", "command": ["sh"], "size": {"cols": 80, "rows": 24}, "state": "alive", "no_restart": false, "parent_id": "", "exit_code": 0},
+          "t2.pane": {"id": "t2", "cwd": "/w", "command": ["sh"], "size": {"cols": 0, "rows": 0}, "state": "exited", "no_restart": true, "parent_id": "t1", "exit_code": 1}
+        }}
+      ]}
+    ]}}
+  ]
+}

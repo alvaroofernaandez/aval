@@ -1,0 +1,37 @@
+{
+  "title": "Layout over the core protocol",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · core layout methods", "title": "The desktop draws the layout; the core owns it", "lede": "A client can read every workspace, tab and split pane and change them, without keeping layout logic of its own.", "note": "Issue 409, plus the restart flag of issue 411."},
+    {"layout": "statement", "eyebrow": "First, one word", "title": "The model is the single truth", "lede": "Workspaces, tabs, a tree of splits and the terminal in each pane, kept by the core and saved to disk."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "Today a client can only start a one-pane tab", "items": [
+      {"title": "No way to read it", "text": "Nothing returns the layout tree.", "tone": "warn"},
+      {"title": "No way to change it", "text": "Split, close, move and resize exist but no method calls them.", "tone": "warn"},
+      {"title": "Logic would be copied", "text": "The desktop would re-implement splits in Rust.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "How a client uses it", "title": "Subscribe, read once, follow the changes", "items": [
+      {"title": "Subscribe", "text": "Start receiving model.changed events."},
+      {"title": "Call model", "text": "Get the whole picture and its seq."},
+      {"title": "Drop old events", "text": "Ignore any change with seq not above it.", "tone": "good"},
+      {"title": "Call a method", "text": "Split, close, move, resize, rename or add."}
+    ]},
+    {"layout": "section", "eyebrow": "Part two", "title": "Inside: how it is built", "lede": "Three small pull requests, each with its tests."},
+    {"layout": "flow", "eyebrow": "The pieces", "title": "Three chained pull requests", "items": [
+      {"title": "1. Read the model", "text": "Rename op, store seq, the model method."},
+      {"title": "2. Pane methods", "text": "Split, close, move, resize.", "tone": "good"},
+      {"title": "3. Tabs and workspaces", "text": "New and rename, with restart on tab.new."}
+    ]},
+    {"layout": "table", "eyebrow": "Decisions taken", "title": "Why it is built this way", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["No tail in model", "16 KiB per terminal would pass the 1 MiB line limit", "Sending every tail"],
+      ["Wait for the exit record, then close the pane", "Closing first would make the exit event fail", "Closing at once"],
+      ["Always-present keys in panes", "Clients read fixed shapes", "Omitting empty values"]
+    ]},
+    {"layout": "checklist", "eyebrow": "What is guaranteed", "title": "What every method keeps", "items": [
+      {"title": "Additive", "text": "Protocol version 1 is unchanged for old clients."},
+      {"title": "One event each", "text": "Every change publishes model.changed with its seq."},
+      {"title": "Stable errors", "text": "not_found, bad_request, spawn, has_children."},
+      {"title": "Layout survives restart", "text": "A second core on the same dir returns the same model."}
+    ]},
+    {"layout": "closing", "eyebrow": "Next step", "title": "Start with the model method", "lede": "It unblocks the desktop reading the layout."}
+  ]
+}
