@@ -1,0 +1,24 @@
+{
+  "title": "Lecturas del core para el escritorio",
+  "lang": "es",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · #416", "title": "El escritorio pregunta al core en vez de leer ficheros", "lede": "Decks, planes, memoria, ejecuciones y uso de 5 horas, servidos por el protocolo del core.", "note": "Qué cambia: aval desktop puede mostrar estos tableros sin copiar lógica."},
+    {"layout": "cards", "eyebrow": "El problema", "title": "Hoy el escritorio no tiene de dónde leer", "items": [
+      {"title": "Leería texto de la CLI", "text": "Frágil: cualquier cambio de formato lo rompe.", "tone": "warn"},
+      {"title": "O ficheros internos", "text": "Duplicaría reglas que ya viven en Go.", "tone": "warn"},
+      {"title": "Cinco tableros esperan", "text": "Plan, decks, kanban, memoria y uso.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "El camino", "title": "Cuatro entregas encadenadas", "items": [
+      {"title": "Decks y planes", "text": "decks.ls y plan.ls.", "tone": "good"},
+      {"title": "Memoria", "text": "memory.search, con forma estable para cuando se separe."},
+      {"title": "Ejecuciones", "text": "runs.ls y el evento run.changed."},
+      {"title": "Ventana de 5 horas", "text": "usage.window; cierra #416."}
+    ]},
+    {"layout": "table", "eyebrow": "Decisiones", "title": "Por qué así", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
+      ["Solo lectura", "Escribir sigue en la CLI, en una terminal del escritorio", "Métodos que escriben"],
+      ["Fuentes inyectadas en Options", "El core no puede importar internal/agent", "Romper la regla de arquitectura"],
+      ["Sondeo de runs cada segundo, solo con suscriptores", "Otro proceso escribe el almacén", "Cambiar aval run --task (hipótesis)"]
+    ]},
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "decks.ls y plan.ls", "lede": "Empieza cuando hello con capacidades (#434) esté en main."}
+  ]
+}
