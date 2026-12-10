@@ -64,3 +64,9 @@ type ReviewSendResult struct {
 	Terminal string `json:"terminal"`
 	Sent     int    `json:"sent"`
 }
+
+// ReviewWatchParams name the repository holding Cwd, for review.watch and
+// review.unwatch.
+type ReviewWatchParams struct {
+	Cwd string `json:"cwd"`
+}

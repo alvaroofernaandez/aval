@@ -40,8 +40,9 @@ type Options struct {
 	Now       func() time.Time
 	ReplayMax int // bytes of output kept per terminal for replay; DefaultReplayMax when 0
 
-	connClosed func()     // called when a connection is done; tests set it
-	peerUID    func() int // the uid allowed to connect: os.Getuid unless a test sets it
+	connClosed func()                          // called when a connection is done; tests set it
+	pollHook   func(root string, started bool) // called as a repository poller starts or stops; tests set it
+	peerUID    func() int                      // the uid allowed to connect: os.Getuid unless a test sets it
 }
 
 // Server is aval core behind its socket. It owns the model: every change is
@@ -61,6 +62,7 @@ type Server struct {
 	replayMax int
 	panels    map[string]*panel // generative UI panels by id; memory only
 	review    reviewState
+	watches   map[string]*rootWatch // diff.changed pollers by repository root
 	nextPanel int
 	next      int   // the number of the next terminal id
 	failed    error // the first change that could not be recorded
@@ -235,10 +237,12 @@ var methods = map[string]method{
 
 	"resize": (*Server).resize,
 
-	"ui.show":   (*Server).uiShow,
-	"ui.ls":     (*Server).uiLs,
-	"ui.answer": (*Server).uiAnswer,
-	"ui.wait":   (*Server).uiWait,
+	"ui.show":        (*Server).uiShow,
+	"review.watch":   (*Server).reviewWatch,
+	"review.unwatch": (*Server).reviewUnwatch,
+	"ui.ls":          (*Server).uiLs,
+	"ui.answer":      (*Server).uiAnswer,
+	"ui.wait":        (*Server).uiWait,
 
 	"task.new": (*Server).taskNew,
 	"task.ls":  (*Server).taskLs,
@@ -274,6 +278,7 @@ func (s *Server) handle(nc *net.UnixConn) {
 		s.mu.Lock()
 		delete(s.conns, c)
 		delete(s.subs, c)
+		s.dropWatches(c)
 		if c.focused {
 			s.focused.Add(-1)
 		}
