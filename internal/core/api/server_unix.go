@@ -235,7 +235,11 @@ var methods = map[string]method{
 
 	"resize": (*Server).resize,
 
-	"model": (*Server).modelSnapshot,
+	"model":       (*Server).modelSnapshot,
+	"pane.split":  (*Server).paneSplit,
+	"pane.close":  (*Server).paneClose,
+	"pane.move":   (*Server).paneMove,
+	"pane.resize": (*Server).paneResize,
 
 	"ui.show":   (*Server).uiShow,
 	"ui.answer": (*Server).uiAnswer,
