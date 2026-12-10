@@ -29,7 +29,13 @@ type Session struct {
 // Start runs cmd on a new PTY, keeping the newest ringSize bytes of output.
 // onState, if not nil, is called from the pump for every OSC 7501 report.
 func Start(cmd *exec.Cmd, ringSize int, onState func(State)) (*Session, error) {
-	p, err := startPty(cmd)
+	return StartSize(cmd, 0, 0, ringSize, onState)
+}
+
+// StartSize is Start with the PTY at rows by cols from the first byte; 0 by 0
+// keeps the default size of the system.
+func StartSize(cmd *exec.Cmd, rows, cols uint16, ringSize int, onState func(State)) (*Session, error) {
+	p, err := startPty(cmd, rows, cols)
 	if err != nil {
 		return nil, err
 	}

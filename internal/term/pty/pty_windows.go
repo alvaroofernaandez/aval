@@ -5,6 +5,7 @@ package pty
 import (
 	"errors"
 	"fmt"
+	"math"
 	"os"
 	"os/exec"
 	"sync"
@@ -37,8 +38,9 @@ type conPty struct {
 	closeOnce sync.Once
 }
 
-// startPty runs cmd (Path, Args, Dir and Env) on a new ConPTY.
-func startPty(cmd *exec.Cmd) (Pty, error) {
+// startPty runs cmd (Path, Args, Dir and Env) on a new ConPTY, at rows by cols
+// unless both are 0.
+func startPty(cmd *exec.Cmd, rows, cols uint16) (Pty, error) {
 	if cmd.Err != nil {
 		return nil, cmd.Err
 	}
@@ -53,6 +55,9 @@ func startPty(cmd *exec.Cmd) (Pty, error) {
 	}
 	var console windows.Handle
 	size := windows.Coord{X: conptyCols, Y: conptyRows}
+	if rows != 0 || cols != 0 {
+		size = windows.Coord{X: int16(min(cols, math.MaxInt16)), Y: int16(min(rows, math.MaxInt16))}
+	}
 	err := windows.CreatePseudoConsole(size, inRead, outWrite, 0, &console)
 	// The console holds its own references to the ends it uses.
 	windows.CloseHandle(inRead)
@@ -167,7 +172,7 @@ func (p *conPty) Read(b []byte) (int, error)  { return p.out.Read(b) }
 func (p *conPty) Write(b []byte) (int, error) { return p.in.Write(b) }
 
 func (p *conPty) Resize(rows, cols uint16) error {
-	size := windows.Coord{X: int16(cols), Y: int16(rows)}
+	size := windows.Coord{X: int16(min(cols, math.MaxInt16)), Y: int16(min(rows, math.MaxInt16))}
 	return windows.ResizePseudoConsole(p.console, size)
 }
 

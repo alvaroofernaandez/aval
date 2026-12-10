@@ -6,7 +6,7 @@ import "testing"
 // (Unix PTY or ConPTY). tests/pty_budget_test.go holds it under 50 ms.
 func BenchmarkPtyStart(b *testing.B) {
 	for b.Loop() {
-		p, err := startPty(helperCmd("contract"))
+		p, err := startPty(helperCmd("contract"), 0, 0)
 		if err != nil {
 			b.Fatal(err)
 		}
