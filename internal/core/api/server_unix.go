@@ -247,6 +247,7 @@ var methods = map[string]method{
 	"tab.rename":       (*Server).tabRename,
 
 	"ui.show":   (*Server).uiShow,
+	"ui.ls":     (*Server).uiLs,
 	"ui.answer": (*Server).uiAnswer,
 	"ui.wait":   (*Server).uiWait,
 

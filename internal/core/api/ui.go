@@ -51,3 +51,13 @@ type UIWaitParams struct {
 type UIWaitResult struct {
 	Answer json.RawMessage `json:"answer"`
 }
+
+// UIListItem is a panel in the ui.ls result: Answered says whether its current
+// revision has an answer.
+type UIListItem struct {
+	ID       string          `json:"id"`
+	Kind     string          `json:"kind"`
+	Rev      int             `json:"rev"`
+	Payload  json.RawMessage `json:"payload"`
+	Answered bool            `json:"answered"`
+}

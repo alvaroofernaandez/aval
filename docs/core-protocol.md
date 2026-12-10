@@ -53,6 +53,7 @@ and the connection closes after either.
 | `review.send` | `{"cwd", "machine", "workspace": "bg", "tab": "t1.tab", "terminal": "t1"}` | `{"terminal": "t1", "sent": 2}` |
 | `subscribe` | `{"terminals": ["t1"], "replay": true}`, empty for every terminal, `replay` optional | `{}`, then events |
 | `ui.show` | `{"id": "u1", "kind": "form", "payload": {...}}`, `id` empty for a new panel | `{"id": "u1", "rev": 1}` |
+| `ui.ls` | none | `[{"id", "kind", "rev", "payload", "answered"}]`, in creation order; `ui.shown` is not replayed, so a late client calls it after `subscribe`; panels are lost when core restarts |
 | `ui.answer` | `{"id": "u1", "rev": 1, "answer": {...}}` | `{}` |
 | `ui.wait` | `{"id": "u1", "rev": 1, "timeout_ms": 5000}` | `{"answer": {...}}` |
 | `agents` | none | `[{"terminal", "state", "since", "spend_usd", "kind", "msg", "tool"}]`, most urgent first; `kind`, `msg` and `tool` as in `agent.state`, absent unless the state came with them |
