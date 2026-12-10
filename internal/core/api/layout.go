@@ -40,3 +40,45 @@ type PaneInfo struct {
 	ParentID  string     `json:"parent_id"`
 	ExitCode  int        `json:"exit_code"`
 }
+
+// SplitParams split Pane along Dir ("row" or "column"): the new pane goes
+// second at ratio 500. Cwd defaults to the target terminal's, Command to
+// [$SHELL], else ["/bin/sh"]. Restart, Cols and Rows are those of RunParams.
+type SplitParams struct {
+	Pane    string   `json:"pane"`
+	Dir     string   `json:"dir"`
+	Cwd     string   `json:"cwd,omitempty"`
+	Command []string `json:"command,omitempty"`
+	Restart bool     `json:"restart,omitempty"`
+	Cols    int      `json:"cols,omitempty"`
+	Rows    int      `json:"rows,omitempty"`
+}
+
+// SplitResult names the new pane and its terminal.
+type SplitResult struct {
+	Pane     string `json:"pane"`
+	Terminal string `json:"terminal"`
+}
+
+// PaneCloseParams close Pane. A running terminal is killed first, with the
+// rules of KillParams: ErrHasChildren unless Children is set. Closing the last
+// pane of a tab closes the tab.
+type PaneCloseParams struct {
+	Pane     string `json:"pane"`
+	Children bool   `json:"children,omitempty"`
+}
+
+// PaneMoveParams move Pane next to Target, in the same tab, along Dir.
+type PaneMoveParams struct {
+	Pane   string `json:"pane"`
+	Target string `json:"target"`
+	Dir    string `json:"dir"`
+}
+
+// PaneResizeParams grow Pane by Delta thousandths along Dir; a negative Delta
+// shrinks it. Each side of a split keeps at least model.RatioMin.
+type PaneResizeParams struct {
+	Pane  string `json:"pane"`
+	Dir   string `json:"dir"`
+	Delta int    `json:"delta"`
+}
