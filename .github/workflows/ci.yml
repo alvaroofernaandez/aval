@@ -45,9 +45,13 @@ jobs:
       # them. Versions are pinned: nothing "latest" runs in CI.
       - name: install test tools (linux)
         if: runner.os == 'Linux'
+        # Retried: the runner's apt mirror sometimes serves an index without universe.
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq tmux zsh nano ncurses-term
+          for attempt in 1 2 3; do
+            sudo apt-get update -qq && sudo apt-get install -y -qq tmux zsh nano ncurses-term && break
+            [ "$attempt" -lt 3 ] || exit 1
+            sleep 15
+          done
           sudo locale-gen es_ES.UTF-8
       - name: install test tools (macos)
         if: runner.os == 'macOS'
@@ -150,8 +154,11 @@ jobs:
       - name: install the Secret Service (linux)
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq gnome-keyring libsecret-tools dbus-user-session
+          for attempt in 1 2 3; do
+            sudo apt-get update -qq && sudo apt-get install -y -qq gnome-keyring libsecret-tools dbus-user-session && break
+            [ "$attempt" -lt 3 ] || exit 1
+            sleep 15
+          done
       # A private session bus with the login keyring created and unlocked by a
       # throwaway password (an empty one creates no collection, so secret-tool
       # asks a GUI prompter for one and fails), then started as the service.
