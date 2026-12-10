@@ -80,6 +80,7 @@ client that sends `{"version": 1}` and reads only `version` is unaffected.
 | `focus` | `{"focused": true}` | `{}` |
 | `decks.ls` | `{"cwd": "/abs/repo"}` | `[{"name", "spec", "pdf", "stale", "built"}]`, sorted by name; the `*.deck.json` of `<repo>/docs/decks/` and `~/Documents/aval/decks/<project>/`; `pdf` is `null` until built and `built` (the PDF's modification time, RFC 3339) is then absent; `stale` is true when the spec is newer than its PDF; `[]` without decks; `bad_request` outside a repository |
 | `memory.search` | `{"query": "socket", "project": "aval", "type": "decision", "limit": 20}`, `project`, `type` and `limit` optional | `[{"id", "project", "type", "scope", "title", "content", "topic_key", "created_at"}]`, newest first, from the store `aval memory search` uses; `topic_key` is absent unless set and `created_at` (RFC 3339) unless the store predates it; `limit` is 20 by default and at most 100; hits that would take the line past 1 MiB are left out, oldest first; a blank `query` or a negative `limit` is `bad_request`, a store failure `internal` |
+| `runs.ls` | none | `[{"id", "file", "item", "path", "branch", "terminal", "state", "started"}]`, oldest first, the run store `aval run --list` shows; `state` is `preparing`, `running`, `waiting`, `blocked`, `done` or `stopped`; changes arrive as [`run.changed`](#run-changes) |
 | `plan.ls` | `{"cwd": "/abs/repo"}` | `[{"file": "odd/tasks/x.md", "items": [{"id": "T1", "done": true, "text"}]}]`, one entry per `odd/tasks/*.md` of the repository holding `cwd`, items read as `aval run --task` reads them; `bad_request` outside a repository |
 | `model` | none | `{"seq": 41, "workspaces": [{"id", "name", "tabs": [{"id", "name", "layout", "panes"}]}]}`, see [the model](#the-model) |
 | `workspace.new` | `{"id": "w2", "name": "api"}`, `id` optional | `{"id": "w2"}` |
@@ -287,6 +288,7 @@ pane, a workspace stays. All were added within version 1.
 | `agent.state` | `terminal`, `state`, `from`, `at`, `spend_usd`, `kind`, `msg`, `tool` | the agent's state in that terminal, as the PTY layer parses it from the output (#11): `working`, `blocked`, `done`, `idle` (`error` and `clear` are passed on too). `from` is the state before (absent for the first one), `at` the time of the change (RFC 3339), `spend_usd` the agent's spend since its terminal started (absent when unknown). A `blocked` state may carry what the agent asks: `kind` (`permission`, `question` or `auth`), `msg` (up to 2048 bytes, invalid UTF-8 replaced) and `tool`, the word after `approve ` and before `:` in `msg` (`Bash`; absent when `msg` has another shape, such as `trust this folder`: only Claude Code's wording is observed). A state reported without a `msg` carries none of the three, so they are cleared by the next state. Answering the prompt is still `send` |
 | `terminal.exit` | `terminal`, `exit_code` | the terminal's program ended (`exit_code` 0 is sent). Sent to the subscribers whose `terminals` filter matches, after the terminal's last `terminal.output` and after the `model.changed` `state` event that records the exit; never dropped. Prefer it to that `state` event, which names the pane (`t1.pane`), not the terminal, and carries the tail. Not sent when core closes and will run the terminal again |
 | `diff.changed` | `root` | the uncommitted changes of the repository at `root` changed; sent only to the connections that called `review.watch` on it |
+| `run.changed` | `run`, `removed` | a run of `aval run --task` was added, changed state or was removed (`aval run --clean`); `run` is the `runs.ls` entry (as it was, when `removed` is true); sent to every subscriber, never dropped, see [Run changes](#run-changes) |
 | `terminal.gap` | `terminal`, `dropped` | that many outputs of the terminal were dropped here |
 | `terminal.resync` | `terminal`, `seq` | replay subscribers only: reset your emulator; the terminal.output events that follow restart at `seq` |
 | `ui.shown` | `ui` (`id`, `kind`, `rev`, `payload`) | a panel was shown or shown again; sent to every subscriber |
@@ -302,7 +304,7 @@ A `wait` whose client hangs up is dropped; the terminal keeps running.
 
 Each subscriber has a queue of 256 events. When it is full, the oldest
 `terminal.output` becomes a `terminal.gap` in place (or is merged into the gap just
-before it), so a slow client loses output, never order. `agent.state`, `terminal.exit`, `model.changed`
+before it), so a slow client loses output, never order. `agent.state`, `terminal.exit`, `run.changed`, `model.changed`
 and gaps are never dropped: a queue holding only those closes the connection instead.
 A client that never reads never slows the core or the other clients.
 
@@ -317,6 +319,16 @@ listed file (a second edit of an already modified file leaves the status unchang
 `root` is the repository top level as git prints it. A hang-up drops the connection's
 watches; the poller stops with the last watch. A watch ends with core (not persisted).
 The polling cost on a large repository is unmeasured (hypothesis: it is acceptable).
+
+## Run changes
+
+`aval run --task` writes the run store from another process, so core looks at the store
+once per second while at least one connection is subscribed and stops with the last one
+(hypothesis: polling; the alternative is that command calling core on each transition).
+A run that appears, whose record changes, or whose file is deleted sends one `run.changed`
+(`removed: true` for a deletion, `run` holding the last record), so a change reaches a
+subscriber within about a second. A subscriber sees changes from its `subscribe` on, not
+the runs that already existed: it calls `runs.ls` after subscribing.
 
 ## Replay and the lossless stream
 

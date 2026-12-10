@@ -1,5 +1,7 @@
 package api
 
+import "time"
+
 // DecksLsParams ask for the decks of the repository holding Cwd.
 type DecksLsParams struct {
 	Cwd string `json:"cwd"`
@@ -31,6 +33,19 @@ type PlanItem struct {
 type PlanInfo struct {
 	File  string     `json:"file"`
 	Items []PlanItem `json:"items"`
+}
+
+// RunInfo is one run of the run store: runs.ls lists them and run.changed
+// carries one. State is preparing, running, waiting, blocked, done or stopped.
+type RunInfo struct {
+	ID       string    `json:"id"`
+	File     string    `json:"file"`
+	Item     string    `json:"item"`
+	Path     string    `json:"path"`
+	Branch   string    `json:"branch"`
+	Terminal string    `json:"terminal"`
+	State    string    `json:"state"`
+	Started  time.Time `json:"started"`
 }
 
 // The limit of a memory.search result: the default when the request has none

@@ -20,3 +20,9 @@ func WithPollers(o Options, f func(root string, started bool)) Options {
 	o.pollHook = f
 	return o
 }
+
+// WithRunPoller calls f(true) when the runs poller starts and f(false) when it stops.
+func WithRunPoller(o Options, f func(started bool)) Options {
+	o.runPollHook = f
+	return o
+}

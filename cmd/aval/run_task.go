@@ -8,7 +8,6 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
-	"path/filepath"
 	"strings"
 	"text/tabwriter"
 
@@ -45,7 +44,7 @@ func runTask(args []string, c cmdIO) error {
 	}
 	cores := coreAgents{*sock}
 	r := &corerun.Runner{
-		Store:     corerun.Store{Dir: filepath.Join(filepath.Dir(dir), "runs")},
+		Store:     corerun.Store{Dir: coreRunsDir(c.env)},
 		Worktrees: corerun.Git{Dir: wd},
 		Agents:    cores,
 		Notifier:  desktopNotifier{c},

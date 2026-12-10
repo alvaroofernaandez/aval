@@ -62,6 +62,29 @@ func TestAQueueOfStatesOnlyRefusesTheNextEvent(t *testing.T) {
 	}
 }
 
+func TestAFullQueueNeverDropsARunChanged(t *testing.T) {
+	q := newQueue()
+	run := &RunInfo{ID: "a", State: "running"}
+	for i := range QueueMax + 50 {
+		e := out("t1", fmt.Sprint(i))
+		if i == QueueMax/2 {
+			e = Event{Event: EvRun, Run: run}
+		}
+		if !q.push(e) {
+			t.Fatalf("push %d refused with outputs left to drop", i)
+		}
+	}
+	kept := 0
+	for _, e := range q.pop() {
+		if e.Event == EvRun && e.Run == run {
+			kept++
+		}
+	}
+	if kept != 1 {
+		t.Errorf("run.changed kept %d times, want exactly once: only terminal.output may be dropped", kept)
+	}
+}
+
 func TestAFullQueueNeverDropsATerminalExit(t *testing.T) {
 	q := newQueue()
 	code := 3

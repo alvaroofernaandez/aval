@@ -33,8 +33,10 @@ func (s *Server) subscribe(c *conn, params json.RawMessage) (any, *Error) {
 			sub.only[t] = true
 		}
 	}
+	base := s.runSnapshot() // before the answer, so a run that changes right after it is seen
 	s.mu.Lock()
 	s.subs[c] = sub
+	s.syncRuns(base)
 	if p.Replay { // queued under the lock, so no output slips between the replay and the live stream
 		for _, x := range s.terminals() {
 			if sub.only == nil || sub.only[string(x.ID)] {
