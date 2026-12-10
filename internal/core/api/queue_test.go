@@ -61,3 +61,26 @@ func TestAQueueOfStatesOnlyRefusesTheNextEvent(t *testing.T) {
 		t.Error("a queue full of states took one more: it must refuse, never drop a state")
 	}
 }
+
+func TestAFullQueueNeverDropsATerminalExit(t *testing.T) {
+	q := newQueue()
+	code := 3
+	for i := range QueueMax + 50 {
+		e := out("t1", fmt.Sprint(i))
+		if i == QueueMax/2 {
+			e = Event{Event: EvExit, Terminal: "t1", ExitCode: &code}
+		}
+		if !q.push(e) {
+			t.Fatalf("push %d refused with outputs still in the queue", i)
+		}
+	}
+	exits := 0
+	for _, e := range q.pop() {
+		if e.Event == EvExit && *e.ExitCode == 3 {
+			exits++
+		}
+	}
+	if exits != 1 {
+		t.Errorf("%d terminal.exit left, want the one pushed", exits)
+	}
+}

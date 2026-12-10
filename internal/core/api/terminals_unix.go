@@ -398,6 +398,9 @@ func (s *Server) exited(id model.ID, code int) {
 	if err != nil && s.failed == nil {
 		s.failed = fmt.Errorf("api: recording the exit of %s: %w", id, err)
 	}
+	if e.State == model.Exited { // not a core that closes and will run it again
+		s.publish(Event{Event: EvExit, Terminal: string(id), ExitCode: &code})
+	}
 	close(l.done)
 }
 

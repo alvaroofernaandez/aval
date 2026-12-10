@@ -263,6 +263,7 @@ pane, a workspace stays. All were added within version 1.
 | --- | --- | --- |
 | `terminal.output` | `terminal`, `data` (base64), `seq` | bytes the terminal printed; `seq` is the offset of the first byte, absent for 0 |
 | `agent.state` | `terminal`, `state`, `from`, `at`, `spend_usd`, `kind`, `msg`, `tool` | the agent's state in that terminal, as the PTY layer parses it from the output (#11): `working`, `blocked`, `done`, `idle` (`error` and `clear` are passed on too). `from` is the state before (absent for the first one), `at` the time of the change (RFC 3339), `spend_usd` the agent's spend since its terminal started (absent when unknown). A `blocked` state may carry what the agent asks: `kind` (`permission`, `question` or `auth`), `msg` (up to 2048 bytes, invalid UTF-8 replaced) and `tool`, the word after `approve ` and before `:` in `msg` (`Bash`; absent when `msg` has another shape, such as `trust this folder`: only Claude Code's wording is observed). A state reported without a `msg` carries none of the three, so they are cleared by the next state. Answering the prompt is still `send` |
+| `terminal.exit` | `terminal`, `exit_code` | the terminal's program ended (`exit_code` 0 is sent). Sent to the subscribers whose `terminals` filter matches, after the terminal's last `terminal.output` and after the `model.changed` `state` event that records the exit; never dropped. Prefer it to that `state` event, which names the pane (`t1.pane`), not the terminal, and carries the tail. Not sent when core closes and will run the terminal again |
 | `terminal.gap` | `terminal`, `dropped` | that many outputs of the terminal were dropped here |
 | `terminal.resync` | `terminal`, `seq` | replay subscribers only: reset your emulator; the terminal.output events that follow restart at `seq` |
 | `ui.shown` | `ui` (`id`, `kind`, `rev`, `payload`) | a panel was shown or shown again; sent to every subscriber |
@@ -278,7 +279,7 @@ A `wait` whose client hangs up is dropped; the terminal keeps running.
 
 Each subscriber has a queue of 256 events. When it is full, the oldest
 `terminal.output` becomes a `terminal.gap` in place (or is merged into the gap just
-before it), so a slow client loses output, never order. `agent.state`, `model.changed`
+before it), so a slow client loses output, never order. `agent.state`, `terminal.exit`, `model.changed`
 and gaps are never dropped: a queue holding only those closes the connection instead.
 A client that never reads never slows the core or the other clients.
 

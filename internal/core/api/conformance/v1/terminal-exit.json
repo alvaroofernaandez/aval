@@ -1,0 +1,24 @@
+{
+  "doc": "terminal.exit names the terminal and carries exit_code, 0 included. The client hands it over unchanged, in order after the terminal's last output.",
+  "client": [
+    {"call": "subscribe", "params": {"terminals": ["t1"]}},
+    {"events": 3}
+  ],
+  "script": [
+    {"recv": {"id": "@a", "method": "hello", "params": {"version": 1}}},
+    {"send": {"id": "@a", "result": {"version": 1}}},
+    {"recv": {"id": "@b", "method": "subscribe", "params": {"terminals": ["t1"]}}},
+    {"send": {"id": "@b", "result": {}}},
+    {"send": {"event": "terminal.output", "terminal": "t1", "data": "YQ=="}},
+    {"send": {"event": "terminal.exit", "terminal": "t1", "exit_code": 0}},
+    {"send": {"event": "terminal.exit", "terminal": "t2", "exit_code": 3}},
+    {"close": true}
+  ],
+  "expect": [
+    {"connect": "ok"},
+    {"result": {}},
+    {"event": {"event": "terminal.output", "terminal": "t1", "data": "YQ=="}},
+    {"event": {"event": "terminal.exit", "terminal": "t1", "exit_code": 0}},
+    {"event": {"event": "terminal.exit", "terminal": "t2", "exit_code": 3}}
+  ]
+}
