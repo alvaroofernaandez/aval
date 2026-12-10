@@ -5,6 +5,7 @@ package api
 import (
 	"bufio"
 	"cmp"
+	"context"
 	"encoding/json"
 	"errors"
 	"io/fs"
@@ -38,6 +39,10 @@ type Options struct {
 	// DeckDirs are the directories that may hold *.deck.json for the repository
 	// at root. Nil: only <root>/docs/decks.
 	DeckDirs func(root string) []string
+	// Memory searches the observations of the default memory store, newest
+	// first. An error that matches ErrBadRequest is the caller's; any other is
+	// internal. Nil: memory.search returns [].
+	Memory func(ctx context.Context, p MemorySearchParams) ([]MemoryHit, error)
 	// Notify tells the person about agents that are blocked or done; core
 	// points its Focused at the clients' focus reports. Nil: no notifications.
 	Notify *agentstate.Dispatcher
@@ -277,6 +282,8 @@ var methods = map[string]method{
 	"agents": (*Server).agents,
 	"usage":  (*Server).usage,
 	"focus":  (*Server).focus,
+
+	"memory.search": (*Server).memorySearch,
 
 	"decks.ls": (*Server).decksLs,
 	"plan.ls":  (*Server).planLs,

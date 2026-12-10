@@ -4,6 +4,7 @@ package api
 
 import (
 	"cmp"
+	"context"
 	"encoding/json"
 	"errors"
 	"io/fs"
@@ -111,6 +112,52 @@ func (s *Server) planLs(_ *conn, params json.RawMessage) (any, *Error) {
 			info.Items = append(info.Items, PlanItem{ID: it.ID, Done: it.Done, Text: it.Text})
 		}
 		out = append(out, info)
+	}
+	return out, nil
+}
+
+// memoryTimeout bounds one search of the memory store.
+const memoryTimeout = 10 * time.Second
+
+// memoryBudget is how many bytes of hits a response may carry: MaxLine less
+// room for the response envelope.
+const memoryBudget = MaxLine - 4<<10
+
+// memorySearch is the default memory store's search. Hits that would take the
+// response past MaxLine are left out, the oldest first. It reads the store: it
+// never holds s.mu.
+func (s *Server) memorySearch(_ *conn, params json.RawMessage) (any, *Error) {
+	var p MemorySearchParams
+	if e := decode(params, &p); e != nil {
+		return nil, e
+	}
+	if strings.TrimSpace(p.Query) == "" || p.Limit < 0 {
+		return nil, errorf(ErrBadRequest, "memory.search needs a query and a limit of 1 to %d", MemoryLimitMax)
+	}
+	out := []MemoryHit{}
+	if s.o.Memory == nil {
+		return out, nil
+	}
+	p.Limit = min(cmp.Or(p.Limit, MemoryLimitDefault), MemoryLimitMax)
+	ctx, cancel := context.WithTimeout(context.Background(), memoryTimeout)
+	defer cancel()
+	hits, err := s.o.Memory(ctx, p)
+	if errors.Is(err, ErrBadRequest) {
+		return nil, errorf(ErrBadRequest, "%v", err)
+	}
+	if err != nil {
+		return nil, errorf(ErrInternal, "%v", err)
+	}
+	size := 0
+	for _, h := range hits {
+		b, err := json.Marshal(h)
+		if err != nil {
+			return nil, errorf(ErrInternal, "%v", err)
+		}
+		if size += len(b) + 1; size > memoryBudget {
+			break
+		}
+		out = append(out, h)
 	}
 	return out, nil
 }

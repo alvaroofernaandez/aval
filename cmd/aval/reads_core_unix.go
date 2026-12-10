@@ -2,7 +2,16 @@
 
 package main
 
-import "path/filepath"
+import (
+	"context"
+	"errors"
+	"fmt"
+	"path/filepath"
+	"time"
+
+	"github.com/alvaroofernaandez/aval/internal/agent/memory"
+	"github.com/alvaroofernaandez/aval/internal/core/api"
+)
 
 // coreDeckDirs are the two places skills/aval-plan-deck names for a repo's
 // decks: <root>/docs/decks and ~/Documents/aval/decks/<project>. Without a
@@ -14,5 +23,34 @@ func coreDeckDirs(home string) func(root string) []string {
 			dirs = append(dirs, filepath.Join(home, "Documents", "aval", "decks", filepath.Base(root)))
 		}
 		return dirs
+	}
+}
+
+// coreMemory is memory.search: the search `aval memory search` runs, on the
+// store it opens by default, one open per call. A blank query is the caller's
+// error and still matches memory.ErrEmpty.
+func coreMemory(c cmdIO) func(context.Context, api.MemorySearchParams) ([]api.MemoryHit, error) {
+	return func(ctx context.Context, p api.MemorySearchParams) ([]api.MemoryHit, error) {
+		store, closeStore, err := openMemory(c, "")
+		if err != nil {
+			return nil, err
+		}
+		defer closeStore()
+		found, err := store.Search(ctx, memory.Query{Text: p.Query, Project: p.Project, Type: p.Type, Limit: p.Limit})
+		if errors.Is(err, memory.ErrEmpty) {
+			return nil, fmt.Errorf("%w: %w", api.ErrBadRequest, err)
+		}
+		if err != nil {
+			return nil, err
+		}
+		hits := make([]api.MemoryHit, 0, len(found))
+		for _, o := range found {
+			h := api.MemoryHit{ID: o.ID, Project: o.Project, Type: o.Type, Scope: o.Scope, Title: o.Title, Content: o.Content, TopicKey: o.TopicKey}
+			if !o.CreatedAt.IsZero() {
+				h.CreatedAt = o.CreatedAt.UTC().Format(time.RFC3339)
+			}
+			hits = append(hits, h)
+		}
+		return hits, nil
 	}
 }
