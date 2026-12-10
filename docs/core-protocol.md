@@ -78,6 +78,8 @@ client that sends `{"version": 1}` and reads only `version` is unaffected.
 | `agents` | none | `[{"terminal", "state", "since", "spend_usd", "kind", "msg", "tool"}]`, most urgent first; `kind`, `msg` and `tool` as in `agent.state`, absent unless the state came with them |
 | `usage` | none | `[{"provider", "spend_usd", "tokens", "window": "7d", "share_percent", "limit_source"}]`; `spend_usd` and `share_percent` are `null` (n/a) when not known, see [usage limits](usage-limits.md) |
 | `focus` | `{"focused": true}` | `{}` |
+| `decks.ls` | `{"cwd": "/abs/repo"}` | `[{"name", "spec", "pdf", "stale", "built"}]`, sorted by name; the `*.deck.json` of `<repo>/docs/decks/` and `~/Documents/aval/decks/<project>/`; `pdf` is `null` until built and `built` (the PDF's modification time, RFC 3339) is then absent; `stale` is true when the spec is newer than its PDF; `[]` without decks; `bad_request` outside a repository |
+| `plan.ls` | `{"cwd": "/abs/repo"}` | `[{"file": "odd/tasks/x.md", "items": [{"id": "T1", "done": true, "text"}]}]`, one entry per `odd/tasks/*.md` of the repository holding `cwd`, items read as `aval run --task` reads them; `bad_request` outside a repository |
 | `model` | none | `{"seq": 41, "workspaces": [{"id", "name", "tabs": [{"id", "name", "layout", "panes"}]}]}`, see [the model](#the-model) |
 | `workspace.new` | `{"id": "w2", "name": "api"}`, `id` optional | `{"id": "w2"}` |
 | `workspace.rename` | `{"id": "w2", "name": "backend"}` | `{}` |

@@ -35,6 +35,9 @@ type Options struct {
 	// Usage is the 7-day spend and limit share of each provider in use; the
 	// same report `aval usage --json` prints. Nil: the usage method returns [].
 	Usage func() ([]ProviderUsage, error)
+	// DeckDirs are the directories that may hold *.deck.json for the repository
+	// at root. Nil: only <root>/docs/decks.
+	DeckDirs func(root string) []string
 	// Notify tells the person about agents that are blocked or done; core
 	// points its Focused at the clients' focus reports. Nil: no notifications.
 	Notify *agentstate.Dispatcher
@@ -274,6 +277,9 @@ var methods = map[string]method{
 	"agents": (*Server).agents,
 	"usage":  (*Server).usage,
 	"focus":  (*Server).focus,
+
+	"decks.ls": (*Server).decksLs,
+	"plan.ls":  (*Server).planLs,
 }
 
 // handle serves one connection: a hello with this Version first, then any
