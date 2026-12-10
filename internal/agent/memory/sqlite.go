@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	_ "modernc.org/sqlite" // pure Go driver with FTS5, no cgo
 )
@@ -15,7 +16,10 @@ import (
 // SQLite is the own store: SQLite with an FTS5 index, in one local file. It
 // starts in-process, so a call costs milliseconds where the Engram CLI costs
 // a process and a network check.
-type SQLite struct{ db *sql.DB }
+type SQLite struct {
+	db  *sql.DB
+	now func() time.Time // the clock of created_at; time.Now unless a test sets it
+}
 
 // schema is applied on every open; each statement is idempotent.
 const schema = `
@@ -26,7 +30,8 @@ CREATE TABLE IF NOT EXISTS observations (
 	scope     TEXT NOT NULL,
 	title     TEXT NOT NULL,
 	content   TEXT NOT NULL,
-	topic_key TEXT NOT NULL DEFAULT ''
+	topic_key TEXT NOT NULL DEFAULT '',
+	created_at TEXT NOT NULL DEFAULT ''
 );
 CREATE UNIQUE INDEX IF NOT EXISTS observations_topic ON observations(project, topic_key) WHERE topic_key <> '';
 CREATE INDEX IF NOT EXISTS observations_project ON observations(project, id);
@@ -42,7 +47,18 @@ CREATE TRIGGER IF NOT EXISTS observations_au AFTER UPDATE ON observations BEGIN
 	INSERT INTO observations_fts(rowid, title, content) VALUES (new.id, new.title, new.content);
 END;`
 
-const columns = "id, project, type, scope, title, content, topic_key"
+const columns = "id, project, type, scope, title, content, topic_key, created_at"
+
+// addCreatedAt adds the column to a store written before it existed; those
+// rows keep an empty created_at, which reads as a zero CreatedAt.
+func addCreatedAt(db *sql.DB) error {
+	var n int
+	if err := db.QueryRow(`SELECT count(*) FROM pragma_table_info('observations') WHERE name = 'created_at'`).Scan(&n); err != nil || n > 0 {
+		return err
+	}
+	_, err := db.Exec(`ALTER TABLE observations ADD COLUMN created_at TEXT NOT NULL DEFAULT ''`)
+	return err
+}
 
 // OpenSQLite opens the store at path, creating the file (mode 0600) and its
 // directory (0700) when missing. A path that cannot be opened is ErrUnavailable.
@@ -66,7 +82,11 @@ func OpenSQLite(path string) (*SQLite, error) {
 			return nil, fmt.Errorf("%w: %v", ErrUnavailable, err)
 		}
 	}
-	return &SQLite{db: db}, nil
+	if err := addCreatedAt(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("%w: %v", ErrUnavailable, err)
+	}
+	return &SQLite{db: db, now: time.Now}, nil
 }
 
 // Close releases the file.
@@ -80,11 +100,11 @@ func (s *SQLite) Save(ctx context.Context, o Observation) (Observation, error) {
 	}
 	o = withDefaults(o)
 	var id int64
-	err := s.db.QueryRowContext(ctx, `INSERT INTO observations(project, type, scope, title, content, topic_key)
-		VALUES (?, ?, ?, ?, ?, ?)
+	err := s.db.QueryRowContext(ctx, `INSERT INTO observations(project, type, scope, title, content, topic_key, created_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(project, topic_key) WHERE topic_key <> '' DO UPDATE SET
 			type = excluded.type, scope = excluded.scope, title = excluded.title, content = excluded.content
-		RETURNING id`, o.Project, o.Type, o.Scope, o.Title, o.Content, o.TopicKey).Scan(&id)
+		RETURNING id`, o.Project, o.Type, o.Scope, o.Title, o.Content, o.TopicKey, s.now().UTC().Format(time.RFC3339Nano)).Scan(&id)
 	if err != nil {
 		return Observation{}, backend(err)
 	}
@@ -110,7 +130,7 @@ func (s *SQLite) Search(ctx context.Context, q Query) ([]Observation, error) {
 	if limit <= 0 {
 		limit = -1
 	}
-	return s.query(ctx, `SELECT o.id, o.project, o.type, o.scope, o.title, o.content, o.topic_key
+	return s.query(ctx, `SELECT o.id, o.project, o.type, o.scope, o.title, o.content, o.topic_key, o.created_at
 		FROM observations_fts f JOIN observations o ON o.id = f.rowid
 		WHERE observations_fts MATCH ? AND (? = '' OR o.project = ?) AND (? = '' OR o.type = ?)
 		ORDER BY o.id DESC LIMIT ?`, ftsQuery(q.Text), q.Project, q.Project, q.Type, q.Type, limit)
@@ -126,9 +146,11 @@ func (s *SQLite) query(ctx context.Context, q string, args ...any) ([]Observatio
 	for rows.Next() {
 		var o Observation
 		var id int64
-		if err := rows.Scan(&id, &o.Project, &o.Type, &o.Scope, &o.Title, &o.Content, &o.TopicKey); err != nil {
+		var created string
+		if err := rows.Scan(&id, &o.Project, &o.Type, &o.Scope, &o.Title, &o.Content, &o.TopicKey, &created); err != nil {
 			return nil, backend(err)
 		}
+		o.CreatedAt, _ = time.Parse(time.RFC3339Nano, created) // empty before created_at existed: zero
 		o.ID = strconv.FormatInt(id, 10)
 		out = append(out, o)
 	}
