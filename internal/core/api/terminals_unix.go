@@ -114,7 +114,7 @@ func (s *Server) run(_ *conn, params json.RawMessage) (any, *Error) {
 	if e := decode(params, &p); e != nil || len(p.Command) == 0 {
 		return nil, errorf(ErrBadRequest, "run needs a command")
 	}
-	size, e := runSize(p)
+	size, e := runSize(p.Cols, p.Rows)
 	if e != nil {
 		return nil, e
 	}
@@ -147,10 +147,19 @@ func (s *Server) run(_ *conn, params json.RawMessage) (any, *Error) {
 	if err != nil {
 		return nil, errorf(ErrInternal, "%v", err)
 	}
-	t, err := s.o.Spawn(p.Command, p.Cwd, size, sink{s, id})
+	if e := s.launch(id, l, p.Command, p.Cwd, size); e != nil {
+		return nil, e
+	}
+	return RunResult{ID: string(id)}, nil
+}
+
+// launch starts command for terminal id, already in the model and in s.live as
+// l. A command that does not start leaves the terminal exited with 127.
+func (s *Server) launch(id model.ID, l *live, command []string, cwd string, size Size) *Error {
+	t, err := s.o.Spawn(command, cwd, size, sink{s, id})
 	if err != nil {
 		s.exited(id, 127)
-		return nil, errorf(ErrSpawn, "%s: %v", p.Command[0], err)
+		return errorf(ErrSpawn, "%s: %v", command[0], err)
 	}
 	s.mu.Lock()
 	l.t = t
@@ -159,15 +168,15 @@ func (s *Server) run(_ *conn, params json.RawMessage) (any, *Error) {
 	if closed {
 		_ = t.Kill()
 	}
-	return RunResult{ID: string(id)}, nil
+	return nil
 }
 
-// runSize is the size p asks for: none when both Cols and Rows are 0.
-func runSize(p RunParams) (Size, *Error) {
-	if p.Cols == 0 && p.Rows == 0 {
+// runSize is the size asked for: none when both cols and rows are 0.
+func runSize(cols, rows int) (Size, *Error) {
+	if cols == 0 && rows == 0 {
 		return Size{}, nil
 	}
-	return cells(p.Rows, p.Cols)
+	return cells(rows, cols)
 }
 
 // cells is rows by cols as a Size, each 1 to 65535.
@@ -266,29 +275,36 @@ func (s *Server) kill(_ *conn, params json.RawMessage) (any, *Error) {
 	if e := decode(params, &p); e != nil {
 		return nil, e
 	}
-	t, e := s.running(p.ID)
-	if e == ErrNotRunning {
-		return struct{}{}, nil
-	}
-	if e != nil {
+	if e := s.stop(p.ID, p.Children); e != nil && e != ErrNotRunning {
 		return nil, e
 	}
-	kids := s.liveChildren(model.ID(p.ID))
-	s.markKilled(append(kids, p.ID))
-	if len(kids) > 0 && !p.Children {
-		return nil, errorf(ErrHasChildren, "%s has live children: %s", p.ID, strings.Join(kids, " "))
+	return struct{}{}, nil
+}
+
+// stop kills the running terminal id, and first its live children when
+// children is set: ErrHasChildren when there are some and it is not. A refused
+// stop leaves every terminal restartable; a stopped one is final.
+func (s *Server) stop(id string, children bool) *Error {
+	t, e := s.running(id)
+	if e != nil {
+		return e
 	}
+	kids := s.liveChildren(model.ID(id))
+	if len(kids) > 0 && !children {
+		return errorf(ErrHasChildren, "%s has live children: %s", id, strings.Join(kids, " "))
+	}
+	s.markKilled(append(kids, id))
 	for _, k := range slices.Backward(kids) { // deepest first
 		if kt, e := s.running(k); e == nil {
 			if err := kt.Kill(); err != nil {
-				return nil, errorf(ErrInternal, "%v", err)
+				return errorf(ErrInternal, "%v", err)
 			}
 		}
 	}
 	if err := t.Kill(); err != nil {
-		return nil, errorf(ErrInternal, "%v", err)
+		return errorf(ErrInternal, "%v", err)
 	}
-	return struct{}{}, nil
+	return nil
 }
 
 // markKilled makes the exit of the terminals ids final: they are not restarted.

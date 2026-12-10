@@ -168,3 +168,24 @@ func TestRestartedTerminalsStartInNumberOrderAndTheirStreamAtZero(t *testing.T) 
 		t.Errorf("first event after the restart %+v, want output new at seq 0 and no old tail", ev)
 	}
 }
+
+func TestARefusedKillDoesNotMakeARestartTerminalFinal(t *testing.T) {
+	var sp spawned
+	t.Chdir(t.TempDir())
+	stop := serve(t, api.Options{Spawn: sp.spawn})
+	c := dial(t, "core.sock")
+	id := runRestart(t, c, true, "claude")
+	if err := c.Call("run", api.RunParams{Command: []string{"sub"}, Cwd: "/w", Parent: id}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Call("kill", api.KillParams{ID: id}, nil); !errors.Is(err, api.ErrHasChildren) {
+		t.Fatalf("kill with a live child: %v, want has_children", err)
+	}
+	stop()
+
+	serve(t, api.Options{Spawn: sp.spawn})
+	got := ls(t, dial(t, "core.sock"))
+	if len(got) != 2 || got[0].ID != id || got[0].State != "alive" {
+		t.Errorf("after restart: %+v, want %s alive again", got, id)
+	}
+}
