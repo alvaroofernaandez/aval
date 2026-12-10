@@ -237,12 +237,24 @@ var methods = map[string]method{
 
 	"resize": (*Server).resize,
 
-	"ui.show":        (*Server).uiShow,
+	"model":       (*Server).modelSnapshot,
+	"pane.split":  (*Server).paneSplit,
+	"pane.close":  (*Server).paneClose,
+	"pane.move":   (*Server).paneMove,
+	"pane.resize": (*Server).paneResize,
+
+	"workspace.new":    (*Server).workspaceNew,
+	"workspace.rename": (*Server).workspaceRename,
+	"tab.new":          (*Server).tabNew,
+	"tab.rename":       (*Server).tabRename,
+
 	"review.watch":   (*Server).reviewWatch,
 	"review.unwatch": (*Server).reviewUnwatch,
-	"ui.ls":          (*Server).uiLs,
-	"ui.answer":      (*Server).uiAnswer,
-	"ui.wait":        (*Server).uiWait,
+
+	"ui.show":   (*Server).uiShow,
+	"ui.ls":     (*Server).uiLs,
+	"ui.answer": (*Server).uiAnswer,
+	"ui.wait":   (*Server).uiWait,
 
 	"task.new": (*Server).taskNew,
 	"task.ls":  (*Server).taskLs,

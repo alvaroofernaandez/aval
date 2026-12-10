@@ -136,6 +136,9 @@ func (s *Store) replay(m Model) (Model, error) {
 	return m, nil
 }
 
+// Seq is the seq of the last event the store holds.
+func (s *Store) Seq() uint64 { return s.seq }
+
 // Append writes e to the journal as the next event and syncs it. Apply e to
 // the model first: the journal holds only events that applied.
 func (s *Store) Append(e Event) error {

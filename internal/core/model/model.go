@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strings"
 )
 
 // State is where a terminal is in its lifecycle.
@@ -26,6 +27,8 @@ var (
 	ErrNoWorkspace   = errors.New("model: no such workspace")
 	ErrNoParent      = errors.New("model: no such parent terminal")
 	ErrBadTransition = errors.New("model: terminal state change not allowed")
+	ErrNoTab         = errors.New("model: no such tab")
+	ErrBadName       = errors.New("model: name is blank")
 )
 
 // Size is a terminal's size in cells.
@@ -78,6 +81,7 @@ const (
 	OpClose     Op = "close"     // close Pane; closing the last pane of a tab closes the tab
 	OpMove      Op = "move"      // move Pane next to Target, in the same tab, along Dir
 	OpResize    Op = "resize"    // grow Pane by Delta thousandths along Dir
+	OpRename    Op = "rename"    // rename Workspace or Tab to Name
 	OpState     Op = "state"     // Pane's terminal moves to State, with Code and Tail
 )
 
@@ -122,6 +126,8 @@ func (m Model) Apply(e Event) (Model, error) {
 		}
 		out.Workspaces[w].Tabs = append(out.Workspaces[w].Tabs, Tab{ID: e.Tab, Name: e.Name,
 			Layout: &Node{Pane: e.Pane}, Panes: map[ID]Terminal{e.Pane: start(*e.Terminal)}})
+	case OpRename:
+		err = out.rename(e)
 	case OpSplit, OpClose, OpMove, OpResize, OpState:
 		err = out.changePane(e)
 	default:
@@ -131,6 +137,31 @@ func (m Model) Apply(e Event) (Model, error) {
 		return m, err
 	}
 	return out, nil
+}
+
+// rename sets the name of the workspace or the tab e names, in place.
+func (m *Model) rename(e Event) error {
+	if (e.Workspace == "") == (e.Tab == "") {
+		return ErrBadID
+	}
+	if strings.TrimSpace(e.Name) == "" {
+		return ErrBadName
+	}
+	if e.Tab == "" {
+		w := slices.IndexFunc(m.Workspaces, func(w Workspace) bool { return w.ID == e.Workspace })
+		if w < 0 {
+			return ErrNoWorkspace
+		}
+		m.Workspaces[w].Name = e.Name
+		return nil
+	}
+	for i := range m.Workspaces {
+		if t := slices.IndexFunc(m.Workspaces[i].Tabs, func(t Tab) bool { return t.ID == e.Tab }); t >= 0 {
+			m.Workspaces[i].Tabs[t].Name = e.Name
+			return nil
+		}
+	}
+	return ErrNoTab
 }
 
 // changePane applies a pane event in place, in the tab holding the pane.
@@ -247,6 +278,9 @@ func (m Model) fresh(ids ...ID) bool {
 	}
 	return true
 }
+
+// Free reports whether id is set and used by no workspace, tab, pane or terminal.
+func (m Model) Free(id ID) bool { return m.fresh(id) }
 
 // hasParent reports whether x names no parent, or one that is a terminal of m.
 func (m Model) hasParent(x Terminal) bool {
