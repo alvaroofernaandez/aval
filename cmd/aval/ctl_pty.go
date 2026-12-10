@@ -107,7 +107,7 @@ func (h *stateHandoff) flush() {
 	h.queue = nil
 	h.mu.Unlock()
 	for _, s := range q {
-		h.sink.AgentState(string(s.State), api.Prompt{})
+		h.sink.AgentState(string(s.State), api.Prompt{Kind: s.Kind, Msg: s.Msg})
 	}
 }
 
