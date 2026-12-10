@@ -26,6 +26,10 @@ type live struct {
 	cwd   string
 	at    time.Time // when the terminal started
 	done  chan struct{}
+
+	restart bool // run again after a core restart
+	closing bool // core is closing: its exit is not the terminal's own
+	killed  bool // a client killed it: final even when restart is set
 }
 
 // apply applies e to the model, then appends it to the journal; the model
@@ -101,7 +105,8 @@ func info(x placed) TerminalInfo {
 }
 
 // run starts a command in a new tab of the workspace p names, bg by default.
-// Its terminal is marked NoRestart: after a core restart it comes back exited.
+// Unless p.Restart is set its terminal is marked NoRestart: after a core
+// restart it comes back exited.
 func (s *Server) run(_ *conn, params json.RawMessage) (any, *Error) {
 	var p RunParams
 	if e := decode(params, &p); e != nil || len(p.Command) == 0 {
@@ -124,7 +129,7 @@ func (s *Server) run(_ *conn, params json.RawMessage) (any, *Error) {
 	}
 	id := model.ID(fmt.Sprintf("t%d", s.next))
 	s.next++
-	l := &live{pane: id + ".pane", done: make(chan struct{}), cwd: p.Cwd, at: s.now()}
+	l := &live{pane: id + ".pane", done: make(chan struct{}), cwd: p.Cwd, at: s.now(), restart: p.Restart}
 	err := s.addTab(id, p)
 	if err == nil {
 		s.live[id] = l
@@ -175,7 +180,7 @@ func (s *Server) addTab(id model.ID, p RunParams) error {
 			return err
 		}
 	}
-	x := model.Terminal{ID: id, Cwd: p.Cwd, Command: p.Command, NoRestart: true, ParentID: model.ID(p.Parent)}
+	x := model.Terminal{ID: id, Cwd: p.Cwd, Command: p.Command, NoRestart: !p.Restart, ParentID: model.ID(p.Parent)}
 	tab := model.Event{Op: model.OpTab, Workspace: ws, Tab: id + ".tab", Pane: id + ".pane",
 		Name: strings.Join(p.Command, " "), Terminal: &x}
 	if err := s.apply(tab); err != nil {
@@ -227,6 +232,7 @@ func (s *Server) kill(_ *conn, params json.RawMessage) (any, *Error) {
 		return nil, e
 	}
 	kids := s.liveChildren(model.ID(p.ID))
+	s.markKilled(append(kids, p.ID))
 	if len(kids) > 0 && !p.Children {
 		return nil, errorf(ErrHasChildren, "%s has live children: %s", p.ID, strings.Join(kids, " "))
 	}
@@ -241,6 +247,17 @@ func (s *Server) kill(_ *conn, params json.RawMessage) (any, *Error) {
 		return nil, errorf(ErrInternal, "%v", err)
 	}
 	return struct{}{}, nil
+}
+
+// markKilled makes the exit of the terminals ids final: they are not restarted.
+func (s *Server) markKilled(ids []string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, id := range ids {
+		if l := s.live[model.ID(id)]; l != nil {
+			l.killed = true
+		}
+	}
 }
 
 // liveChildren is the ids of the running descendants of id, nearest first.
@@ -299,7 +316,9 @@ func (s *Server) wait(c *conn, params json.RawMessage) (any, *Error) {
 	return nil, ErrNotFound
 }
 
-// exited records the end of terminal id with its output tail.
+// exited records the end of terminal id with its output tail. A restartable
+// terminal that core stopped by closing is recorded alive instead, which
+// Restore turns into restoring.
 func (s *Server) exited(id model.ID, code int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -309,7 +328,11 @@ func (s *Server) exited(id model.ID, code int) {
 	}
 	delete(s.live, id)
 	s.tracker.Forget(string(id))
-	err := s.apply(model.Event{Op: model.OpState, Pane: l.pane, State: model.Exited, Code: code, Tail: slices.Clone(s.streamOf(id).tail(model.TailMax))})
+	e := model.Event{Op: model.OpState, Pane: l.pane, State: model.Exited, Code: code, Tail: slices.Clone(s.streamOf(id).tail(model.TailMax))}
+	if l.restart && l.closing && !l.killed {
+		e.State, e.Code = model.Alive, 0 // saved alive: the next core runs it again
+	}
+	err := s.apply(e)
 	if err != nil && s.failed == nil {
 		s.failed = fmt.Errorf("api: recording the exit of %s: %w", id, err)
 	}

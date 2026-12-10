@@ -33,12 +33,14 @@ var ErrHasChildren = &Error{Code: "has_children", Message: "the terminal has liv
 
 // RunParams start Command in Cwd, in the background. Parent is the terminal
 // starting it, a live one; Workspace is where its tab goes (created when it
-// does not exist), "bg" when empty.
+// does not exist), "bg" when empty. Restart runs Command again, with the same
+// id, after a core restart; without it the terminal comes back exited.
 type RunParams struct {
 	Command   []string `json:"command"`
 	Cwd       string   `json:"cwd"`
 	Parent    string   `json:"parent,omitempty"`
 	Workspace string   `json:"workspace,omitempty"`
+	Restart   bool     `json:"restart,omitempty"`
 }
 
 // RunResult names the new terminal.

@@ -90,6 +90,7 @@ func Listen(o Options) (*Server, error) {
 	if err := s.open(); err != nil {
 		return nil, errors.Join(err, lock.Close())
 	}
+	s.restart()
 	return s, nil
 }
 
@@ -172,6 +173,7 @@ func (s *Server) Close() error {
 	var kill []Terminal
 	var done []chan struct{}
 	for _, l := range s.live {
+		l.closing = true
 		if l.t != nil { // run kills the others once Spawn returns
 			kill = append(kill, l.t)
 		}
