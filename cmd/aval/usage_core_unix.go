@@ -42,20 +42,47 @@ func coreUsage(c cmdIO, home string) func() ([]api.ProviderUsage, error) {
 // providerUsage builds one row per source in the corpus, plus Claude Code and
 // Codex when they reported a limit; no other provider has rate limits to pass on.
 func providerUsage(corpus usage.Corpus, billing string, rates usage.RateLimits) []api.ProviderUsage {
+	var extra []string
+	if rates.SevenDay != nil {
+		extra = append(extra, claudeProvider)
+	}
+	if rates.Codex != nil {
+		extra = append(extra, codexProvider)
+	}
+	var out []api.ProviderUsage
+	for _, p := range providerReports(corpus, billing, rates, extra) {
+		row := providerRow(p.name, p.rep)
+		if p.name == codexProvider && row.SharePercent != nil {
+			row.LimitSource = api.LimitSessionFile
+		}
+		out = append(out, row)
+	}
+	return out
+}
+
+// providerReport is `aval usage`'s report cut to one provider's entries.
+type providerReport struct {
+	name string
+	rep  usage.Report
+}
+
+// providerReports builds a report per source in the corpus, plus the extra
+// providers that reported a limit with no transcript; sorted by name. Claude
+// gets the status line's limits and Codex its weekly share.
+func providerReports(corpus usage.Corpus, billing string, rates usage.RateLimits, extra []string) []providerReport {
 	var providers []string
 	for _, e := range corpus.Entries {
 		if !slices.Contains(providers, e.Source) {
 			providers = append(providers, e.Source)
 		}
 	}
-	if rates.SevenDay != nil && !slices.Contains(providers, claudeProvider) {
-		providers = append(providers, claudeProvider)
-	}
-	if rates.Codex != nil && !slices.Contains(providers, codexProvider) {
-		providers = append(providers, codexProvider)
+	for _, p := range extra {
+		if !slices.Contains(providers, p) {
+			providers = append(providers, p)
+		}
 	}
 	slices.Sort(providers)
-	out := make([]api.ProviderUsage, 0, len(providers))
+	out := make([]providerReport, 0, len(providers))
 	for _, p := range providers {
 		var own usage.Corpus
 		for _, e := range corpus.Entries {
@@ -70,12 +97,7 @@ func providerUsage(corpus usage.Corpus, billing string, rates usage.RateLimits) 
 		case codexProvider:
 			rl.SevenDay = rates.Codex
 		}
-		rep := usage.Build(own, usage.Options{By: usage.ByDay, Now: usageNow(), Loc: usageLoc, Billing: billing, Rates: rl})
-		row := providerRow(p, rep)
-		if p == codexProvider && row.SharePercent != nil {
-			row.LimitSource = api.LimitSessionFile
-		}
-		out = append(out, row)
+		out = append(out, providerReport{p, usage.Build(own, usage.Options{By: usage.ByDay, Now: usageNow(), Loc: usageLoc, Billing: billing, Rates: rl})})
 	}
 	return out
 }

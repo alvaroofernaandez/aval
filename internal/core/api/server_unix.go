@@ -5,6 +5,7 @@ package api
 import (
 	"bufio"
 	"cmp"
+	"context"
 	"encoding/json"
 	"errors"
 	"io/fs"
@@ -35,6 +36,19 @@ type Options struct {
 	// Usage is the 7-day spend and limit share of each provider in use; the
 	// same report `aval usage --json` prints. Nil: the usage method returns [].
 	Usage func() ([]ProviderUsage, error)
+	// UsageWindow is the open 5-hour block of each provider in use. Nil: the
+	// usage.window method returns [].
+	UsageWindow func() ([]WindowUsage, error)
+	// DeckDirs are the directories that may hold *.deck.json for the repository
+	// at root. Nil: only <root>/docs/decks.
+	DeckDirs func(root string) []string
+	// Memory searches the observations of the default memory store, newest
+	// first. An error that matches ErrBadRequest is the caller's; any other is
+	// internal. Nil: memory.search returns [].
+	Memory func(ctx context.Context, p MemorySearchParams) ([]MemoryHit, error)
+	// RunsDir is the run store `aval run --task` writes (<id>.json files),
+	// another process's. Empty: runs.ls returns [] and run.changed never fires.
+	RunsDir string
 	// Notify tells the person about agents that are blocked or done; core
 	// points its Focused at the clients' focus reports. Nil: no notifications.
 	Notify *agentstate.Dispatcher
@@ -42,9 +56,10 @@ type Options struct {
 	Now       func() time.Time
 	ReplayMax int // bytes of output kept per terminal for replay; DefaultReplayMax when 0
 
-	connClosed func()                          // called when a connection is done; tests set it
-	pollHook   func(root string, started bool) // called as a repository poller starts or stops; tests set it
-	peerUID    func() int                      // the uid allowed to connect: os.Getuid unless a test sets it
+	connClosed  func()                          // called when a connection is done; tests set it
+	pollHook    func(root string, started bool) // called as a repository poller starts or stops; tests set it
+	runPollHook func(started bool)              // called as the runs poller starts or stops; tests set it
+	peerUID     func() int                      // the uid allowed to connect: os.Getuid unless a test sets it
 }
 
 // Server is aval core behind its socket. It owns the model: every change is
@@ -65,6 +80,7 @@ type Server struct {
 	panels    map[string]*panel // generative UI panels by id; memory only
 	review    reviewState
 	watches   map[string]*rootWatch // diff.changed pollers by repository root
+	runs      *runPoller            // watches the run store while a client is subscribed
 	nextPanel int
 	next      int   // the number of the next terminal id
 	failed    error // the first change that could not be recorded
@@ -271,9 +287,17 @@ var methods = map[string]method{
 
 	"subscribe": (*Server).subscribe,
 
-	"agents": (*Server).agents,
-	"usage":  (*Server).usage,
-	"focus":  (*Server).focus,
+	"agents":       (*Server).agents,
+	"usage":        (*Server).usage,
+	"usage.window": (*Server).usageWindow,
+	"focus":        (*Server).focus,
+
+	"runs.ls": (*Server).runsLs,
+
+	"memory.search": (*Server).memorySearch,
+
+	"decks.ls": (*Server).decksLs,
+	"plan.ls":  (*Server).planLs,
 }
 
 // handle serves one connection: a hello with this Version first, then any

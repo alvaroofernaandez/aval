@@ -100,6 +100,21 @@ type ProviderUsage struct {
 	LimitSource  string   `json:"limit_source"`
 }
 
+// WindowUsage is one provider in the usage.window result: its open 5-hour
+// block. Start, End and RemainingS exist only while a block is open; a null
+// SpendUSD or SharePercent is n/a, and a limit is never estimated.
+type WindowUsage struct {
+	Provider     string   `json:"provider"`
+	Active       bool     `json:"active"`
+	Start        string   `json:"start,omitempty"`
+	End          string   `json:"end,omitempty"`
+	RemainingS   *int64   `json:"remaining_s,omitempty"`
+	SpendUSD     *float64 `json:"spend_usd"`
+	Tokens       int64    `json:"tokens"`
+	SharePercent *float64 `json:"share_percent"`
+	LimitSource  string   `json:"limit_source"`
+}
+
 // ErrRunning is another server holding the state dir.
 var ErrRunning = errors.New("aval core: already running")
 

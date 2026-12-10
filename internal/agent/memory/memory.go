@@ -7,6 +7,7 @@ package memory
 import (
 	"context"
 	"errors"
+	"time"
 )
 
 // Typed errors. Callers match them with errors.Is.
@@ -39,6 +40,9 @@ type Observation struct {
 	Title    string `json:"title"`
 	Content  string `json:"content"`
 	TopicKey string `json:"topic_key,omitempty"`
+	// CreatedAt is when the store first saved it, zero when the adapter does
+	// not know. It is never exported; a topic-key update keeps it.
+	CreatedAt time.Time `json:"-"`
 }
 
 // Query selects observations. Text is required (ErrEmpty) and every word of

@@ -269,6 +269,11 @@ func ctlLs(k *client.Conn, a ctlArgs, c cmdIO) error {
 	return w.Flush()
 }
 
+// coreRunsDir is the run store of `aval run`, next to core's state dir.
+func coreRunsDir(env func(string) string) string {
+	return filepath.Join(filepath.Dir(coreStateDir(env)), "runs")
+}
+
 // coreStateDir is model.StateDir over an injected environment.
 func coreStateDir(env func(string) string) string {
 	base := env("XDG_STATE_HOME")

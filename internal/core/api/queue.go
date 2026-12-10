@@ -16,11 +16,12 @@ const (
 	EvExit       = "terminal.exit"   // ExitCode: the terminal's program ended, after its last output; never dropped
 	EvDiff       = "diff.changed"    // Root: the uncommitted changes of that repository changed; sent to the connections watching it
 	EvResync     = "terminal.resync" // Seq: reset the emulator; the terminal's replay starts at Seq
+	EvRun        = "run.changed"     // Run, Removed: a run was added, changed state or was removed (`aval run`); never dropped
 )
 
 // Events is the name of every event the server pushes, as hello reports them.
 func Events() []string {
-	return []string{EvOutput, EvAgentState, EvGap, EvModel, EvExit, EvDiff, EvResync, EvUIShown}
+	return []string{EvOutput, EvAgentState, EvGap, EvModel, EvExit, EvDiff, EvResync, EvUIShown, EvRun}
 }
 
 // Event is a line the server pushes to a subscribed client. It has no id.
@@ -41,6 +42,8 @@ type Event struct {
 	Seq      int64        `json:"seq,omitempty"` // terminal.output, terminal.resync: offset of the first byte
 	Change   *model.Event `json:"change,omitempty"`
 	UI       *UIPanel     `json:"ui,omitempty"`
+	Run      *RunInfo     `json:"run,omitempty"`     // run.changed: the run as it is now, or as it was when removed
+	Removed  bool         `json:"removed,omitempty"` // run.changed: the run file is gone
 }
 
 // SubscribeParams name the terminals whose output and agent states a client

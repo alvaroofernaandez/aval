@@ -106,6 +106,7 @@ func (s *Server) unwatch(root string, w *rootWatch, c *conn) {
 // hangs up. Hold s.mu.
 func (s *Server) unsubscribe(c *conn) {
 	delete(s.subs, c)
+	s.syncRuns(nil)
 	for root, w := range s.watches {
 		if w.conns[c] {
 			s.unwatch(root, w, c)
