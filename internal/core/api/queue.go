@@ -14,6 +14,7 @@ const (
 	EvGap        = "terminal.gap"    // Dropped: outputs of the terminal lost here to backpressure
 	EvModel      = "model.changed"   // Change: the model event applied
 	EvExit       = "terminal.exit"   // ExitCode: the terminal's program ended, after its last output; never dropped
+	EvDiff       = "diff.changed"    // Root: the uncommitted changes of that repository changed; sent to the connections watching it
 	EvResync     = "terminal.resync" // Seq: reset the emulator; the terminal's replay starts at Seq
 )
 
@@ -30,6 +31,7 @@ type Event struct {
 	Msg      string       `json:"msg,omitempty"`       // agent.state: what a blocked agent asks
 	Tool     string       `json:"tool,omitempty"`      // agent.state: the tool of an "approve <Tool>: ..." msg
 	ExitCode *int         `json:"exit_code,omitempty"` // terminal.exit: a pointer so 0 is sent
+	Root     string       `json:"root,omitempty"`      // diff.changed: the repository root
 	Dropped  int          `json:"dropped,omitempty"`
 	Seq      int64        `json:"seq,omitempty"` // terminal.output, terminal.resync: offset of the first byte
 	Change   *model.Event `json:"change,omitempty"`

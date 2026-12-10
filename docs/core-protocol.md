@@ -51,6 +51,8 @@ and the connection closes after either.
 | `review.edit` | `{"cwd", "machine", "id", "text"}` | the comment |
 | `review.rm` | `{"cwd", "machine", "id"}` | `{}` |
 | `review.send` | `{"cwd", "machine", "workspace": "bg", "tab": "t1.tab", "terminal": "t1"}` | `{"terminal": "t1", "sent": 2}` |
+| `review.watch` | `{"cwd": "/abs/repo"}` | `{}`; only on a subscribed connection; then `diff.changed` events, see [Diff watch](#diff-watch) |
+| `review.unwatch` | `{"cwd": "/abs/repo"}` | `{}`; ends this connection's watch of that repository |
 | `subscribe` | `{"terminals": ["t1"], "replay": true}`, empty for every terminal, `replay` optional | `{}`, then events |
 | `ui.show` | `{"id": "u1", "kind": "form", "payload": {...}}`, `id` empty for a new panel | `{"id": "u1", "rev": 1}` |
 | `ui.ls` | none | `[{"id", "kind", "rev", "payload", "answered"}]`, in creation order; `ui.shown` is not replayed, so a late client calls it after `subscribe`; panels are lost when core restarts |
@@ -122,7 +124,7 @@ a bad name, an unknown `base` or a `cwd` that is not a repo is `bad_request`.
 
 `state` is `created`, `alive`, `restoring` or `exited`. `wait` without `timeout_ms`
 waits until the terminal exits. Byte fields (`data`, `tail`) are base64, as Go encodes
-`[]byte`. A subscribed connection should make no further requests.
+`[]byte`. A subscribed connection should make no further requests, except `review.watch` and `review.unwatch`: their replies interleave with events.
 
 ## Diff review
 
@@ -264,6 +266,7 @@ pane, a workspace stays. All were added within version 1.
 | `terminal.output` | `terminal`, `data` (base64), `seq` | bytes the terminal printed; `seq` is the offset of the first byte, absent for 0 |
 | `agent.state` | `terminal`, `state`, `from`, `at`, `spend_usd`, `kind`, `msg`, `tool` | the agent's state in that terminal, as the PTY layer parses it from the output (#11): `working`, `blocked`, `done`, `idle` (`error` and `clear` are passed on too). `from` is the state before (absent for the first one), `at` the time of the change (RFC 3339), `spend_usd` the agent's spend since its terminal started (absent when unknown). A `blocked` state may carry what the agent asks: `kind` (`permission`, `question` or `auth`), `msg` (up to 2048 bytes, invalid UTF-8 replaced) and `tool`, the word after `approve ` and before `:` in `msg` (`Bash`; absent when `msg` has another shape, such as `trust this folder`: only Claude Code's wording is observed). A state reported without a `msg` carries none of the three, so they are cleared by the next state. Answering the prompt is still `send` |
 | `terminal.exit` | `terminal`, `exit_code` | the terminal's program ended (`exit_code` 0 is sent). Sent to the subscribers whose `terminals` filter matches, after the terminal's last `terminal.output` and after the `model.changed` `state` event that records the exit; never dropped. Prefer it to that `state` event, which names the pane (`t1.pane`), not the terminal, and carries the tail. Not sent when core closes and will run the terminal again |
+| `diff.changed` | `root` | the uncommitted changes of the repository at `root` changed; sent only to the connections that called `review.watch` on it |
 | `terminal.gap` | `terminal`, `dropped` | that many outputs of the terminal were dropped here |
 | `terminal.resync` | `terminal`, `seq` | replay subscribers only: reset your emulator; the terminal.output events that follow restart at `seq` |
 | `ui.shown` | `ui` (`id`, `kind`, `rev`, `payload`) | a panel was shown or shown again; sent to every subscriber |
@@ -282,6 +285,18 @@ Each subscriber has a queue of 256 events. When it is full, the oldest
 before it), so a slow client loses output, never order. `agent.state`, `terminal.exit`, `model.changed`
 and gaps are never dropped: a queue holding only those closes the connection instead.
 A client that never reads never slows the core or the other clients.
+
+## Diff watch
+
+`review.watch` takes the repository holding `cwd`; a `cwd` that is not a repository, or
+a connection that has not subscribed, is `bad_request`. While any connection watches a
+root, core polls it once per second, so a root sends at most one `diff.changed` per
+second, and two watchers of a root share one poller. The poller compares a fingerprint of
+`git status --porcelain=v1 -z --untracked-files=all` plus the size and mtime of each
+listed file (a second edit of an already modified file leaves the status unchanged).
+`root` is the repository top level as git prints it. A hang-up drops the connection's
+watches; the poller stops with the last watch. A watch ends with core (not persisted).
+The polling cost on a large repository is unmeasured (hypothesis: it is acceptable).
 
 ## Replay and the lossless stream
 

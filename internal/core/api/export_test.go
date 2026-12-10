@@ -13,3 +13,10 @@ func WithConnClosed(o Options, f func()) Options {
 	o.connClosed = f
 	return o
 }
+
+// WithPollers calls f(root, true) when a repository poller starts and
+// f(root, false) when it stops.
+func WithPollers(o Options, f func(root string, started bool)) Options {
+	o.pollHook = f
+	return o
+}

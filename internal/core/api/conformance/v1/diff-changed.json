@@ -1,0 +1,26 @@
+{
+  "doc": "diff.changed names the repository root whose uncommitted changes moved. The client hands it over unchanged; it arrives on the connection that called review.watch.",
+  "client": [
+    {"call": "subscribe", "params": {}},
+    {"call": "review.watch", "params": {"cwd": "/work/repo"}},
+    {"events": 2}
+  ],
+  "script": [
+    {"recv": {"id": "@a", "method": "hello", "params": {"version": 1}}},
+    {"send": {"id": "@a", "result": {"version": 1}}},
+    {"recv": {"id": "@b", "method": "subscribe", "params": {}}},
+    {"send": {"id": "@b", "result": {}}},
+    {"recv": {"id": "@c", "method": "review.watch", "params": {"cwd": "/work/repo"}}},
+    {"send": {"id": "@c", "result": {}}},
+    {"send": {"event": "diff.changed", "root": "/work/repo"}},
+    {"send": {"event": "diff.changed", "root": "/work/repo"}},
+    {"close": true}
+  ],
+  "expect": [
+    {"connect": "ok"},
+    {"result": {}},
+    {"result": {}},
+    {"event": {"event": "diff.changed", "root": "/work/repo"}},
+    {"event": {"event": "diff.changed", "root": "/work/repo"}}
+  ]
+}
