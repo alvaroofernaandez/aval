@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -107,6 +108,10 @@ func (s *Server) run(_ *conn, params json.RawMessage) (any, *Error) {
 	if e := decode(params, &p); e != nil || len(p.Command) == 0 {
 		return nil, errorf(ErrBadRequest, "run needs a command")
 	}
+	size, e := runSize(p)
+	if e != nil {
+		return nil, e
+	}
 	if s.o.Spawn == nil {
 		return nil, errorf(ErrSpawn, "this core starts no terminals")
 	}
@@ -136,7 +141,7 @@ func (s *Server) run(_ *conn, params json.RawMessage) (any, *Error) {
 	if err != nil {
 		return nil, errorf(ErrInternal, "%v", err)
 	}
-	t, err := s.o.Spawn(p.Command, p.Cwd, Size{}, sink{s, id})
+	t, err := s.o.Spawn(p.Command, p.Cwd, size, sink{s, id})
 	if err != nil {
 		s.exited(id, 127)
 		return nil, errorf(ErrSpawn, "%s: %v", p.Command[0], err)
@@ -149,6 +154,42 @@ func (s *Server) run(_ *conn, params json.RawMessage) (any, *Error) {
 		_ = t.Kill()
 	}
 	return RunResult{ID: string(id)}, nil
+}
+
+// runSize is the size p asks for: none when both Cols and Rows are 0.
+func runSize(p RunParams) (Size, *Error) {
+	if p.Cols == 0 && p.Rows == 0 {
+		return Size{}, nil
+	}
+	return cells(p.Rows, p.Cols)
+}
+
+// cells is rows by cols as a Size, each 1 to 65535.
+func cells(rows, cols int) (Size, *Error) {
+	if rows < 1 || rows > math.MaxUint16 || cols < 1 || cols > math.MaxUint16 {
+		return Size{}, errorf(ErrBadRequest, "cols and rows must be 1 to %d, got %d and %d", math.MaxUint16, cols, rows)
+	}
+	return Size{Rows: uint16(rows), Cols: uint16(cols)}, nil
+}
+
+// resize sets the size of a running terminal.
+func (s *Server) resize(_ *conn, params json.RawMessage) (any, *Error) {
+	var p ResizeParams
+	if e := decode(params, &p); e != nil {
+		return nil, e
+	}
+	size, e := cells(p.Rows, p.Cols)
+	if e != nil {
+		return nil, e
+	}
+	t, e := s.running(p.ID)
+	if e != nil {
+		return nil, e
+	}
+	if err := t.Resize(size.Rows, size.Cols); err != nil {
+		return nil, errorf(ErrInternal, "%v", err)
+	}
+	return struct{}{}, nil
 }
 
 // liveParent is nil when parent is empty or a terminal still running. Hold s.mu.
