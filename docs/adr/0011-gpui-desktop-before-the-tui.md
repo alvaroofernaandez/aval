@@ -60,3 +60,41 @@ retirement would lose (#17).
   the core API that the desktop proved.
 - Agent adapters, distribution and observability move two minors later
   (v0.6.x and v0.7.x); their scope does not change.
+
+## Amendments
+
+### 2026-12-10
+
+The GPUI spike is a **go**. It ran as aval-desktop issue #3, which replaces
+#20 here. Its record is aval-desktop ADR 0003
+(`docs/adr/0003-gpui-pin-and-terminal-from-spike.md` in that repository).
+
+A GPUI window drove one real core terminal over the core socket. It types
+into the terminal, resizes it and scrolls back. The emulator is
+`alacritty_terminal` 0.26.0 (Apache-2.0). The pin is `gpui-pre` 0.3.16 on
+Rust 1.100.0.
+
+Measurements were taken on a Mac16,1 (Apple M4) running macOS 26.5.1. The
+build was release. Each value below is the median of three runs with the
+window key.
+
+| Measure | Value |
+| --- | --- |
+| key-to-paint p50 | 3.96 ms |
+| key-to-paint p95 | 6.70 ms (go limit: 16 ms) |
+| frame gaps over 33.3 ms during `yes` for 10 s | 0 (run 1 had 3) |
+| draws per second during the flood | 175 |
+| `cat` of a 100 MB file | 62.8 MiB/s |
+| idle RSS with 1 terminal | 96 MiB |
+| idle RSS with 8 terminals | 211 MiB |
+| binary size | 10.9 MiB |
+
+Core is not the cost: the echo of a key arrives in p50 0.2 ms.
+
+The following were not run and stay open in the desktop repository:
+
+- the Herdr comparison;
+- the Linux and Windows builds.
+
+Core gap G2 (#410) is still needed. A PTY starts at 0×0 and can only be
+resized by typing `stty` into a shell.
