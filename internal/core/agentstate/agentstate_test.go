@@ -59,3 +59,18 @@ func TestForgetDropsTheAgent(t *testing.T) {
 		t.Errorf("order = %v, want none", got)
 	}
 }
+
+func TestToolOfReadsTheToolOfAnApproveMessage(t *testing.T) {
+	for msg, want := range map[string]string{
+		"approve Bash: touch probe.txt": "Bash",
+		"approve Edit:":                 "Edit",
+		"trust this folder":             "",
+		"approve this thing: now":       "",
+		"approve Bash":                  "",
+		"":                              "",
+	} {
+		if got := ToolOf(msg); got != want {
+			t.Errorf("ToolOf(%q) = %q, want %q", msg, got, want)
+		}
+	}
+}

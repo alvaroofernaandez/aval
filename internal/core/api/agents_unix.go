@@ -43,7 +43,7 @@ func (s *Server) agents(*conn, json.RawMessage) (any, *Error) {
 	out := make([]AgentInfo, 0, len(ordered))
 	for _, a := range ordered {
 		w := started[a.ID]
-		out = append(out, AgentInfo{Terminal: a.ID, State: a.State, Since: a.Since, SpendUSD: s.spend(w.cwd, w.at)})
+		out = append(out, AgentInfo{Terminal: a.ID, State: a.State, Since: a.Since, SpendUSD: s.spend(w.cwd, w.at), Kind: a.Kind, Msg: a.Msg, Tool: a.Tool})
 	}
 	return out, nil
 }

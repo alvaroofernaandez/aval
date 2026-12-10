@@ -25,6 +25,9 @@ type Event struct {
 	From     string       `json:"from,omitempty"`      // agent.state: the state before State
 	At       time.Time    `json:"at,omitzero"`         // agent.state: when the change happened
 	SpendUSD *float64     `json:"spend_usd,omitempty"` // agent.state: the agent's session spend, when known
+	Kind     string       `json:"kind,omitempty"`      // agent.state: why a blocked agent waits: permission, question or auth
+	Msg      string       `json:"msg,omitempty"`       // agent.state: what a blocked agent asks
+	Tool     string       `json:"tool,omitempty"`      // agent.state: the tool of an "approve <Tool>: ..." msg
 	Dropped  int          `json:"dropped,omitempty"`
 	Seq      int64        `json:"seq,omitempty"` // terminal.output, terminal.resync: offset of the first byte
 	Change   *model.Event `json:"change,omitempty"`

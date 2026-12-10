@@ -1,0 +1,22 @@
+{
+  "doc": "A blocked agent's agent.state may carry kind, msg and tool. The client hands the fields over unchanged; a later state without them carries none.",
+  "client": [
+    {"call": "subscribe", "params": {}},
+    {"events": 2}
+  ],
+  "script": [
+    {"recv": {"id": "@a", "method": "hello", "params": {"version": 1}}},
+    {"send": {"id": "@a", "result": {"version": 1}}},
+    {"recv": {"id": "@b", "method": "subscribe", "params": {}}},
+    {"send": {"id": "@b", "result": {}}},
+    {"send": {"event": "agent.state", "terminal": "t1", "state": "blocked", "from": "working", "kind": "permission", "msg": "approve Bash: touch probe.txt", "tool": "Bash"}},
+    {"send": {"event": "agent.state", "terminal": "t1", "state": "working", "from": "blocked"}},
+    {"close": true}
+  ],
+  "expect": [
+    {"connect": "ok"},
+    {"result": {}},
+    {"event": {"event": "agent.state", "terminal": "t1", "state": "blocked", "from": "working", "kind": "permission", "msg": "approve Bash: touch probe.txt", "tool": "Bash"}},
+    {"event": {"event": "agent.state", "terminal": "t1", "state": "working", "from": "blocked"}}
+  ]
+}

@@ -55,7 +55,7 @@ and the connection closes after either.
 | `ui.show` | `{"id": "u1", "kind": "form", "payload": {...}}`, `id` empty for a new panel | `{"id": "u1", "rev": 1}` |
 | `ui.answer` | `{"id": "u1", "rev": 1, "answer": {...}}` | `{}` |
 | `ui.wait` | `{"id": "u1", "rev": 1, "timeout_ms": 5000}` | `{"answer": {...}}` |
-| `agents` | none | `[{"terminal", "state", "since", "spend_usd"}]`, most urgent first |
+| `agents` | none | `[{"terminal", "state", "since", "spend_usd", "kind", "msg", "tool"}]`, most urgent first; `kind`, `msg` and `tool` as in `agent.state`, absent unless the state came with them |
 | `usage` | none | `[{"provider", "spend_usd", "tokens", "window": "7d", "share_percent", "limit_source"}]`; `spend_usd` and `share_percent` are `null` (n/a) when not known, see [usage limits](usage-limits.md) |
 | `focus` | `{"focused": true}` | `{}` |
 
@@ -200,7 +200,7 @@ returns `{"id", "rev", "answer"}`; a `stale` failure tells the agent to show the
 | Event | Fields | Meaning |
 | --- | --- | --- |
 | `terminal.output` | `terminal`, `data` (base64), `seq` | bytes the terminal printed; `seq` is the offset of the first byte, absent for 0 |
-| `agent.state` | `terminal`, `state`, `from`, `at`, `spend_usd` | the agent's state in that terminal, as the PTY layer parses it from the output (#11): `working`, `blocked`, `done`, `idle` (`error` and `clear` are passed on too). `from` is the state before (absent for the first one), `at` the time of the change (RFC 3339), `spend_usd` the agent's spend since its terminal started (absent when unknown) |
+| `agent.state` | `terminal`, `state`, `from`, `at`, `spend_usd`, `kind`, `msg`, `tool` | the agent's state in that terminal, as the PTY layer parses it from the output (#11): `working`, `blocked`, `done`, `idle` (`error` and `clear` are passed on too). `from` is the state before (absent for the first one), `at` the time of the change (RFC 3339), `spend_usd` the agent's spend since its terminal started (absent when unknown). A `blocked` state may carry what the agent asks: `kind` (`permission`, `question` or `auth`), `msg` (up to 2048 bytes, invalid UTF-8 replaced) and `tool`, the word after `approve ` and before `:` in `msg` (`Bash`; absent when `msg` has another shape, such as `trust this folder`: only Claude Code's wording is observed). A state reported without a `msg` carries none of the three, so they are cleared by the next state. Answering the prompt is still `send` |
 | `terminal.gap` | `terminal`, `dropped` | that many outputs of the terminal were dropped here |
 | `terminal.resync` | `terminal`, `seq` | replay subscribers only: reset your emulator; the terminal.output events that follow restart at `seq` |
 | `ui.shown` | `ui` (`id`, `kind`, `rev`, `payload`) | a panel was shown or shown again; sent to every subscriber |
