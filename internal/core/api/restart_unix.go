@@ -60,7 +60,7 @@ func (s *Server) restart() {
 		var t Terminal
 		err := fmt.Errorf("this core starts no terminals")
 		if s.o.Spawn != nil {
-			t, err = s.o.Spawn(x.t.Command, x.t.Cwd, sink{s, id})
+			t, err = s.o.Spawn(x.t.Command, x.t.Cwd, Size{}, sink{s, id}) // core keeps no size: the client sends resize
 		}
 		if err != nil {
 			s.exited(id, 127)

@@ -19,12 +19,12 @@ type spawned struct {
 	cwds  []string
 }
 
-func (sp *spawned) spawn(cmd []string, cwd string, sink api.Sink) (api.Terminal, error) {
+func (sp *spawned) spawn(cmd []string, cwd string, size api.Size, sink api.Sink) (api.Terminal, error) {
 	sp.mu.Lock()
 	sp.calls = append(sp.calls, cmd)
 	sp.cwds = append(sp.cwds, cwd)
 	sp.mu.Unlock()
-	return sp.fakes.spawn(cmd, cwd, sink)
+	return sp.fakes.spawn(cmd, cwd, size, sink)
 }
 
 func runRestart(t *testing.T, c *client.Conn, restart bool, cmd ...string) string {
@@ -120,11 +120,11 @@ func TestARestartThatCannotSpawnIsExited127AndCoreServes(t *testing.T) {
 	runRestart(t, c, true, "sh")
 	stop()
 
-	serve(t, api.Options{Spawn: func(cmd []string, cwd string, sink api.Sink) (api.Terminal, error) {
+	serve(t, api.Options{Spawn: func(cmd []string, cwd string, size api.Size, sink api.Sink) (api.Terminal, error) {
 		if cmd[0] == "sh" {
 			return nil, errors.New("gone")
 		}
-		return sp.spawn(cmd, cwd, sink)
+		return sp.spawn(cmd, cwd, size, sink)
 	}})
 	c = dial(t, "core.sock")
 	got := ls(t, c)

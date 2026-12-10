@@ -20,6 +20,7 @@ type fakeTerm struct {
 	sink api.Sink
 	mu   sync.Mutex
 	in   []byte
+	size api.Size
 	done bool
 }
 
@@ -33,6 +34,20 @@ func (f *fakeTerm) Write(p []byte) (int, error) {
 func (f *fakeTerm) Kill() error {
 	f.exit(137)
 	return nil
+}
+
+func (f *fakeTerm) Resize(rows, cols uint16) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.size = api.Size{Rows: rows, Cols: cols}
+	return nil
+}
+
+// sized is the size the terminal started at or was last resized to.
+func (f *fakeTerm) sized() api.Size {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.size
 }
 
 func (f *fakeTerm) exit(code int) {
@@ -58,11 +73,11 @@ type fakes struct {
 	terms []*fakeTerm
 }
 
-func (fs *fakes) spawn(cmd []string, _ string, sink api.Sink) (api.Terminal, error) {
+func (fs *fakes) spawn(cmd []string, _ string, size api.Size, sink api.Sink) (api.Terminal, error) {
 	if cmd[0] == "missing" {
 		return nil, errors.New("exec: not found")
 	}
-	f := &fakeTerm{sink: sink}
+	f := &fakeTerm{sink: sink, size: size}
 	fs.mu.Lock()
 	defer fs.mu.Unlock()
 	fs.terms = append(fs.terms, f)

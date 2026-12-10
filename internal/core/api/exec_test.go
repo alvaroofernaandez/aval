@@ -49,7 +49,7 @@ func (r *recorder) output() string {
 
 func TestExecReportsOutputAndTheExitCode(t *testing.T) {
 	r := newRecorder()
-	if _, err := api.Exec([]string{"sh", "-c", "pwd; echo oops >&2; exit 3"}, t.TempDir(), r); err != nil {
+	if _, err := api.Exec([]string{"sh", "-c", "pwd; echo oops >&2; exit 3"}, t.TempDir(), api.Size{}, r); err != nil {
 		t.Fatal(err)
 	}
 	if code := r.exit(t); code != 3 {
@@ -62,7 +62,7 @@ func TestExecReportsOutputAndTheExitCode(t *testing.T) {
 
 func TestExecTypesIntoTheProgram(t *testing.T) {
 	r := newRecorder()
-	term, err := api.Exec([]string{"sh", "-c", "read l; echo got $l"}, "", r)
+	term, err := api.Exec([]string{"sh", "-c", "read l; echo got $l"}, "", api.Size{}, r)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +76,7 @@ func TestExecTypesIntoTheProgram(t *testing.T) {
 
 func TestExecKillEndsTheProgramWith137(t *testing.T) {
 	r := newRecorder()
-	term, err := api.Exec([]string{"sleep", "60"}, "", r)
+	term, err := api.Exec([]string{"sleep", "60"}, "", api.Size{}, r)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -89,7 +89,7 @@ func TestExecKillEndsTheProgramWith137(t *testing.T) {
 }
 
 func TestExecOfAMissingProgramFails(t *testing.T) {
-	if _, err := api.Exec([]string{"aval-no-such-program"}, "", newRecorder()); err == nil {
+	if _, err := api.Exec([]string{"aval-no-such-program"}, "", api.Size{}, newRecorder()); err == nil {
 		t.Error("Exec of a missing program: nil error")
 	}
 }
