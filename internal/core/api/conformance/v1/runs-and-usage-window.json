@@ -1,0 +1,40 @@
+{
+  "doc": "runs.ls lists the runs of aval run --task, oldest first; run.changed carries one run (removed: true when its file is gone) and a client passes both through unchanged. usage.window answers one row per provider; start, end and remaining_s exist only while a block is open, and a share or a spend the provider does not expose is null (n/a).",
+  "client": [
+    {"call": "runs.ls"},
+    {"call": "subscribe", "params": {}},
+    {"call": "usage.window"},
+    {"events": 2}
+  ],
+  "script": [
+    {"recv": {"id": "@a", "method": "hello", "params": {"version": 1}}},
+    {"send": {"id": "@a", "result": {"version": 1}}},
+    {"recv": {"id": "@b", "method": "runs.ls"}},
+    {"send": {"id": "@b", "result": [
+      {"id": "r1", "file": "odd/tasks/x.md", "item": "S1", "path": "/work/repo-r1", "branch": "run/r1", "terminal": "t1", "state": "running", "started": "2026-11-21T10:00:00Z"}
+    ]}},
+    {"recv": {"id": "@c", "method": "subscribe", "params": {}}},
+    {"send": {"id": "@c", "result": {}}},
+    {"recv": {"id": "@d", "method": "usage.window"}},
+    {"send": {"id": "@d", "result": [
+      {"provider": "claude", "active": true, "start": "2026-11-21T10:00:00Z", "end": "2026-11-21T15:00:00Z", "remaining_s": 7200, "spend_usd": null, "tokens": 90, "share_percent": 42, "limit_source": "status_line"},
+      {"provider": "pi", "active": false, "spend_usd": null, "tokens": 0, "share_percent": null, "limit_source": "none"}
+    ]}},
+    {"send": {"event": "run.changed", "run": {"id": "r1", "file": "odd/tasks/x.md", "item": "S1", "path": "/work/repo-r1", "branch": "run/r1", "terminal": "t1", "state": "done", "started": "2026-11-21T10:00:00Z"}}},
+    {"send": {"event": "run.changed", "removed": true, "run": {"id": "r1", "file": "odd/tasks/x.md", "item": "S1", "path": "/work/repo-r1", "branch": "run/r1", "terminal": "t1", "state": "done", "started": "2026-11-21T10:00:00Z"}}},
+    {"close": true}
+  ],
+  "expect": [
+    {"connect": "ok"},
+    {"result": [
+      {"id": "r1", "file": "odd/tasks/x.md", "item": "S1", "path": "/work/repo-r1", "branch": "run/r1", "terminal": "t1", "state": "running", "started": "2026-11-21T10:00:00Z"}
+    ]},
+    {"result": {}},
+    {"result": [
+      {"provider": "claude", "active": true, "start": "2026-11-21T10:00:00Z", "end": "2026-11-21T15:00:00Z", "remaining_s": 7200, "spend_usd": null, "tokens": 90, "share_percent": 42, "limit_source": "status_line"},
+      {"provider": "pi", "active": false, "spend_usd": null, "tokens": 0, "share_percent": null, "limit_source": "none"}
+    ]},
+    {"event": {"event": "run.changed", "run": {"id": "r1", "file": "odd/tasks/x.md", "item": "S1", "path": "/work/repo-r1", "branch": "run/r1", "terminal": "t1", "state": "done", "started": "2026-11-21T10:00:00Z"}}},
+    {"event": {"event": "run.changed", "removed": true, "run": {"id": "r1", "file": "odd/tasks/x.md", "item": "S1", "path": "/work/repo-r1", "branch": "run/r1", "terminal": "t1", "state": "done", "started": "2026-11-21T10:00:00Z"}}}
+  ]
+}

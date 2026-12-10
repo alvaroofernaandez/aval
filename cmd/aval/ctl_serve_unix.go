@@ -25,7 +25,7 @@ func serveCore(dir, sock string, c cmdIO, tr i18n.Translator) error {
 	}
 	n := newCoreNotifier(c.env)
 	s, err := api.Listen(api.Options{
-		StateDir: dir, Socket: sock, Build: version, Spawn: spawnPTY, Spend: coreSpend(c.env, home), Usage: coreUsage(c, home), DeckDirs: coreDeckDirs(home), RunsDir: coreRunsDir(c.env), Memory: coreMemory(c),
+		StateDir: dir, Socket: sock, Build: version, Spawn: spawnPTY, Spend: coreSpend(c.env, home), Usage: coreUsage(c, home), UsageWindow: coreUsageWindow(c, home), DeckDirs: coreDeckDirs(home), RunsDir: coreRunsDir(c.env), Memory: coreMemory(c),
 		Notify: &agentstate.Dispatcher{Notifier: n, Sounder: n, Config: cfg, Now: time.Now},
 	})
 	if err != nil {

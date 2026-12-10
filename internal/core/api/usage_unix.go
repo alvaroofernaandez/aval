@@ -17,3 +17,17 @@ func (s *Server) usage(*conn, json.RawMessage) (any, *Error) {
 	}
 	return append(out, rows...), nil
 }
+
+// usageWindow lists each provider in use with its open 5-hour block. Like
+// usage it reads transcripts and never holds s.mu.
+func (s *Server) usageWindow(*conn, json.RawMessage) (any, *Error) {
+	out := []WindowUsage{}
+	if s.o.UsageWindow == nil {
+		return out, nil
+	}
+	rows, err := s.o.UsageWindow()
+	if err != nil {
+		return nil, errorf(ErrInternal, "%v", err)
+	}
+	return append(out, rows...), nil
+}

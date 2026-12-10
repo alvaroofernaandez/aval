@@ -36,6 +36,9 @@ type Options struct {
 	// Usage is the 7-day spend and limit share of each provider in use; the
 	// same report `aval usage --json` prints. Nil: the usage method returns [].
 	Usage func() ([]ProviderUsage, error)
+	// UsageWindow is the open 5-hour block of each provider in use. Nil: the
+	// usage.window method returns [].
+	UsageWindow func() ([]WindowUsage, error)
 	// DeckDirs are the directories that may hold *.deck.json for the repository
 	// at root. Nil: only <root>/docs/decks.
 	DeckDirs func(root string) []string
@@ -284,9 +287,10 @@ var methods = map[string]method{
 
 	"subscribe": (*Server).subscribe,
 
-	"agents": (*Server).agents,
-	"usage":  (*Server).usage,
-	"focus":  (*Server).focus,
+	"agents":       (*Server).agents,
+	"usage":        (*Server).usage,
+	"usage.window": (*Server).usageWindow,
+	"focus":        (*Server).focus,
 
 	"runs.ls": (*Server).runsLs,
 
