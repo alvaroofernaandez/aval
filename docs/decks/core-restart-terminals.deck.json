@@ -1,0 +1,38 @@
+{
+  "title": "Terminals that survive a core restart",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · restart terminals", "title": "Restart aval and your shells come back", "lede": "A terminal marked to restart runs its command again with the same name after the core is stopped and started."},
+    {"layout": "statement", "eyebrow": "First, one word", "title": "Restart means run the command again", "lede": "The process itself cannot survive: it dies with the core. What returns is the terminal, with its id, place and folder."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "Today a restart ends every terminal", "items": [
+      {"title": "Everything exits", "text": "All terminals come back as exited.", "tone": "warn"},
+      {"title": "Nothing runs again", "text": "No code starts a terminal that was restored.", "tone": "warn"},
+      {"title": "Clean stop loses it", "text": "A normal stop records exited, even for one that could restart.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "How it works", "title": "Four steps around one restart", "items": [
+      {"title": "Start with restart", "text": "The client asks run with restart true."},
+      {"title": "Stop core", "text": "The terminal is saved as alive, with its last output."},
+      {"title": "Start core", "text": "It sees a restoring terminal and runs its command again."},
+      {"title": "Alive again", "text": "Same id; output counting starts at 0.", "tone": "good"}
+    ]},
+    {"layout": "checklist", "eyebrow": "What is kept", "title": "The rules that do not change", "items": [
+      {"title": "kill is final", "text": "A killed terminal is exited and stays so."},
+      {"title": "Default is off", "text": "Without restart, terminals behave as before."},
+      {"title": "Failed start", "text": "Exited with code 127; core keeps serving."},
+      {"title": "Parents first", "text": "Restart order follows terminal numbers."}
+    ]},
+    {"layout": "section", "eyebrow": "Part two", "title": "Inside: how it is built", "lede": "Where the change lives and how it is tested."},
+    {"layout": "table", "eyebrow": "Decisions taken", "title": "Why it is built this way", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["Record alive on clean stop", "Restore already turns alive into restoring", "A new saved state"],
+      ["Output counter restarts at 0", "It is a new process with a new stream", "A resync event"],
+      ["Spawn in Listen, in id order", "A parent must exist before its children", "Spawn on first client"]
+    ]},
+    {"layout": "table", "eyebrow": "Where it lives", "title": "Files touched", "columns": ["File", "Change"], "rows": [
+      ["internal/core/api/terminals_unix.go", "restart param, exit during Close"],
+      ["internal/core/api/server_unix.go", "restore pass after Restore"],
+      ["internal/core/api/restart_test.go", "six tests, one per rule"],
+      ["docs/core-protocol.md", "restart, restoring to alive, seq"]
+    ]},
+    {"layout": "closing", "eyebrow": "Next step", "title": "Write the first failing test", "lede": "Run, close, listen again: ls must say alive."}
+  ]
+}

@@ -18,7 +18,7 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/i18n"
 )
 
-const ctlHelp = "usage: aval ctl [--socket path] serve | ui-mcp | run [--bg] [--parent id] [--workspace id] <cmd...> | send <id> <text> | wait [--timeout d] <id> | ls [--json] | kill [--children] <id> | task new <name> [--base b] | task ls [--json] | task rm <name> | conformance --protocol <n> <client...>"
+const ctlHelp = "usage: aval ctl [--socket path] serve | ui-mcp | run [--bg] [--parent id] [--workspace id] [--restart] <cmd...> | send <id> <text> | wait [--timeout d] <id> | ls [--json] | kill [--children] <id> | task new <name> [--base b] | task ls [--json] | task rm <name> | conformance --protocol <n> <client...>"
 
 // The exit codes of aval ctl besides 0, 1 and wait's own: a usage error, no
 // core to talk to, and wait --timeout running out (timeout(1)'s code).
@@ -54,6 +54,7 @@ func runCtl(args []string, c cmdIO) error {
 	timeout := sub.Duration("timeout", 0, "give up waiting after this long")
 	parent := sub.String("parent", "", "the terminal starting this one")
 	workspace := sub.String("workspace", "", "the workspace of the new terminal")
+	restart := sub.Bool("restart", false, "run it again after a core restart")
 	children := sub.Bool("children", false, "also stop the live sub-agents")
 	if err := sub.Parse(rest); err != nil || !cmd.args(sub.NArg()) {
 		return ctlUsageErr(c)
@@ -71,7 +72,7 @@ func runCtl(args []string, c cmdIO) error {
 		}
 		defer conn.Close()
 	}
-	err := cmd.run(conn, ctlArgs{sub.Args(), *bg, *asJSON, *timeout, *parent, *workspace, *children}, c)
+	err := cmd.run(conn, ctlArgs{sub.Args(), *bg, *asJSON, *timeout, *parent, *workspace, *children, *restart}, c)
 	switch {
 	case errors.Is(err, api.ErrTimeout):
 		fmt.Fprintln(c.stderr, tr.T("cli.ctl.timeout", i18n.Args{"id": sub.Arg(0), "timeout": timeout.String()}))
@@ -123,6 +124,7 @@ type ctlArgs struct {
 
 	parent, workspace string
 	children          bool
+	restart           bool
 }
 
 type ctlCommand struct {
@@ -217,7 +219,7 @@ func ctlRun(k *client.Conn, a ctlArgs, c cmdIO) error {
 		return err
 	}
 	var r api.RunResult
-	if err := k.Call("run", api.RunParams{Command: a.pos, Cwd: wd, Parent: a.parent, Workspace: a.workspace}, &r); err != nil {
+	if err := k.Call("run", api.RunParams{Command: a.pos, Cwd: wd, Parent: a.parent, Workspace: a.workspace, Restart: a.restart}, &r); err != nil {
 		return err
 	}
 	if a.bg {
