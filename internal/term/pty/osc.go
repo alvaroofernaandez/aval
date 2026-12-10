@@ -14,6 +14,16 @@ const (
 	Clear   State = "clear"
 )
 
+// Report is one OSC 7501 report: the state and the optional fields the
+// program sent with it.
+type Report struct {
+	State State
+	App   string // the program, "claude-code"
+	Kind  string // why it is blocked: permission, question or auth
+	Msg   string // what it asks, decoded from base64
+	Title string
+}
+
 // oscParser finds OSC 7501 agent-state reports in a PTY output stream:
 // ESC ] 7501 ; state=<state>[:key=value...] terminated by BEL or ESC \, as
 // Claude Code sends it (verified against a real capture, see the report in
@@ -39,8 +49,8 @@ const (
 const maxOSCPayload = 4096
 
 // Feed scans p and returns the states reported in it, in order.
-func (o *oscParser) Feed(p []byte) []State {
-	var out []State
+func (o *oscParser) Feed(p []byte) []Report {
+	var out []Report
 	for _, b := range p {
 		switch o.mode {
 		case ground:
@@ -77,7 +87,7 @@ func (o *oscParser) Feed(p []byte) []State {
 	return out
 }
 
-func (o *oscParser) finish(out []State) []State {
+func (o *oscParser) finish(out []Report) []Report {
 	o.mode = ground
 	if o.tooLong {
 		return out
@@ -97,7 +107,7 @@ func (o *oscParser) finish(out []State) []State {
 		}
 		switch s := State(v); s {
 		case Working, Blocked, Done, Idle, Error, Clear:
-			return append(out, s)
+			return append(out, Report{State: s})
 		}
 		break
 	}

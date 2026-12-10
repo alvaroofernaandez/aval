@@ -32,7 +32,7 @@ func (r *recSink) Output(p []byte) {
 	r.out.Write(p)
 }
 
-func (r *recSink) AgentState(s string) {
+func (r *recSink) AgentState(s string, _ api.Prompt) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.states = append(r.states, s)
@@ -116,9 +116,9 @@ type blockSink struct {
 	release chan struct{}
 }
 
-func (b *blockSink) AgentState(s string) {
+func (b *blockSink) AgentState(s string, _ api.Prompt) {
 	<-b.release
-	b.recSink.AgentState(s)
+	b.recSink.AgentState(s, api.Prompt{})
 }
 
 func TestStatesNeverBlockThePTYReader(t *testing.T) {
@@ -127,7 +127,7 @@ func TestStatesNeverBlockThePTYReader(t *testing.T) {
 	done := make(chan struct{})
 	go func() { // the PTY reader: it must never wait on the core
 		for i := range 10000 {
-			h.push(pty.State(strconv.Itoa(i)))
+			h.push(pty.Report{State: pty.State(strconv.Itoa(i))})
 		}
 		close(done)
 	}()

@@ -166,7 +166,7 @@ func agentIn(t *testing.T, c *client.Conn, fs *fakes, ws, state string) (id stri
 		t.Fatal(err)
 	}
 	term = fs.term(len(fs.terms) - 1)
-	term.sink.AgentState(state)
+	term.sink.AgentState(state, api.Prompt{})
 	return r.ID, term
 }
 

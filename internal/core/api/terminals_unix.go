@@ -395,7 +395,7 @@ func (k sink) Output(p []byte) {
 	}
 }
 
-func (k sink) AgentState(state string) {
+func (k sink) AgentState(state string, _ Prompt) {
 	k.s.mu.Lock()
 	l := k.s.live[k.id]
 	k.s.mu.Unlock()

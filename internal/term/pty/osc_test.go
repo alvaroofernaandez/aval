@@ -38,7 +38,7 @@ func TestOSCParserReportsAgentStates(t *testing.T) {
 			var p oscParser
 			var got []State
 			for _, ch := range c.chunks {
-				got = append(got, p.Feed([]byte(ch))...)
+				got = append(got, stateOf(p.Feed([]byte(ch)))...)
 			}
 			if !slices.Equal(got, c.want) {
 				t.Fatalf("states = %v, want %v", got, c.want)
@@ -56,9 +56,17 @@ func TestOSCParserReadsRealClaudeCodeCapture(t *testing.T) {
 		t.Fatal(err)
 	}
 	var p oscParser
-	got := p.Feed(raw)
+	got := stateOf(p.Feed(raw))
 	want := []State{Idle, Working, Working, Blocked, Blocked, Clear, Clear}
 	if !slices.Equal(got, want) {
 		t.Fatalf("states = %v, want %v", got, want)
 	}
+}
+
+func stateOf(rs []Report) []State {
+	var out []State
+	for _, r := range rs {
+		out = append(out, r.State)
+	}
+	return out
 }

@@ -33,8 +33,8 @@ func TestAgentStateCarriesTransitionTimeAndSpend(t *testing.T) {
 	if err := dial(t, sock).Call("run", api.RunParams{Command: []string{"claude"}, Cwd: "/work"}, &r); err != nil {
 		t.Fatal(err)
 	}
-	fs.term(0).sink.AgentState("working")
-	fs.term(0).sink.AgentState("blocked")
+	fs.term(0).sink.AgentState("working", api.Prompt{})
+	fs.term(0).sink.AgentState("blocked", api.Prompt{})
 	n := 0
 	got := until(t, sub, func(e api.Event) bool {
 		if stateEvent(e) {
@@ -71,9 +71,9 @@ func TestAgentsListsTheBlockedAgentFirst(t *testing.T) {
 	}
 	run(t, c, "claude")
 	run(t, c, "claude")
-	fs.term(0).sink.AgentState("working")
-	fs.term(1).sink.AgentState("working")
-	fs.term(1).sink.AgentState("blocked")
+	fs.term(0).sink.AgentState("working", api.Prompt{})
+	fs.term(1).sink.AgentState("working", api.Prompt{})
+	fs.term(1).sink.AgentState("blocked", api.Prompt{})
 	n := 0
 	until(t, sub, func(e api.Event) bool {
 		if stateEvent(e) {
@@ -116,8 +116,8 @@ func (n *notices) count() int {
 // blockOnce runs one agent to blocked and waits until core has handled it.
 func blockOnce(t *testing.T, fs *fakes, sub interface{ Next() (api.Event, error) }, i int) {
 	t.Helper()
-	fs.term(i).sink.AgentState("working")
-	fs.term(i).sink.AgentState("blocked")
+	fs.term(i).sink.AgentState("working", api.Prompt{})
+	fs.term(i).sink.AgentState("blocked", api.Prompt{})
 	for n := 0; n < 2; {
 		e, err := sub.Next()
 		if err != nil {

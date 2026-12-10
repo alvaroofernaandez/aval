@@ -62,7 +62,7 @@ func testAgent() {
 	}
 }
 
-func startAgent(t *testing.T, ringSize int, onState func(State)) *Session {
+func startAgent(t *testing.T, ringSize int, onState func(Report)) *Session {
 	t.Helper()
 	s, err := Start(helperCmd("agent"), ringSize, onState)
 	if err != nil {
@@ -114,7 +114,7 @@ func TestSessionKeepsOutputWhileDetachedAndReattaches(t *testing.T) {
 func TestSessionRingStaysBoundedWhileDetached(t *testing.T) {
 	const ring = 64 << 10
 	finished := make(chan State, 1)
-	s := startAgent(t, ring, func(st State) { finished <- st })
+	s := startAgent(t, ring, func(r Report) { finished <- r.State })
 	// Nobody attached: 1 MiB must flow through a 64 KiB ring without
 	// blocking the program; it reports done when it has written it all.
 	s.Write([]byte("flood 1048576\n"))
@@ -152,7 +152,7 @@ func TestSessionSurvives100Disconnections(t *testing.T) {
 
 func TestSessionDetects100StateTransitions(t *testing.T) {
 	states := make(chan State, 200)
-	s := startAgent(t, 64<<10, func(st State) { states <- st })
+	s := startAgent(t, 64<<10, func(r Report) { states <- r.State })
 	s.Write([]byte("states 100\n"))
 	want := make([]State, 100)
 	for i := range want {
