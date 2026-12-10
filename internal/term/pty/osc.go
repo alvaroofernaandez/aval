@@ -1,6 +1,9 @@
 package pty
 
-import "strings"
+import (
+	"encoding/base64"
+	"strings"
+)
 
 // State is an agent state reported with OSC 7501.
 type State string
@@ -100,16 +103,27 @@ func (o *oscParser) finish(out []Report) []Report {
 		o.queries++
 		return out
 	}
+	var r Report
 	for _, f := range strings.Split(rest, ":") {
-		v, ok := strings.CutPrefix(f, "state=")
-		if !ok {
-			continue
+		k, v, _ := strings.Cut(f, "=")
+		switch k {
+		case "state":
+			r.State = State(v)
+		case "app":
+			r.App = v
+		case "kind":
+			r.Kind = v
+		case "title":
+			r.Title = v
+		case "msg":
+			if b, err := base64.StdEncoding.DecodeString(v); err == nil {
+				r.Msg = strings.ToValidUTF8(string(b), "\uFFFD")
+			}
 		}
-		switch s := State(v); s {
-		case Working, Blocked, Done, Idle, Error, Clear:
-			return append(out, Report{State: s})
-		}
-		break
+	}
+	switch r.State {
+	case Working, Blocked, Done, Idle, Error, Clear:
+		return append(out, r)
 	}
 	return out
 }
