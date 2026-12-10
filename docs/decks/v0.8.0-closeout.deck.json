@@ -1,0 +1,30 @@
+{
+  "title": "Cierre de v0.8.0",
+  "lang": "es",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · cierre v0.8.0", "title": "El relay vuelve a cargar y el escritorio sabe con qué core habla", "lede": "Tres arreglos pequeños cierran la versión 0.8.0 de aval.", "note": "Qué cambia: el relay funciona otra vez y aval desktop detecta un core antiguo."},
+    {"layout": "cards", "eyebrow": "El problema", "title": "Tres huecos que se notan", "items": [
+      {"title": "El relay no carga", "text": "Claude Code rechaza el mod por leer $.model como valor.", "tone": "warn"},
+      {"title": "El escritorio adivina", "text": "Solo sabe si un método existe llamándolo y viendo el error.", "tone": "warn"},
+      {"title": "El ADR dice stdio", "text": "El protocolo real es JSON por líneas en un socket unix.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "Cómo se cierra", "title": "Cinco pasos en orden", "items": [
+      {"title": "Arreglo del relay", "text": "PR #432, con un test que impide que se repita.", "tone": "good"},
+      {"title": "ADR 0008 enmendado", "text": "#414: enmienda fechada, solo documentación."},
+      {"title": "hello con capacidades", "text": "#413: build, métodos y eventos; protocolo sigue en 1."},
+      {"title": "Merge en verde", "text": "Cada PR se fusiona cuando el CI pasa."},
+      {"title": "Release v0.8.0", "text": "Publicar espera la aprobación del dueño.", "tone": "warn"}
+    ]},
+    {"layout": "table", "eyebrow": "Decisiones", "title": "Por qué así", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
+      ["Campos nuevos en hello, versión 1", "Son aditivos; los clientes ignoran lo que no conocen", "Subir a versión 2"],
+      ["Escritorio en su repo, core aquí", "Dos sesiones sin pisarse ficheros", "Trabajar ambas en el mismo árbol"],
+      ["Memoria dentro de aval por ahora", "Aún no es un binario mantenible solo", "Separarla ya"]
+    ]},
+    {"layout": "checklist", "eyebrow": "Fuera de este plan", "title": "Lo que queda en el hito", "items": [
+      {"title": "#393 y #395", "text": "Pruebas en vivo en un equipo real (dueño).", "tone": "warn"},
+      {"title": "#217", "text": "Bloqueado hasta la paridad del escritorio."},
+      {"title": "#416", "text": "Siguiente: lecturas de decks, memoria y uso (v0.9.0)."}
+    ]},
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "#414 y #413 en paralelo", "lede": "Dos ramas aisladas, una PR cada una, merge en verde."}
+  ]
+}
