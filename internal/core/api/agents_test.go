@@ -33,8 +33,8 @@ func TestAgentStateCarriesTransitionTimeAndSpend(t *testing.T) {
 	if err := dial(t, sock).Call("run", api.RunParams{Command: []string{"claude"}, Cwd: "/work"}, &r); err != nil {
 		t.Fatal(err)
 	}
-	fs.term(0).sink.AgentState("working")
-	fs.term(0).sink.AgentState("blocked")
+	fs.term(0).sink.AgentState("working", api.Prompt{})
+	fs.term(0).sink.AgentState("blocked", api.Prompt{})
 	n := 0
 	got := until(t, sub, func(e api.Event) bool {
 		if stateEvent(e) {
@@ -71,9 +71,9 @@ func TestAgentsListsTheBlockedAgentFirst(t *testing.T) {
 	}
 	run(t, c, "claude")
 	run(t, c, "claude")
-	fs.term(0).sink.AgentState("working")
-	fs.term(1).sink.AgentState("working")
-	fs.term(1).sink.AgentState("blocked")
+	fs.term(0).sink.AgentState("working", api.Prompt{})
+	fs.term(1).sink.AgentState("working", api.Prompt{})
+	fs.term(1).sink.AgentState("blocked", api.Prompt{})
 	n := 0
 	until(t, sub, func(e api.Event) bool {
 		if stateEvent(e) {
@@ -116,8 +116,8 @@ func (n *notices) count() int {
 // blockOnce runs one agent to blocked and waits until core has handled it.
 func blockOnce(t *testing.T, fs *fakes, sub interface{ Next() (api.Event, error) }, i int) {
 	t.Helper()
-	fs.term(i).sink.AgentState("working")
-	fs.term(i).sink.AgentState("blocked")
+	fs.term(i).sink.AgentState("working", api.Prompt{})
+	fs.term(i).sink.AgentState("blocked", api.Prompt{})
 	for n := 0; n < 2; {
 		e, err := sub.Next()
 		if err != nil {
@@ -172,5 +172,47 @@ func TestNotifiesOnlyWhenNoClientWindowIsFocused(t *testing.T) {
 	d.Wait()
 	if n.count() != 2 {
 		t.Errorf("notifications after the focused client left: %q, want 2", n.texts)
+	}
+}
+
+func TestBlockedAgentCarriesItsPromptUntilTheStateChanges(t *testing.T) {
+	var fs fakes
+	sock := start(t, api.Options{Spawn: fs.spawn, Now: func() time.Time { return agentAt }})
+	c := dial(t, sock)
+	sub := dial(t, sock)
+	if err := sub.Subscribe(); err != nil {
+		t.Fatal(err)
+	}
+	run(t, c, "claude")
+	ask := func(state string, p api.Prompt) api.Event {
+		fs.term(0).sink.AgentState(state, p)
+		return until(t, sub, stateEvent)[0]
+	}
+	agent := func() api.AgentInfo {
+		var got []api.AgentInfo
+		if err := c.Call("agents", nil, &got); err != nil || len(got) != 1 {
+			t.Fatalf("agents = %+v, %v", got, err)
+		}
+		return got[0]
+	}
+	cases := []struct {
+		name  string
+		state string
+		p     api.Prompt
+		want  [3]string // kind, msg, tool
+	}{
+		{"permission", "blocked", api.Prompt{Kind: "permission", Msg: "approve Bash: touch probe.txt"}, [3]string{"permission", "approve Bash: touch probe.txt", "Bash"}},
+		{"no tool in msg", "blocked", api.Prompt{Kind: "permission", Msg: "trust this folder"}, [3]string{"permission", "trust this folder", ""}},
+		{"cleared by the next state", "working", api.Prompt{}, [3]string{}},
+	}
+	for _, tc := range cases {
+		e := ask(tc.state, tc.p)
+		if got := [3]string{e.Kind, e.Msg, e.Tool}; got != tc.want {
+			t.Errorf("%s: agent.state kind/msg/tool = %q, want %q", tc.name, got, tc.want)
+		}
+		a := agent()
+		if got := [3]string{a.Kind, a.Msg, a.Tool}; got != tc.want {
+			t.Errorf("%s: agents kind/msg/tool = %q, want %q", tc.name, got, tc.want)
+		}
 	}
 }

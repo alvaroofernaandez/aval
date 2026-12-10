@@ -5,6 +5,7 @@ package main
 import (
 	"bytes"
 	"errors"
+	"reflect"
 	"strconv"
 	"strings"
 	"sync"
@@ -18,10 +19,11 @@ import (
 
 // recSink keeps what a terminal reported.
 type recSink struct {
-	mu     sync.Mutex
-	out    bytes.Buffer
-	states []string
-	code   chan int
+	mu      sync.Mutex
+	out     bytes.Buffer
+	states  []string
+	prompts []api.Prompt
+	code    chan int
 }
 
 func newRecSink() *recSink { return &recSink{code: make(chan int, 1)} }
@@ -32,10 +34,11 @@ func (r *recSink) Output(p []byte) {
 	r.out.Write(p)
 }
 
-func (r *recSink) AgentState(s string) {
+func (r *recSink) AgentState(s string, p api.Prompt) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.states = append(r.states, s)
+	r.prompts = append(r.prompts, p)
 }
 
 func (r *recSink) Exit(code int) { r.code <- code }
@@ -116,9 +119,9 @@ type blockSink struct {
 	release chan struct{}
 }
 
-func (b *blockSink) AgentState(s string) {
+func (b *blockSink) AgentState(s string, _ api.Prompt) {
 	<-b.release
-	b.recSink.AgentState(s)
+	b.recSink.AgentState(s, api.Prompt{})
 }
 
 func TestStatesNeverBlockThePTYReader(t *testing.T) {
@@ -127,7 +130,7 @@ func TestStatesNeverBlockThePTYReader(t *testing.T) {
 	done := make(chan struct{})
 	go func() { // the PTY reader: it must never wait on the core
 		for i := range 10000 {
-			h.push(pty.State(strconv.Itoa(i)))
+			h.push(pty.Report{State: pty.State(strconv.Itoa(i))})
 		}
 		close(done)
 	}()
@@ -171,5 +174,17 @@ func TestPTYResizeReachesTheProgram(t *testing.T) {
 	r.exit(t)
 	if got := r.output(); !strings.Contains(got, "25 90") {
 		t.Errorf("output %q, want stty size to print 25 90 after the resize", got)
+	}
+}
+
+func TestStateHandoffCarriesThePrompt(t *testing.T) {
+	r := newRecSink()
+	h := newStateHandoff(r)
+	h.push(pty.Report{State: pty.Blocked, Kind: "permission", Msg: "approve Bash: ls"})
+	h.push(pty.Report{State: pty.Working})
+	h.close()
+	want := []api.Prompt{{Kind: "permission", Msg: "approve Bash: ls"}, {}}
+	if !reflect.DeepEqual(r.prompts, want) {
+		t.Errorf("prompts = %+v, want %+v", r.prompts, want)
 	}
 }

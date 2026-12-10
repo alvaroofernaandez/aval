@@ -17,11 +17,33 @@ type Transition struct {
 	At   time.Time
 }
 
-// Agent is an agent's current state and since when.
+// Prompt is what a blocked agent asks: Kind is permission, question or auth,
+// Msg its text and Tool the tool of an "approve <Tool>: ..." Msg.
+type Prompt struct {
+	Kind, Msg, Tool string
+}
+
+// ToolOf returns the word after "approve " and before ":" in msg, empty when
+// msg has another shape. Hypothesis: only Claude Code's wording is observed.
+func ToolOf(msg string) string {
+	rest, ok := strings.CutPrefix(msg, "approve ")
+	if !ok {
+		return ""
+	}
+	tool, _, ok := strings.Cut(rest, ":")
+	if !ok || strings.ContainsAny(tool, " \t") {
+		return ""
+	}
+	return tool
+}
+
+// Agent is an agent's current state and since when, with the prompt it
+// reported with that state.
 type Agent struct {
 	ID    string
 	State string
 	Since time.Time
+	Prompt
 }
 
 // rank is the urgency of a state, lowest first; an unknown state is last.
@@ -50,6 +72,18 @@ func (t *Tracker) Record(id, state string, at time.Time) Transition {
 	from := t.agents[id].State
 	t.agents[id] = Agent{ID: id, State: state, Since: at}
 	return Transition{From: from, To: state, At: at}
+}
+
+// Ask notes the prompt the agent reported with its current state; the next
+// Record clears it. An unknown agent is ignored.
+func (t *Tracker) Ask(id string, p Prompt) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if a, ok := t.agents[id]; ok {
+		p.Tool = ToolOf(p.Msg)
+		a.Prompt = p
+		t.agents[id] = a
+	}
 }
 
 // Forget drops agent id, once its terminal has exited.

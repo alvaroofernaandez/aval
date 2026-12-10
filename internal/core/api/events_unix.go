@@ -5,6 +5,8 @@ package api
 import (
 	"encoding/json"
 	"slices"
+
+	"github.com/alvaroofernaandez/aval/internal/core/agentstate"
 )
 
 // subscriber is a connection that asked for events.
@@ -93,10 +95,11 @@ func (s *Server) output(id string, seq int64, p []byte) {
 	s.publish(Event{Event: EvOutput, Terminal: id, Seq: seq, Data: slices.Clone(p)})
 }
 
-func (s *Server) agentState(id, state string, spend *float64) {
+func (s *Server) agentState(id, state string, p Prompt, spend *float64) {
 	tr := s.tracker.Record(id, state, s.now())
+	s.tracker.Ask(id, agentstate.Prompt{Kind: p.Kind, Msg: p.Msg})
 	if s.o.Notify != nil {
 		s.o.Notify.Transition(id, tr) // before the event: a client that saw it can wait for the notice
 	}
-	s.publish(Event{Event: EvAgentState, Terminal: id, State: state, From: tr.From, At: tr.At, SpendUSD: spend})
+	s.publish(Event{Event: EvAgentState, Terminal: id, State: state, From: tr.From, At: tr.At, SpendUSD: spend, Kind: p.Kind, Msg: p.Msg, Tool: agentstate.ToolOf(p.Msg)})
 }

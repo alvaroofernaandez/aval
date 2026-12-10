@@ -26,7 +26,7 @@ func (r *recorder) Output(p []byte) {
 	r.out.Write(p)
 }
 
-func (r *recorder) AgentState(string) {}
+func (r *recorder) AgentState(string, api.Prompt) {}
 
 func (r *recorder) Exit(code int) { r.code <- code }
 

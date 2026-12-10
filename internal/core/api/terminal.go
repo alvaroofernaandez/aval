@@ -18,11 +18,18 @@ type Terminal interface {
 	Resize(rows, cols uint16) error
 }
 
+// Prompt is what a blocked agent asks, as it reported it: Kind is permission,
+// question or auth; both are empty for any other state.
+type Prompt struct {
+	Kind string
+	Msg  string
+}
+
 // Sink receives what one terminal reports, one call at a time and in order:
 // output and agent states, then Exit once, last.
 type Sink interface {
 	Output(p []byte)
-	AgentState(state string)
+	AgentState(state string, p Prompt)
 	Exit(code int)
 }
 

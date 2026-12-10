@@ -66,7 +66,7 @@ func (t ptyTerm) Kill() error { return syscall.Kill(-t.c.Process.Pid, syscall.SI
 type stateHandoff struct {
 	sink  api.Sink
 	mu    sync.Mutex
-	queue []pty.State
+	queue []pty.Report
 	ready chan struct{} // one signal is enough
 	stop  chan struct{}
 	done  chan struct{}
@@ -78,7 +78,7 @@ func newStateHandoff(sink api.Sink) *stateHandoff {
 	return h
 }
 
-func (h *stateHandoff) push(s pty.State) {
+func (h *stateHandoff) push(s pty.Report) {
 	h.mu.Lock()
 	h.queue = append(h.queue, s)
 	h.mu.Unlock()
@@ -107,7 +107,7 @@ func (h *stateHandoff) flush() {
 	h.queue = nil
 	h.mu.Unlock()
 	for _, s := range q {
-		h.sink.AgentState(string(s))
+		h.sink.AgentState(string(s.State), api.Prompt{Kind: s.Kind, Msg: s.Msg})
 	}
 }
 

@@ -1,0 +1,35 @@
+{
+  "title": "Core tells the desktop more",
+  "lang": "en",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · aval#412", "title": "The desktop stops guessing", "lede": "Core will say what a blocked agent asks, list open panels, announce a finished terminal and a changed diff.", "note": "Four small additions, no breaking change."},
+    {"layout": "cards", "eyebrow": "The problem", "title": "The desktop must poll or scrape today", "items": [
+      {"title": "Blocked, but why?", "text": "The list shows blocked without the question being asked.", "tone": "warn"},
+      {"title": "Late panels invisible", "text": "A client that connects late cannot see open panels.", "tone": "warn"},
+      {"title": "Polling for diffs", "text": "Nothing says when a repository changed.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "The road", "title": "Four chained pull requests", "items": [
+      {"title": "Prompt on blocked", "text": "kind, msg and tool travel with the state.", "tone": "good"},
+      {"title": "ui.ls", "text": "List the open panels."},
+      {"title": "terminal.exit", "text": "Exit by terminal id, with the code."},
+      {"title": "diff.changed", "text": "Watch a repository, one event a second at most."}
+    ]},
+    {"layout": "checklist", "eyebrow": "What is kept", "title": "Nothing existing changes", "items": [
+      {"title": "Protocol version 1", "text": "Only new fields, methods and events."},
+      {"title": "Notification text", "text": "The OS notice stays as is."},
+      {"title": "No new dependency", "text": "The watcher polls git."}
+    ]},
+    {"layout": "section", "eyebrow": "Part two", "title": "Inside: how it is built", "lede": "Where each piece lives."},
+    {"layout": "flow", "eyebrow": "The pieces", "title": "From the terminal to the client", "items": [
+      {"title": "OSC parser", "text": "Reads the report from the agent."},
+      {"title": "Agent tracker", "text": "Keeps kind, msg, tool.", "tone": "good"},
+      {"title": "Event queue", "text": "Sends agent.state and terminal.exit, never dropped."}
+    ]},
+    {"layout": "table", "eyebrow": "Decisions taken", "title": "Why it is built this way", "columns": ["We decided", "Because", "Instead of"], "rows": [
+      ["Poll git once a second", "No new dependency", "An fsnotify module (unverified cost either way)"],
+      ["terminal.exit by terminal id", "Split panes break the pane name", "model.changed state event"],
+      ["tool parsed from msg", "Only Claude Code wording observed (hypothesis)", "Asking agents for a field"]
+    ]},
+    {"layout": "closing", "eyebrow": "Next step", "title": "Start with the prompt on blocked", "lede": "Test first on the capture file, then the events."}
+  ]
+}

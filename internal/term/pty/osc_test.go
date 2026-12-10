@@ -38,7 +38,7 @@ func TestOSCParserReportsAgentStates(t *testing.T) {
 			var p oscParser
 			var got []State
 			for _, ch := range c.chunks {
-				got = append(got, p.Feed([]byte(ch))...)
+				got = append(got, stateOf(p.Feed([]byte(ch)))...)
 			}
 			if !slices.Equal(got, c.want) {
 				t.Fatalf("states = %v, want %v", got, c.want)
@@ -56,9 +56,53 @@ func TestOSCParserReadsRealClaudeCodeCapture(t *testing.T) {
 		t.Fatal(err)
 	}
 	var p oscParser
-	got := p.Feed(raw)
+	got := stateOf(p.Feed(raw))
 	want := []State{Idle, Working, Working, Blocked, Blocked, Clear, Clear}
 	if !slices.Equal(got, want) {
 		t.Fatalf("states = %v, want %v", got, want)
+	}
+}
+
+func stateOf(rs []Report) []State {
+	var out []State
+	for _, r := range rs {
+		out = append(out, r.State)
+	}
+	return out
+}
+
+// The capture's blocked report is a permission prompt: kind and the decoded msg.
+func TestOSCParserReportsThePromptOfABlockedAgent(t *testing.T) {
+	raw, err := os.ReadFile("testdata/claude-code-2.1.337.osc7501")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var p oscParser
+	var blocked []Report
+	for _, r := range p.Feed(raw) {
+		if r.State == Blocked {
+			blocked = append(blocked, r)
+		}
+	}
+	if len(blocked) == 0 {
+		t.Fatal("no blocked report in the capture")
+	}
+	want := Report{State: Blocked, App: "claude-code", Kind: "permission", Msg: "approve Bash: touch probe.txt"}
+	if blocked[0] != want {
+		t.Errorf("blocked report = %+v, want %+v", blocked[0], want)
+	}
+}
+
+func TestOSCParserDecodesMsgSafely(t *testing.T) {
+	feed := func(payload string) []Report {
+		var p oscParser
+		return p.Feed([]byte("\x1b]7501;" + payload + "\a"))
+	}
+	// "caf\xff" is invalid UTF-8: the bad byte becomes U+FFFD.
+	if got := feed("state=blocked:kind=question:msg=Y2Fm/w=="); len(got) != 1 || got[0].Msg != "caf\uFFFD" || got[0].Kind != "question" {
+		t.Errorf("invalid UTF-8 report = %+v", got)
+	}
+	if got := feed("state=blocked:msg=!!notbase64"); len(got) != 1 || got[0].State != Blocked || got[0].Msg != "" {
+		t.Errorf("bad base64 report = %+v, want the state without a msg", got)
 	}
 }

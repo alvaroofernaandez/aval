@@ -416,7 +416,7 @@ func (k sink) Output(p []byte) {
 	}
 }
 
-func (k sink) AgentState(state string) {
+func (k sink) AgentState(state string, p Prompt) {
 	k.s.mu.Lock()
 	l := k.s.live[k.id]
 	k.s.mu.Unlock()
@@ -428,7 +428,7 @@ func (k sink) AgentState(state string) {
 	defer k.s.mu.Unlock()
 	if l = k.s.live[k.id]; l != nil {
 		l.agent = state
-		k.s.agentState(string(k.id), state, spend)
+		k.s.agentState(string(k.id), state, p, spend)
 	}
 }
 

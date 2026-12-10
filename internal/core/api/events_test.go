@@ -49,7 +49,7 @@ func TestEventsArriveInOrderPerTerminal(t *testing.T) {
 	run(t, dial(t, sock), "claude")
 	k := fs.term(0).sink
 	k.Output([]byte("a"))
-	k.AgentState("working")
+	k.AgentState("working", api.Prompt{})
 	k.Output([]byte("b"))
 	fs.term(0).exit(0)
 	want := []api.Event{
@@ -104,7 +104,7 @@ func TestAClientThatNeverReadsDoesNotBlockTheCore(t *testing.T) {
 		for range 4096 {
 			fs.term(0).sink.Output(chunk)
 		}
-		fs.term(0).sink.AgentState("idle")
+		fs.term(0).sink.AgentState("idle", api.Prompt{})
 		close(done)
 	}()
 	select {

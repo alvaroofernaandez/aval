@@ -9,6 +9,9 @@ type AgentInfo struct {
 	State    string    `json:"state"`
 	Since    time.Time `json:"since"`
 	SpendUSD *float64  `json:"spend_usd,omitempty"`
+	Kind     string    `json:"kind,omitempty"` // what the blocked agent waits on, as in agent.state
+	Msg      string    `json:"msg,omitempty"`
+	Tool     string    `json:"tool,omitempty"`
 }
 
 // FocusParams report whether the client's window has the focus. While any
