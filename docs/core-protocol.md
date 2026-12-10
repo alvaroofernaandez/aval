@@ -37,7 +37,7 @@ and the connection closes after either.
 | --- | --- | --- |
 | `hello` | `{"version": 1}` | `{"version": 1}` |
 | `ls` | none | `[{"id", "command", "cwd", "state", "exit_code", "parent", "workspace"}]` |
-| `run` | `{"command": ["sh", "-c", "..."], "cwd": "/abs/dir", "parent": "t1", "workspace": "task-a"}` | `{"id": "t1"}` |
+| `run` | `{"command": ["sh", "-c", "..."], "cwd": "/abs/dir", "parent": "t1", "workspace": "task-a", "restart": true}` | `{"id": "t1"}` |
 | `send` | `{"id": "t1", "data": "<base64>"}` | `{}`, bytes typed as they are |
 | `wait` | `{"id": "t1", "timeout_ms": 5000}` | the `ls` entry plus `"tail": "<base64>"` |
 | `kill` | `{"id": "t1", "children": true}` | `{}`; an exited terminal is not an error |
@@ -64,6 +64,23 @@ records it (`ls` shows it, empty for a root) and the record survives a restart.
 `workspace` is where the terminal's tab goes, `bg` when empty, and it is created
 when it does not exist yet. A parent that is unknown is `not_found`, one that has
 exited is `not_running`, and a workspace id the model already uses is `bad_request`.
+
+`restart` of `run` is optional and false by default, so older clients are unaffected.
+A terminal started with `"restart": true` runs its command again, in the same `cwd`
+and with the same id, pane and `parent`, when core is stopped and started again (a
+clean stop or a crash). Until its command has started it is `restoring`; then it is
+`alive`. If the command does not start it is `exited` with `exit_code` 127 and core
+serves as usual. Terminals restart in id order, so a parent starts before its
+children. A terminal without `restart`, and any terminal a client stopped with
+`kill`, comes back `exited` with its last output. The process itself is not
+preserved: it is a new one.
+
+**`restoring` to `alive` is a new stream.** The new process has an empty replay
+buffer and its `seq` restarts at 0. A client that sees a terminal go from
+`restoring` to `alive` in `model.changed` (or in `ls`) must discard what it holds for
+that terminal (clear the pane) and read `terminal.output` from `seq` 0, with no
+`terminal.resync`. The saved 16 KiB tail is replayed only to a client that attaches
+while the state is still `restoring`.
 
 `kill` of a terminal with live sub-agents (its children, grandchildren and so on) is
 refused with `has_children` and the message ends with their ids after a colon, for
