@@ -5,6 +5,7 @@ package api
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"time"
 )
 
@@ -12,6 +13,7 @@ import (
 // changed is closed, and replaced, whenever the panel is shown or answered.
 type panel struct {
 	UIPanel
+	seq     int             // creation order
 	answer  json.RawMessage // nil until answered
 	changed chan struct{}
 }
@@ -31,7 +33,7 @@ func (s *Server) uiShow(_ *conn, params json.RawMessage) (any, *Error) {
 	case p.ID == "":
 		s.nextPanel++
 		id := fmt.Sprintf("u%d", s.nextPanel)
-		pn = &panel{UIPanel: UIPanel{ID: id}}
+		pn = &panel{UIPanel: UIPanel{ID: id}, seq: s.nextPanel}
 		s.panels[id] = pn
 	case pn == nil:
 		return nil, errorf(ErrNotFound, "no panel %q", p.ID)
@@ -45,6 +47,23 @@ func (s *Server) uiShow(_ *conn, params json.RawMessage) (any, *Error) {
 	shown := pn.UIPanel
 	s.publish(Event{Event: EvUIShown, UI: &shown})
 	return ShowResult{ID: pn.ID, Rev: pn.Rev}, nil
+}
+
+// uiLs lists the panels in creation order, for a client that connected after
+// ui.shown was sent.
+func (s *Server) uiLs(*conn, json.RawMessage) (any, *Error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	ps := make([]*panel, 0, len(s.panels))
+	for _, pn := range s.panels {
+		ps = append(ps, pn)
+	}
+	slices.SortFunc(ps, func(a, b *panel) int { return a.seq - b.seq })
+	out := make([]UIListItem, len(ps))
+	for i, pn := range ps {
+		out[i] = UIListItem{ID: pn.ID, Kind: pn.Kind, Rev: pn.Rev, Payload: pn.Payload, Answered: pn.answer != nil}
+	}
+	return out, nil
 }
 
 func (s *Server) uiAnswer(_ *conn, params json.RawMessage) (any, *Error) {

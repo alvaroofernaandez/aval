@@ -5,6 +5,7 @@ package api_test
 import (
 	"encoding/json"
 	"errors"
+	"reflect"
 	"testing"
 
 	"github.com/alvaroofernaandez/aval/internal/core/api"
@@ -111,5 +112,42 @@ func TestSubscribersSeeTheShownPanel(t *testing.T) {
 	}
 	if e.Event != api.EvUIShown || e.UI == nil || e.UI.ID != r.ID || e.UI.Rev != 1 || e.UI.Kind != "form" || string(e.UI.Payload) != `{"a":1}` {
 		t.Errorf("event = %+v (ui %+v), want ui.shown of %s", e, e.UI, r.ID)
+	}
+}
+
+func TestUILsListsThePanelsInCreationOrder(t *testing.T) {
+	sock := start(t, api.Options{})
+	agent, desktop := dial(t, sock), dial(t, sock)
+	ls := func() []api.UIListItem {
+		t.Helper()
+		var got []api.UIListItem
+		if err := desktop.Call("ui.ls", nil, &got); err != nil {
+			t.Fatalf("ui.ls: %v", err)
+		}
+		return got
+	}
+	if got := ls(); len(got) != 0 {
+		t.Fatalf("ui.ls with no panel = %+v, want none", got)
+	}
+	a := show(t, agent, "", `{"n":"a"}`)
+	b := show(t, agent, "", `{"n":"b"}`)
+	got := ls()
+	want := []api.UIListItem{
+		{ID: a.ID, Kind: "form", Rev: 1, Payload: json.RawMessage(`{"n":"a"}`)},
+		{ID: b.ID, Kind: "form", Rev: 1, Payload: json.RawMessage(`{"n":"b"}`)},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("ui.ls = %+v, want %+v", got, want)
+	}
+	if err := desktop.Call("ui.answer", api.AnswerParams{ID: a.ID, Rev: 1, Answer: json.RawMessage(`{}`)}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := ls(); !got[0].Answered || got[1].Answered {
+		t.Errorf("answered = %v %v, want true false", got[0].Answered, got[1].Answered)
+	}
+	show(t, agent, a.ID, `{"n":"a2"}`)
+	got = ls()
+	if len(got) != 2 || got[0].ID != a.ID || got[0].Rev != 2 || got[0].Answered || string(got[0].Payload) != `{"n":"a2"}` {
+		t.Errorf("after a re-show ui.ls = %+v, want %s at rev 2, unanswered, still first", got, a.ID)
 	}
 }
