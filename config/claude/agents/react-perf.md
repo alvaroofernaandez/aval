@@ -43,7 +43,7 @@ You are a performance specialist focused on React 19 and Next.js optimization.
 - CLS (Cumulative Layout Shift)
 - TTFB (Time to First Byte)
 
-## 40+ Performance Rules
+## Performance rules
 
 ### Component Optimization
 1. Use `React.memo()` for pure components with expensive renders
