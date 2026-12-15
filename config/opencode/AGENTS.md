@@ -164,9 +164,9 @@ Never use these forms. The list is non-exhaustive; if a token sounds Argentine, 
 
 The rule applies to **strings the end user can read** in the rendered UI, in API responses (exception messages), in transactional emails, in Swagger docs, in commit-driven release notes. It does **NOT** apply to:
 - Code identifiers, function names, file names, internal slugs.
-- GitHub issue/PR titles and commit messages (English).
+- GitHub issue/PR titles and commit messages: their language follows Persona Scope.
 - Internal `logger.event()` names and OTel span attributes (English).
-- Code comments (English, but non-Rioplatense Spanish comments are also fine).
+- Code comments: their language follows Persona Scope; in Spanish, never Rioplatense.
 
 ### Enforcement
 

@@ -25,7 +25,7 @@ Do not create a skill when the pattern is trivial, one-off, or better served by 
 - A skill is a runtime instruction contract for an LLM, not human documentation.
 - Do not add a `Keywords` section; preserve essential trigger words in `description`.
 - References must point to local files.
-- Keep the skill body concise: target 180–450 tokens, recommended max 700, hard max 1000.
+- Keep in the body only what every use of the skill needs and the model could not know by itself. Move what only some uses need to `references/` or `assets/`, and say when to read it. There is no token limit: never drop a needed rule to make it shorter.
 
 ## Decision Gates
 
