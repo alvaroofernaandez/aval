@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/alvaroofernaandez/aval/internal/core/agentstate"
 	"github.com/alvaroofernaandez/aval/internal/core/api"
@@ -182,5 +183,57 @@ func TestNotifyReportsAFileReadFailureAsInternal(t *testing.T) {
 		NotifyLoad: func() (agentstate.Config, error) { return agentstate.Config{}, errors.New("permission denied") }}))
 	if err := c.Call("notify.get", nil, nil); !errors.Is(err, api.ErrInternal) {
 		t.Errorf("notify.get when notify.toml cannot be read = %v, want internal", err)
+	}
+}
+
+// nextNotify is the next notify.changed within d, or false.
+func nextNotify(w *wire, d time.Duration) (api.Event, bool) {
+	deadline := time.Now().Add(d)
+	for {
+		e, _, err := w.read(time.Until(deadline))
+		if err != nil {
+			return api.Event{}, false
+		}
+		if e.Event == api.EvNotify {
+			return e, true
+		}
+	}
+}
+
+func TestNotifyChangedReachesSubscribersOnASetAndOnAHandEdit(t *testing.T) {
+	file := agentstate.DefaultConfig()
+	d := &agentstate.Dispatcher{Config: file}
+	sock := start(t, api.Options{Notify: d, NotifyPath: "/n.toml",
+		NotifyLoad: func() (agentstate.Config, error) { return file, nil },
+		NotifySave: func(c agentstate.Config) error { file = c; return nil }})
+	sub := dialWire(t, sock)
+	if err := sub.call("subscribe", api.SubscribeParams{}); err != nil {
+		t.Fatal(err)
+	}
+	c := dial(t, sock)
+
+	on := api.NotifySettings{Sound: api.NotifySound{Enabled: true, Blocked: "Ping", Done: "Glass"}}
+	if err := c.Call("notify.set", on, nil); err != nil {
+		t.Fatal(err)
+	}
+	on.Path = "/n.toml"
+	if e, ok := nextNotify(sub, 3*time.Second); !ok || e.Notify == nil || !reflect.DeepEqual(*e.Notify, on) {
+		t.Fatalf("after notify.set: notify.changed = %+v (%v), want %+v", e.Notify, ok, on)
+	}
+
+	if err := c.Call("notify.get", nil, nil); err != nil { // the file did not change: no event
+		t.Fatal(err)
+	}
+	edited, err := agentstate.NewConfig(true, "Ping", "Glass", "22:00", "08:00")
+	if err != nil {
+		t.Fatal(err)
+	}
+	file = edited
+	if err := c.Call("notify.get", nil, nil); err != nil {
+		t.Fatal(err)
+	}
+	e, ok := nextNotify(sub, 3*time.Second)
+	if !ok || e.Notify == nil || e.Notify.DND == nil || e.Notify.DND.Start != "22:00" {
+		t.Fatalf("after a hand edit: notify.changed = %+v (%v), want the file's dnd and only one event for the unchanged get", e.Notify, ok)
 	}
 }
