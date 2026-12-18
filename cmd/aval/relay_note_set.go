@@ -19,13 +19,13 @@ func relayNoteSet(c cmdIO, on bool) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	path := config.Path(c.env, home, runtime.GOOS)
-	if err := config.Set(path, "relay.note", noteWord(on)); err != nil {
-		return "", fmt.Errorf("relay: note in %s: %w", path, err)
-	}
 	store, ok := relayStore(c.env)
 	if !ok {
 		return "", errNoRelayState
+	}
+	path := config.Path(c.env, home, runtime.GOOS)
+	if err := config.Set(path, "relay.note", noteWord(on)); err != nil {
+		return "", fmt.Errorf("relay: note in %s: %w", path, err)
 	}
 	return noteWord(on), store.SetNote(on)
 }

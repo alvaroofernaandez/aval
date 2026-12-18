@@ -1,15 +1,14 @@
 package main
 
 import (
-	"runtime"
-
 	"encoding/json"
-	"github.com/alvaroofernaandez/aval/internal/core/config"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/alvaroofernaandez/aval/internal/core/config"
 	"github.com/alvaroofernaandez/aval/internal/relay"
 	"github.com/alvaroofernaandez/aval/internal/relay/adapter/statefs"
 )

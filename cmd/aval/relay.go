@@ -101,6 +101,7 @@ func relayFlagged(sub []string, flags uiFlags, c cmdIO) error {
 		return relayReport(sub[0], true, flags, c)
 	case sub[0] == "resume" && sub[1] == "--print":
 		return relayResumePrint(c)
+	// One-word `note` is the hook (relayNote); `note on|off` is the switch.
 	case sub[0] == "note" && (sub[1] == "on" || sub[1] == "off"):
 		return relayNoteCmd(sub[1] == "on", flags, c)
 	}

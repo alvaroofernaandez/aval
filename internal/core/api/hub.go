@@ -56,8 +56,6 @@ type Hub struct {
 	Hooks func(cwd string) []Hook
 }
 
-// CwdParams names the project a hub read is about: Cwd is an absolute
-// directory inside it, or empty for none.
 // RelayNoteParams is relay.note.set's request; On is required.
 type RelayNoteParams struct {
 	On *bool `json:"on"`
@@ -68,6 +66,8 @@ type RelayNote struct {
 	Note string `json:"note"`
 }
 
+// CwdParams names the project a hub read is about: Cwd is an absolute
+// directory inside it, or empty for none.
 type CwdParams struct {
 	Cwd string `json:"cwd,omitempty"`
 }
