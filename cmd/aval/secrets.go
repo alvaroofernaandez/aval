@@ -10,12 +10,16 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
+	"syscall"
 	"text/tabwriter"
 	"time"
+
+	"github.com/charmbracelet/x/term"
 
 	"github.com/alvaroofernaandez/aval/internal/agent/guard"
 	"github.com/alvaroofernaandez/aval/internal/core/secrets"
@@ -51,6 +55,9 @@ func (d secretsDeps) tr(c cmdIO) i18n.Translator { return i18n.New(usageLang(c.e
 
 // errNotTerminal is a command that prints a secret, run with stdout captured.
 var errNotTerminal = errors.New("refusing to print a secret: stdout is not a terminal")
+
+// errEmptySecret is an empty line typed at a terminal: nothing is stored.
+var errEmptySecret = errors.New("empty value: nothing stored")
 
 // errCaptureTooLarge: the captured command wrote more than maxSecret bytes.
 var errCaptureTooLarge = errors.New("captured output is over 1 MiB: nothing stored")
@@ -184,11 +191,11 @@ func secretsSet(args []string, c cmdIO, d secretsDeps) error {
 	if len(args) != 1 || !secrets.ValidName(args[0]) {
 		return newUsage(secretsUsage)
 	}
-	v, err := bufio.NewReader(io.LimitReader(c.stdin, 1<<20)).ReadString('\n')
-	if err != nil && !errors.Is(err, io.EOF) {
+	v, err := readSecretValue(c.stdin)
+	if err != nil {
 		return err
 	}
-	if err := d.store.Set(args[0], strings.TrimRight(v, "\r\n")); err != nil {
+	if err := d.store.Set(args[0], v); err != nil {
 		return err
 	}
 	return clearPending(d, args[0])
@@ -446,4 +453,41 @@ func secretsHeaders(args []string, c cmdIO, d secretsDeps) error {
 	enc := json.NewEncoder(c.stdout)
 	enc.SetEscapeHTML(false)
 	return enc.Encode(headers)
+}
+
+// readSecretValue reads one line. From a terminal it reads with echo off, so
+// nothing typed shows even before the prompt, and refuses an empty line; piped
+// stdin is read as it comes, an empty value included.
+func readSecretValue(stdin io.Reader) (string, error) {
+	if f, ok := stdin.(*os.File); ok && term.IsTerminal(f.Fd()) {
+		st, err := term.GetState(f.Fd())
+		if err != nil {
+			return "", err
+		}
+		// A signal kills the process before ReadPassword's own restore runs.
+		sig, done := make(chan os.Signal, 1), make(chan struct{})
+		signal.Notify(sig, os.Interrupt, syscall.SIGTERM)
+		defer func() { signal.Stop(sig); close(done) }()
+		go func() {
+			select {
+			case <-sig:
+				_ = term.Restore(f.Fd(), st)
+				os.Exit(130)
+			case <-done:
+			}
+		}()
+		b, err := term.ReadPassword(f.Fd())
+		if err != nil {
+			return "", err
+		}
+		if len(b) == 0 {
+			return "", errEmptySecret
+		}
+		return string(b), nil
+	}
+	v, err := bufio.NewReader(io.LimitReader(stdin, 1<<20)).ReadString('\n')
+	if err != nil && !errors.Is(err, io.EOF) {
+		return "", err
+	}
+	return strings.TrimRight(v, "\r\n"), nil
 }
