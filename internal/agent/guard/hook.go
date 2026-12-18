@@ -88,6 +88,8 @@ func Run(in io.Reader, out io.Writer, o RunOptions) {
 	}
 	var p struct {
 		Cwd       string `json:"cwd"`
+		Agent     string `json:"agent"`           // set by the OpenCode plugin
+		HookEvent string `json:"hook_event_name"` // sent by Claude Code only
 		ToolName  string `json:"tool_name"`
 		ToolInput struct {
 			Command string `json:"command"`
@@ -107,7 +109,11 @@ func Run(in io.Reader, out io.Writer, o RunOptions) {
 		return
 	}
 	if d.Deny {
-		recordDeny(o, d.Rule, p.ToolInput.Command)
+		agent := p.Agent
+		if agent == "" && p.HookEvent != "" {
+			agent = "claude"
+		}
+		recordDeny(o, d.Rule, p.ToolInput.Command, agent, p.Cwd)
 	}
 	type specific struct {
 		HookEventName            string `json:"hookEventName"`

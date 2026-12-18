@@ -196,7 +196,7 @@ func lastDeny(getenv func(string) string, home string) *api.GuardDeny {
 	if err != nil || !ok {
 		return nil
 	}
-	return &api.GuardDeny{Time: fi.ModTime().UTC(), Command: d.Command, Rule: d.Rule, Exact: d.Exact}
+	return &api.GuardDeny{Time: fi.ModTime().UTC(), Command: d.Command, Rule: d.Rule, Exact: d.Exact, Agent: d.Agent, Cwd: d.Cwd}
 }
 
 // hubRelayLog is `aval relay log --json`, only the relays of the repository
