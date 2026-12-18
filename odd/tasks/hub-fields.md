@@ -27,7 +27,7 @@ Worktree `.claude/worktrees/hub-fields`.
 ## Tasks
 
 - [x] **T1** (PR 1) `guard.levels`: preset, protected, allowed, last + docs row
-- [ ] **T2** (PR 2) `secrets.ls`: entries with states, shared with the TUI + docs row
+- [x] **T2** (PR 2) `secrets.ls`: entries with states, shared with the TUI + docs row
 - [ ] **T3** (PR 3) `backups.ls` size and paths, `dev.ls` + docs rows
 
 ## Out of scope

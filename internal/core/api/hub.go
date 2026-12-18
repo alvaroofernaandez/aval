@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/alvaroofernaandez/aval/internal/core/doctor"
+	"github.com/alvaroofernaandez/aval/internal/core/secrets"
 )
 
 // Hub holds the sources of the hub's read-only methods; cmd/aval wires them,
@@ -18,6 +19,8 @@ type Hub struct {
 	GuardLevels func(cwd string) GuardLevels
 	// SecretNames lists the stored secret names, never a value.
 	SecretNames func() ([]string, error)
+	// SecretManifest is the secrets manifest of the repository holding cwd.
+	SecretManifest func(cwd string) ([]secrets.Entry, error)
 	// RelayStatus is the object `aval relay status --json` prints from cwd;
 	// cwd "" leaves out repo and paused, which belong to a project.
 	RelayStatus func(cwd string) (json.RawMessage, error)
@@ -79,9 +82,21 @@ type GuardDeny struct {
 	Exact   bool      `json:"exact"`
 }
 
-// SecretNames is the secrets.ls result: names only, sorted.
+// SecretNames is the secrets.ls result: the names sorted and, with a cwd,
+// each manifest entry and unused name with its state. Never a value.
 type SecretNames struct {
-	Names []string `json:"names"`
+	Names   []string      `json:"names"`
+	Entries []SecretEntry `json:"entries,omitempty"`
+}
+
+// SecretEntry is one secret's state: pending, stored, missing or unused.
+// Reason is why a pending one was requested.
+type SecretEntry struct {
+	Name   string `json:"name"`
+	Var    string `json:"var,omitempty"`
+	Env    string `json:"env,omitempty"`
+	State  string `json:"state"`
+	Reason string `json:"reason,omitempty"`
 }
 
 // Note is one line of a repository's .aval/notes.md.
