@@ -1,5 +1,3 @@
-//go:build unix
-
 package main
 
 import (
@@ -7,7 +5,6 @@ import (
 	"os"
 	"os/exec"
 	"sync"
-	"syscall"
 
 	"github.com/alvaroofernaandez/aval/internal/core/api"
 	"github.com/alvaroofernaandez/aval/internal/term/pty"
@@ -43,27 +40,19 @@ func spawnPTY(cmd []string, cwd string, size api.Size, env []string, sink api.Si
 		}
 		states.close()
 		_ = sess.Close() // releases the PTY
-		code := -1
-		if c.ProcessState != nil {
-			code = api.ExitStatus(c.ProcessState)
-		}
-		sink.Exit(code)
+		sink.Exit(sess.ExitCode())
 	}()
-	return ptyTerm{sess, c}, nil
+	return ptyTerm{sess}, nil
 }
 
-type ptyTerm struct {
-	s *pty.Session
-	c *exec.Cmd
-}
+type ptyTerm struct{ s *pty.Session }
 
 func (t ptyTerm) Write(p []byte) (int, error) { return t.s.Write(p) }
 
 func (t ptyTerm) Resize(rows, cols uint16) error { return t.s.Resize(rows, cols) }
 
-// Kill ends the program's whole process group: the PTY makes it a session
-// leader, so the group is its pid and agent children go with it.
-func (t ptyTerm) Kill() error { return syscall.Kill(-t.c.Process.Pid, syscall.SIGKILL) }
+// Kill ends the program and what it started, agent children included.
+func (t ptyTerm) Kill() error { return t.s.Kill() }
 
 // stateHandoff takes agent states from the PTY reader without ever blocking
 // it and hands them to the sink in order, on a goroutine of its own.

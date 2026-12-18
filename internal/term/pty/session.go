@@ -93,6 +93,12 @@ func (s *Session) Alive() bool {
 	return !s.exited
 }
 
+// Kill ends the program and every process it started.
+func (s *Session) Kill() error { return s.pty.Kill() }
+
+// ExitCode is the program's exit status once it exited (see Pty); -1 before.
+func (s *Session) ExitCode() int { return s.pty.ExitCode() }
+
 // Close ends the program and releases the PTY.
 func (s *Session) Close() error {
 	_ = s.pty.Kill()
