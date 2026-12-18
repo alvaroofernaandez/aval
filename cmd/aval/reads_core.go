@@ -3,6 +3,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -31,6 +32,17 @@ func coreDeckDirs(home string) func(root string) []string {
 // coreMemory is memory.search: the search `aval memory search` runs, on the
 // store it opens by default, one open per call. A blank query is the caller's
 // error and still matches memory.ErrEmpty.
+// coreMemoryOption is the core's memory source and its store name, for a
+// store openMemory can open; another AVAL_MEMORY_STORE wires none, so
+// memory.status says so instead of every search failing.
+func coreMemoryOption(c cmdIO) (func(context.Context, api.MemorySearchParams) ([]api.MemoryHit, error), string) {
+	store := cmp.Or(c.env("AVAL_MEMORY_STORE"), "sqlite")
+	if store != "sqlite" && store != "engram" {
+		return nil, ""
+	}
+	return coreMemory(c), store
+}
+
 func coreMemory(c cmdIO) func(context.Context, api.MemorySearchParams) ([]api.MemoryHit, error) {
 	return func(ctx context.Context, p api.MemorySearchParams) ([]api.MemoryHit, error) {
 		store, closeStore, err := openMemory(c, "")
