@@ -30,6 +30,7 @@ func serveCore(dir, sock string, c cmdIO, tr i18n.Translator) error {
 		StateDir: dir, Socket: sock, Build: version, Spawn: spawnPTY, Spend: coreSpend(c.env, home), Usage: coreUsage(c, home), UsageWindow: coreUsageWindow(c, home), UsageWeek: coreUsageWeek(c, home), DeckDirs: coreDeckDirs(home), DeckSpec: coreDeckSpec, RunsDir: coreRunsDir(c.env), Memory: coreMemory(c), Hub: coreHub(c, home, secrets.Default),
 		Notify:     &agentstate.Dispatcher{Notifier: n, Sounder: n, Config: cfg, Now: time.Now},
 		NotifyPath: notifyPath,
+		NotifyLoad: func() (agentstate.Config, error) { return loadNotifyConfig(c.env, home) },
 		NotifySave: func(c agentstate.Config) error { return saveNotifyConfig(notifyPath, c) },
 	})
 	if err != nil {

@@ -32,8 +32,6 @@ func (s *sounds) played() []string {
 	return slices.Clone(s.names)
 }
 
-func slicesClone(s []string) []string { return append([]string(nil), s...) }
-
 func TestNotifyGetAnswersTheLiveConfigAndItsPath(t *testing.T) {
 	d := &agentstate.Dispatcher{Config: agentstate.DefaultConfig()}
 	c := dial(t, start(t, api.Options{Notify: d, NotifyPath: "/home/u/.config/aval/notify.toml"}))
@@ -124,5 +122,56 @@ func TestNotifySetKeepsTheLiveConfigWhenTheSaveFails(t *testing.T) {
 	}
 	if got.Sound.Enabled {
 		t.Errorf("sound enabled after a failed save: the live config must match the file")
+	}
+}
+
+func TestNotifyAdoptsAHandEditBeforeAnsweringOrReplacing(t *testing.T) {
+	var saved []agentstate.Config
+	file := agentstate.DefaultConfig()
+	edited, err := agentstate.NewConfig(false, "Ping", "Glass", "22:00", "08:00")
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := &agentstate.Dispatcher{Config: file}
+	c := dial(t, start(t, api.Options{Notify: d,
+		NotifyLoad: func() (agentstate.Config, error) { return file, nil },
+		NotifySave: func(c agentstate.Config) error { saved = append(saved, c); file = c; return nil }}))
+	file = edited // a hand edit after core started
+
+	var got api.NotifySettings
+	if err := c.Call("notify.get", nil, &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.DND == nil || got.DND.Start != "22:00" {
+		t.Fatalf("notify.get after a hand edit = %+v, want the file's dnd 22:00-08:00", got)
+	}
+	if _, _, ok := d.Current().DND(); !ok {
+		t.Errorf("the live config did not adopt the hand edit")
+	}
+	got.Sound.Enabled = true
+	if err := c.Call("notify.set", got, nil); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, ok := saved[0].DND(); !ok || !saved[0].Sound {
+		t.Errorf("saved %+v, want sound on with the hand-edited dnd kept", saved[0])
+	}
+}
+
+func TestNotifyRefusesAnUnreadableFileAndKeepsIt(t *testing.T) {
+	saves := 0
+	bad := &agentstate.KeyError{Key: "sound.blocked"}
+	d := &agentstate.Dispatcher{Config: agentstate.DefaultConfig()}
+	c := dial(t, start(t, api.Options{Notify: d,
+		NotifyLoad: func() (agentstate.Config, error) { return agentstate.Config{}, bad },
+		NotifySave: func(agentstate.Config) error { saves++; return nil }}))
+	for _, m := range []string{"notify.get", "notify.set"} {
+		err := c.Call(m, api.NotifySettings{Sound: api.NotifySound{Enabled: true, Blocked: "Ping", Done: "Glass"}}, nil)
+		var ae *api.Error
+		if !errors.Is(err, api.ErrBadRequest) || !errors.As(err, &ae) || !strings.Contains(ae.Message, "sound.blocked") {
+			t.Errorf("%s over an invalid notify.toml = %v, want bad_request naming sound.blocked", m, err)
+		}
+	}
+	if saves != 0 {
+		t.Errorf("notify.set overwrote an invalid notify.toml %d times; the hand edit must be kept", saves)
 	}
 }

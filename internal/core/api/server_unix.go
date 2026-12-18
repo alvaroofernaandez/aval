@@ -64,6 +64,9 @@ type Options struct {
 	Notify *agentstate.Dispatcher
 	// NotifyPath is the notify.toml notify.get reports.
 	NotifyPath string
+	// NotifyLoad reads notify.toml; notify.get and notify.set adopt it first,
+	// so a hand edit is neither hidden nor overwritten. Nil: the live config.
+	NotifyLoad func() (agentstate.Config, error)
 	// NotifySave writes a config notify.set accepted; the live config changes
 	// only when it succeeds. Nil: notify.set changes the live config only.
 	NotifySave func(agentstate.Config) error

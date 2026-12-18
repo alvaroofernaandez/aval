@@ -95,8 +95,8 @@ client that sends `{"version": 1}` and reads only `version` is unaffected.
 | `backups.ls` | none | `[{"id", "time", "entries", "pinned", "failed", "pending", "legacy", "reason", "origin"}]`, newest first: the runs of `~/.aval-backup` that `aval restore --list` shows; `time` is RFC 3339; `reason` (why a run failed) and `origin` (the command that made it) are absent when empty; a store that cannot be read is `internal` |
 | `update.check` | none | `{"current", "latest", "channel", "checked"}`: `current` is the core's build (`dev` for a source build); `latest` is the newer version the last update check saw, absent when there is none, when it is not newer than `current`, with `update_check = off` or with `AVAL_NO_UPDATE_CHECK`; `channel` is the build's release channel (`stable`, `prerelease` or `dev`), the one the update notice follows; `checked` is the RFC 3339 time of the last check attempt, absent before the first; read from the cache only, never the network |
 | `hooks.ls` | `{"cwd": "/abs/dir"}`, `cwd` optional | `[{"event", "matcher", "type", "command", "source"}]`, one per hook handler: `type` is the handler's kind as written (`command`, `prompt`, ...) and `command` is `""` for one that runs no command; `source` is `user` (`~/.claude/settings.json`), then `project` (`<repo>/.claude/settings.json`) and `local` (`<repo>/.claude/settings.local.json`) of the repository holding `cwd`; events sorted by name, groups and handlers in file order; `matcher` is `""` for a group without one; without `cwd` the user hooks only; a missing or unreadable file adds nothing; a relative `cwd` is `bad_request` |
-| `notify.get` | none | `{"sound": {"enabled", "blocked", "done"}, "dnd": {"start", "end"} \| null, "path"}`: the notification settings core uses now (`notify.toml` as it was read at start or last set; a missing file gives `enabled: false`, `Ping`, `Glass` and `dnd: null`); `path` is the file `notify.set` writes |
-| `notify.set` | `{"sound": {"enabled": true, "blocked": "Ping", "done": "Glass"}, "dnd": {"start": "22:00", "end": "08:00"}}`, `dnd` `null` for no quiet hours | the stored settings as `notify.get` returns them; a full replace, validated as the file is (a sound name is letters, digits, `.`, `_` and `-`, not first; times are `HH:MM`; both `dnd` keys or none), and a failure is `bad_request` whose message names the key (`sound.blocked`) with nothing written; the file is replaced atomically (a new one is mode `0600`) and its comments are not kept; the next `blocked` or `done` uses the new settings, with no restart |
+| `notify.get` | none | `{"sound": {"enabled", "blocked", "done"}, "dnd": {"start", "end"} \| null, "path"}`: the notification settings in `notify.toml`, read again on each call and adopted, so a hand edit applies from then on (a missing file gives `enabled: false`, `Ping`, `Glass` and `dnd: null`; an invalid file is `bad_request` naming the key, and core keeps the settings it had); `path` is the file `notify.set` writes |
+| `notify.set` | `{"sound": {"enabled": true, "blocked": "Ping", "done": "Glass"}, "dnd": {"start": "22:00", "end": "08:00"}}`, `dnd` `null` for no quiet hours | the stored settings as `notify.get` returns them; a full replace, validated as the file is (a sound name is letters, digits, `.`, `_` and `-`, not first; times are `HH:MM`; both `dnd` keys or none), and a failure is `bad_request` whose message names the key (`sound.blocked`) with nothing written; an invalid `notify.toml` is refused the same way and never overwritten; the file is replaced atomically (a new one is mode `0600`) and its comments are not kept; the next `blocked` or `done` uses the new settings, with no restart |
 | `model` | none | `{"seq": 41, "workspaces": [{"id", "name", "tabs": [{"id", "name", "layout", "panes"}]}]}`, see [the model](#the-model) |
 | `workspace.new` | `{"id": "w2", "name": "api"}`, `id` optional | `{"id": "w2"}` |
 | `workspace.rename` | `{"id": "w2", "name": "backend"}` | `{}` |
@@ -165,10 +165,10 @@ waits until the terminal exits. Byte fields (`data`, `tail`) are base64, as Go e
 `guard.levels`, `secrets.ls`, `relay.status`, `doctor.run`, `notes.ls`,
 `lessons.ls`, `backups.ls`, `update.check` and `hooks.ls` are the hub's reads,
 added within version 1; none writes a file. Writes stay CLI-only and are never
-protocol methods, except `notify.set` (amended 2026-12-18, #417: the desktop's
-notification settings): setting a guard level, reading or setting a secret value,
+protocol methods: setting a guard level, reading or setting a secret value,
 `aval doctor --fix`, adding a note or a lesson, restoring a backup, running an update check over the network or an update, and releases. A client runs the `aval` command in a terminal
-it owns for those. A core started without these sources answers each one empty.
+it owns for those. The one exception is `notify.set` (amended 2026-12-18, #417), which
+replaces `notify.toml` for a client's notification settings. A core started without these sources answers each one empty.
 
 ## Diff review
 
@@ -229,8 +229,9 @@ notifier is asynchronous and gives up on a notification after 200 ms, so it neve
 slows an event. Sounds, the sound names and the do-not-disturb hours come from
 `~/.config/aval/notify.toml` (template: `config/aval/notify.toml`); sounds are off by
 default and an invalid file stops `aval ctl serve` with an error naming the key.
-`aval ctl serve` reads the file at start; a client changes it with `notify.set`, which
-applies at once, and a hand edit applies at the next start.
+`aval ctl serve` reads the file at start and again on each `notify.get` and `notify.set`;
+a client changes it with `notify.set`, which applies at once, and a hand edit applies at
+the next of those calls or the next start.
 These methods and fields were added within version 1.
 
 ## Generative UI panels
