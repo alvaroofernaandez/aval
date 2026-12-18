@@ -53,3 +53,18 @@ API `items`; `thread/compact/start` takes `threadId`;
 - Two things are for the owner to install and run before the proxy is called
   verified: Zed or another ACP editor, and an ACP agent (`opencode acp` or
   `gemini --acp`).
+
+## Amendments
+
+### 2026-12-18
+
+The proxy is still unverified against a real agent turn (#418). The only ACP
+agent installed, `gemini --acp` 0.34.0, answered `initialize` and refused
+`session/new` without credentials; opencode and a Claude Code ACP adapter were
+not installed, and no editor was run. What a client may rely on is now written
+in [acp-conversation.md](../acp-conversation.md), each row marked tested,
+observed or hypothesis, and pinned by a replay of a hand-written turn
+(`TestProxy_Replay`). The proxy also sends the client an `_aval/relay`
+extension notification after each relay, and the transport no longer escapes
+`<`, `>` and `&` (`jsonrpc.Marshal`), so forwarded content keeps its bytes. The
+real spike A1 is a follow-up for the owner.

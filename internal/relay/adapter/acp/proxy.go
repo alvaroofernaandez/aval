@@ -257,7 +257,7 @@ func (p *Proxy) swap(blocks []json.RawMessage, params json.RawMessage) (json.Raw
 	p.logf("relayed at about %dk tokens: session %s replaced by %s", tokens/1000, old, got)
 	// ACP reserves names starting with _ for extensions; a client may ignore it.
 	_ = p.client.Notify("_aval/relay", map[string]any{"sessionId": client, "from": old, "to": got, "tokens": tokens})
-	lead, _ := json.Marshal(map[string]string{"type": "text", "text": text + "\n## Request\n"})
+	lead, _ := jsonrpc.Marshal(map[string]string{"type": "text", "text": text + "\n## Request\n"})
 	m := map[string]json.RawMessage{}
 	_ = json.Unmarshal(params, &m)
 	m["prompt"], _ = jsonrpc.Marshal(append([]json.RawMessage{lead}, blocks...))

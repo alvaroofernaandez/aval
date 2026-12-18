@@ -17,7 +17,8 @@ type replayLine struct {
 }
 
 // TestProxy_Replay plays a turn's agent messages through the proxy: each one
-// reaches the client with the same bytes, _meta and unknown members included.
+// reaches the client with the same bytes once compacted, _meta and unknown
+// members included.
 // testdata/synthetic-turn.jsonl is hand-written, not captured from a real
 // agent (#418: no authenticated ACP agent was available); its top-level params
 // keys are sorted because rewrite re-marshals that level.

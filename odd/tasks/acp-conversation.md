@@ -32,12 +32,12 @@ follow-up issue for the owner.
 
 ## Tasks
 
-- [ ] **T1** (PR 1) `_aval/relay` notice + test (forced relay, sent once, id kept)
-- [ ] **T2** (PR 1) Replay fixtures through `NewProxy`, `_meta` passes through
-- [ ] **T3** (PR 1) `go test ./cmd/aval -run Acp`: no agent child after stdin closes
-- [ ] **T4** (PR 2) `docs/acp-conversation.md`, links from `docs/cli.md` and
+- [x] **T1** (PR 1) `_aval/relay` notice + test (forced relay, sent once, id kept)
+- [x] **T2** (PR 1) Replay fixtures through `NewProxy`, `_meta` passes through
+- [x] **T3** (PR 1) `go test ./cmd/aval -run Acp`: no agent child after stdin closes
+- [x] **T4** (PR 2) `docs/acp-conversation.md`, links from `docs/guide.md` (cli.md is generated) and
   `docs/core-protocol.md`, ADR 0017 dated amendment
-- [ ] **T5** follow-up issue: real spike A1 (owner authenticates an agent)
+- [x] **T5** follow-up issue #471: real spike A1 (owner authenticates an agent)
 
 ## Out of scope
 
