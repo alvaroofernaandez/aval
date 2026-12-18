@@ -109,8 +109,11 @@ func Run(in io.Reader, out io.Writer, o RunOptions) {
 		return
 	}
 	if d.Deny {
-		agent := p.Agent
-		if agent == "" && p.HookEvent != "" {
+		agent := "" // only known runtimes, so the docs can name them all
+		switch {
+		case p.Agent == "opencode":
+			agent = p.Agent
+		case p.Agent == "" && p.HookEvent != "":
 			agent = "claude"
 		}
 		recordDeny(o, d.Rule, p.ToolInput.Command, agent, p.Cwd)

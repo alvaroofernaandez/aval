@@ -73,6 +73,7 @@ func TestDenyRecordsTheAgentAndCwd(t *testing.T) {
 		{"claude code", `{"hook_event_name":"PreToolUse","cwd":"/r/docs","tool_name":"Bash","tool_input":{"command":"rm -rf /"}}`, "claude"},
 		{"opencode", `{"agent":"opencode","cwd":"/r/docs","tool_name":"Bash","tool_input":{"command":"rm -rf /"}}`, "opencode"},
 		{"unknown", `{"cwd":"/r/docs","tool_name":"Bash","tool_input":{"command":"rm -rf /"}}`, ""},
+		{"unknown agent", `{"agent":"x\u001b[31m","cwd":"/r/docs","tool_name":"Bash","tool_input":{"command":"rm -rf /"}}`, ""},
 	} {
 		var data string
 		o := opts(nil)
