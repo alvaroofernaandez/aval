@@ -18,6 +18,7 @@ type editor struct {
 	conn   *jsonrpc.Conn
 	mu     sync.Mutex
 	seen   []string          // sessionId of each session/update
+	notes  []json.RawMessage // params of each session/update
 	relays []json.RawMessage // params of each _aval/relay
 	asks   []json.RawMessage
 	pick   string // optionId it answers a permission request with
@@ -50,6 +51,7 @@ func startProxy(t *testing.T, onPrompt func(*fakeAgent, string, string, <-chan s
 				e.relays = append(e.relays, params)
 			} else {
 				e.seen = append(e.seen, p.SessionID)
+				e.notes = append(e.notes, params)
 			}
 			e.mu.Unlock()
 		},
