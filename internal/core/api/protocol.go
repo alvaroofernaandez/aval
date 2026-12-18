@@ -115,6 +115,40 @@ type WindowUsage struct {
 	LimitSource  string   `json:"limit_source"`
 }
 
+// WeekUsage is the usage.week result: the last 7 calendar days, today
+// included, in the core's time zone. A null SpendUSD or Percent is n/a, and a
+// limit is never estimated.
+type WeekUsage struct {
+	Billing string       `json:"billing"` // the usage.billing setting: subscription or api
+	Days    []DayUsage   `json:"days"`    // oldest first, always 7
+	Agents  []AgentUsage `json:"agents"`  // by tokens, most first
+	Limits  []WeekLimit  `json:"limits"`  // one per provider in use, by name
+}
+
+// DayUsage is one calendar day of WeekUsage.
+type DayUsage struct {
+	Date     string   `json:"date"` // YYYY-MM-DD
+	Tokens   int64    `json:"tokens"`
+	SpendUSD *float64 `json:"spend_usd"`
+}
+
+// AgentUsage is one agent and model of WeekUsage.
+type AgentUsage struct {
+	Agent    string   `json:"agent"`
+	Model    string   `json:"model"`
+	Tokens   int64    `json:"tokens"`
+	SpendUSD *float64 `json:"spend_usd"`
+}
+
+// WeekLimit is a provider's weekly limit: Available is false and Percent nil
+// when the provider exposes none.
+type WeekLimit struct {
+	Provider  string   `json:"provider"`
+	Percent   *float64 `json:"percent"`
+	Source    string   `json:"source"` // LimitStatusLine, LimitSessionFile or LimitNone
+	Available bool     `json:"available"`
+}
+
 // ErrRunning is another server holding the state dir.
 var ErrRunning = errors.New("aval core: already running")
 
