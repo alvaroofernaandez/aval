@@ -48,7 +48,6 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/core/repoloc"
 	"github.com/alvaroofernaandez/aval/internal/core/update"
 	"github.com/alvaroofernaandez/aval/internal/i18n"
-	"github.com/alvaroofernaandez/aval/internal/release"
 	"github.com/alvaroofernaandez/aval/internal/ui"
 	"github.com/alvaroofernaandez/aval/internal/ui/caps"
 	"github.com/alvaroofernaandez/aval/internal/ui/cli"
@@ -298,8 +297,7 @@ func installFlagsGiven(fs *flag.FlagSet) bool {
 // AVAL_NO_UPDATE_CHECK or update_check = off, and silent on every failure — being offline must
 // not stop anyone installing their dotfiles.
 func notifyIfOutdated(s uiSettings, stderr io.Writer) {
-	v := currentBuild().Version
-	if release.Channel(v) == release.ChannelDev || !update.ShouldCheckWith(time.Now(), s.UpdateCheck) {
+	if !updateDue(s.UpdateCheck, time.Now()) {
 		return
 	}
 
@@ -308,7 +306,7 @@ func notifyIfOutdated(s uiSettings, stderr io.Writer) {
 
 	// Printed to stderr so it never contaminates the output of --dry-run when
 	// that is piped somewhere.
-	if notice := update.CheckLatest(ctx, v).String(); notice != "" {
+	if notice := update.CheckLatest(ctx, currentBuild().Version).String(); notice != "" {
 		fmt.Fprintf(stderr, "\n%s\n\n", notice)
 	}
 }
