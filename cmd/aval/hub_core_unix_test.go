@@ -1,0 +1,99 @@
+//go:build unix
+
+package main
+
+import (
+	"encoding/json"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/alvaroofernaandez/aval/internal/core/api"
+	"github.com/alvaroofernaandez/aval/internal/core/client"
+	"github.com/alvaroofernaandez/aval/internal/core/secrets"
+)
+
+// hubCore serves a core wired as `aval ctl serve` wires the hub, over a
+// fixture HOME and an in-memory keychain, and dials it.
+func hubCore(t *testing.T, env map[string]string, store secrets.Store) *client.Conn {
+	t.Helper()
+	t.Chdir(t.TempDir())
+	e := envMap(withHomeVars(env))
+	hub := coreHub(cmdIO{env: e, stderr: discard{}}, env["HOME"], func() secrets.Store { return store })
+	s, err := api.Listen(api.Options{StateDir: "state", Socket: "core.sock", Spawn: api.Exec, Hub: hub})
+	if err != nil {
+		t.Fatal(err)
+	}
+	go s.Serve()
+	t.Cleanup(func() { s.Close() })
+	c, err := client.Dial("core.sock")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { c.Close() })
+	return c
+}
+
+func TestCoreRelayStatusAgreesWithRelayStatusJSON(t *testing.T) {
+	home := t.TempDir()
+	writeFile(t, filepath.Join(home, ".claude", "settings.json"), `{"env":{"AVAL_RELAY":"1","CLAUDE_CODE_AUTO_COMPACT_WINDOW":"233000"}}`)
+	env := map[string]string{"HOME": home, "XDG_STATE_HOME": t.TempDir()}
+	c := hubCore(t, env, secrets.NewMemory())
+
+	var core map[string]any
+	if err := c.Call("relay.status", nil, &core); err != nil {
+		t.Fatal(err)
+	}
+	r := runIn(t, env, "", "relay", "status", "--json")
+	var cli map[string]any
+	if err := json.Unmarshal([]byte(r.stdout), &cli); err != nil || r.code != 0 {
+		t.Fatalf("relay status --json: exit %d, %q (%v)", r.code, r.stdout, err)
+	}
+	if !reflect.DeepEqual(core, cli) || core["enabled"] != true {
+		t.Errorf("relay.status = %v\nCLI         = %v", core, cli)
+	}
+}
+
+func TestCoreSecretsLsNeverCarriesAValue(t *testing.T) {
+	store := secrets.NewMemory()
+	if err := store.Set("A_KEY", "hunter2"); err != nil {
+		t.Fatal(err)
+	}
+	c := hubCore(t, map[string]string{"HOME": t.TempDir()}, store)
+	var raw json.RawMessage
+	if err := c.Call("secrets.ls", nil, &raw); err != nil {
+		t.Fatal(err)
+	}
+	if string(raw) != `{"names":["A_KEY"]}` || strings.Contains(string(raw), "hunter2") {
+		t.Errorf("secrets.ls = %s, want only the name", raw)
+	}
+}
+
+// A project policy only tightens (internal/agent/guard/policy.go), so the
+// project layer shows on a rule raised from its built-in ask to deny.
+func TestCoreGuardLevelsReportsAProjectLevel(t *testing.T) {
+	repo := t.TempDir()
+	writeFile(t, filepath.Join(repo, ".git", "HEAD"), "ref: refs/heads/main\n")
+	writeFile(t, filepath.Join(repo, ".aval", "guard.policy"), "level secrets-push deny\n")
+	c := hubCore(t, map[string]string{"HOME": t.TempDir()}, secrets.NewMemory())
+
+	levels := func(cwd string) map[string]api.GuardRule {
+		t.Helper()
+		var g api.GuardLevels
+		if err := c.Call("guard.levels", api.GuardLevelsParams{Cwd: cwd}, &g); err != nil || len(g.Rules) == 0 {
+			t.Fatalf("guard.levels(%q) = %+v (%v)", cwd, g, err)
+		}
+		m := map[string]api.GuardRule{}
+		for _, r := range g.Rules {
+			m[r.Rule] = r
+		}
+		return m
+	}
+	if got, want := levels(repo)["secrets-push"], (api.GuardRule{Rule: "secrets-push", Level: "deny", Layer: "project"}); got != want {
+		t.Errorf("from the repo: %+v, want %+v", got, want)
+	}
+	if got := levels("")["secrets-push"]; got.Layer == "project" {
+		t.Errorf("without cwd: %+v, want no project layer", got)
+	}
+}

@@ -57,6 +57,8 @@ type Options struct {
 	// RunsDir is the run store `aval run --task` writes (<id>.json files),
 	// another process's. Empty: runs.ls returns [] and run.changed never fires.
 	RunsDir string
+	// Hub holds the sources of the hub's read-only methods.
+	Hub Hub
 	// Notify tells the person about agents that are blocked or done; core
 	// points its Focused at the clients' focus reports. Nil: no notifications.
 	Notify *agentstate.Dispatcher
@@ -308,6 +310,11 @@ var methods = map[string]method{
 	"decks.ls":  (*Server).decksLs,
 	"decks.get": (*Server).decksGet,
 	"plan.ls":   (*Server).planLs,
+
+	"guard.levels": (*Server).guardLevels,
+	"secrets.ls":   (*Server).secretsLs,
+	"relay.status": (*Server).relayStatus,
+	"doctor.run":   (*Server).doctorRun,
 }
 
 // handle serves one connection: a hello with this Version first, then any

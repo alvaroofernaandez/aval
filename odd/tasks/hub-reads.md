@@ -24,11 +24,11 @@ writes. Sources are funcs on `api.Options` (the `Usage` pattern), wired in
 
 ## Tasks
 
-- [ ] **T1** (PR 1) `guard.levels`, `secrets.ls`, `relay.status`, `doctor.run`.
+- [x] **T1** (PR 1) `guard.levels`, `secrets.ls`, `relay.status`, `doctor.run`.
   - RED: `go test ./internal/core/api -run Hub`: `unknown method "guard.levels"`.
   - `secrets.ls` response bytes never hold a value (test with `A_KEY=hunter2`).
   - `relay.status` deep-equals `aval relay status --json` on a fixture HOME.
-  - `guard.levels` reports a project `level <rule> allow` as `allow`/`project`.
+  - `guard.levels` reports a project `level secrets-push deny` as `deny`/`project` (a project policy only tightens, so the issue's `allow` example cannot show `project`).
 - [ ] **T2** (PR 2) `notes.ls`, `lessons.ls`, `backups.ls`, the `HubReadOnly` byte-identical test over all methods, the conformance case.
 - [ ] **T3** docs: `docs/core-protocol.md` lists the methods and says guard level, secret values and release are CLI-only; tell desktop the shapes.
 

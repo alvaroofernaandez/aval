@@ -85,6 +85,10 @@ client that sends `{"version": 1}` and reads only `version` is unaffected.
 | `memory.search` | `{"query": "socket", "project": "aval", "type": "decision", "limit": 20}`, `project`, `type` and `limit` optional | `[{"id", "project", "type", "scope", "title", "content", "topic_key", "created_at"}]`, newest first, from the store `aval memory search` uses; `topic_key` is absent unless set and `created_at` (RFC 3339) unless the store predates it; `limit` is 20 by default and at most 100; hits that would take the line past 1 MiB are left out, oldest first; a blank `query` or a negative `limit` is `bad_request`, a store failure `internal` |
 | `runs.ls` | none | `[{"id", "file", "item", "title", "commit", "path", "branch", "terminal", "state", "started"}]`, oldest first, the run store `aval run --list` shows; `title` is the plan item's text (absent in runs started before aval recorded it); `commit` is the newest commit that only the run's branch holds, absent while the agent has committed nothing, and looked up once after the run ends (test counts are not recorded by any source yet, so there is no `tests` field); `state` is `preparing`, `running`, `waiting`, `blocked`, `done` or `stopped`; changes arrive as [`run.changed`](#run-changes) |
 | `plan.ls` | `{"cwd": "/abs/repo"}` | `[{"file": "odd/tasks/x.md", "items": [{"id": "T1", "done": true, "text"}], "deck": {"state", "slides"}}]`, one entry per `odd/tasks/*.md` of the repository holding `cwd`, items read as `aval run --task` reads them; `deck` is `{"state": "none"}` without `<slug>.deck.json` in the deck dirs, else `{"state": "ok"|"stale", "slides": 7}`, `stale` when the plan was modified after the spec; `bad_request` outside a repository |
+| `guard.levels` | `{"cwd": "/abs/dir"}`, `cwd` optional | `{"rules": [{"rule", "level", "layer"}]}`: every guard rule's `level` (`deny`, `ask` or `allow`) and the `layer` that set it (`built-in`, `global` or `project`), read as the hook reads it from `cwd`; without `cwd` the global layers only; a project policy only tightens; a relative `cwd` is `bad_request` |
+| `secrets.ls` | none | `{"names": ["A_KEY", ...]}`: the stored secret names, sorted; never a value; a keychain that cannot list is `internal` |
+| `relay.status` | none | the object `aval relay status --json` prints: `{"enabled", "window", "runtime", "tier", "source", "err_pct", "repo", "paused", "state_dir", "relays", "last"}` |
+| `doctor.run` | none | `[{"id", "status", "message", "fixable"}]`, the checks `aval doctor --json` runs, without `--fix` or `--security`; no aval repository found is `internal` |
 | `model` | none | `{"seq": 41, "workspaces": [{"id", "name", "tabs": [{"id", "name", "layout", "panes"}]}]}`, see [the model](#the-model) |
 | `workspace.new` | `{"id": "w2", "name": "api"}`, `id` optional | `{"id": "w2"}` |
 | `workspace.rename` | `{"id": "w2", "name": "backend"}` | `{}` |
@@ -149,6 +153,12 @@ a bad name, an unknown `base` or a `cwd` that is not a repo is `bad_request`.
 `state` is `created`, `alive`, `restoring` or `exited`. `wait` without `timeout_ms`
 waits until the terminal exits. Byte fields (`data`, `tail`) are base64, as Go encodes
 `[]byte`. A subscribed connection should make no further requests, except `review.watch` and `review.unwatch`: their replies interleave with events.
+
+`guard.levels`, `secrets.ls`, `relay.status` and `doctor.run` are the hub's reads,
+added within version 1; none writes a file. Writes stay CLI-only and are never
+protocol methods: setting a guard level, reading or setting a secret value,
+`aval doctor --fix` and releases. A client runs the `aval` command in a terminal
+it owns for those. A core started without these sources answers each one empty.
 
 ## Diff review
 
