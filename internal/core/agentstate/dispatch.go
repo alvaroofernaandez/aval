@@ -16,30 +16,41 @@ type Sounder interface{ Play(name string) error }
 
 // Dispatcher tells the person that an agent is blocked or done.
 type Dispatcher struct {
-	Notifier run.Notifier // the port of #46; nil: no notification
-	Sounder  Sounder      // nil: no sound
-	Config   Config
+	Notifier run.Notifier     // the port of #46; nil: no notification
+	Sounder  Sounder          // nil: no sound
+	Config   Config           // set before the first Transition; SetConfig after
 	Focused  func() bool      // a client window has the focus
 	Now      func() time.Time // the clock for do-not-disturb hours
 	Timeout  time.Duration    // 0 means Timeout
 
+	mu sync.RWMutex // guards Config once the dispatcher is in use
 	wg sync.WaitGroup
+}
+
+// SetConfig replaces the config used from the next Transition on.
+func (d *Dispatcher) SetConfig(c Config) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.Config = c
 }
 
 // Transition notifies about agent id's change, when it is to blocked or done,
 // no client window is focused and it is not do-not-disturb time. It returns at
 // once; the notification and the sound run on their own goroutine.
 func (d *Dispatcher) Transition(id string, tr Transition) {
+	d.mu.RLock()
+	cfg := d.Config
+	d.mu.RUnlock()
 	var text, sound string
 	switch tr.To {
 	case "blocked":
-		text, sound = id+" is waiting for you", d.Config.BlockedSound
+		text, sound = id+" is waiting for you", cfg.BlockedSound
 	case "done":
-		text, sound = id+" has finished", d.Config.DoneSound
+		text, sound = id+" has finished", cfg.DoneSound
 	default:
 		return
 	}
-	if (d.Focused != nil && d.Focused()) || (d.Now != nil && d.Config.Quiet(d.Now())) {
+	if (d.Focused != nil && d.Focused()) || (d.Now != nil && cfg.Quiet(d.Now())) {
 		return
 	}
 	d.wg.Add(1)
@@ -48,7 +59,7 @@ func (d *Dispatcher) Transition(id string, tr Transition) {
 		if d.Notifier != nil {
 			d.bounded(func() { _ = d.Notifier.Notify(text) })
 		}
-		if d.Config.Sound && d.Sounder != nil {
+		if cfg.Sound && d.Sounder != nil {
 			d.bounded(func() { _ = d.Sounder.Play(sound) })
 		}
 	}()

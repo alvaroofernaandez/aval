@@ -2,6 +2,7 @@ package agentstate
 
 import (
 	"bufio"
+	"fmt"
 	"io"
 	"regexp"
 	"strconv"
@@ -72,14 +73,59 @@ func ParseConfig(r io.Reader) (Config, error) {
 	if err := sc.Err(); err != nil {
 		return c, err
 	}
+	return c, c.pairDND(start != "", end != "")
+}
+
+// pairDND records whether the quiet hours are set: both of dnd.start and
+// dnd.end, or neither.
+func (c *Config) pairDND(start, end bool) error {
 	switch {
-	case start != "" && end == "":
-		return c, &KeyError{Key: "dnd.end", Reason: "dnd.start needs an end"}
-	case end != "" && start == "":
-		return c, &KeyError{Key: "dnd.start", Reason: "dnd.end needs a start"}
+	case start && !end:
+		return &KeyError{Key: "dnd.end", Reason: "dnd.start needs an end"}
+	case end && !start:
+		return &KeyError{Key: "dnd.start", Reason: "dnd.end needs a start"}
 	}
-	c.hasDND = start != ""
+	c.hasDND = start
+	return nil
+}
+
+// NewConfig is the config of these values, validated as ParseConfig validates
+// the file: an invalid one is a *KeyError naming its key. Empty dndStart and
+// dndEnd mean no quiet hours.
+func NewConfig(sound bool, blocked, done, dndStart, dndEnd string) (Config, error) {
+	c := Config{Sound: sound}
+	for _, kv := range [][2]string{{"sound.blocked", blocked}, {"sound.done", done}, {"dnd.start", dndStart}, {"dnd.end", dndEnd}} {
+		if kv[1] == "" && strings.HasPrefix(kv[0], "dnd.") {
+			continue
+		}
+		if err := c.set(kv[0], strconv.Quote(kv[1])); err != nil {
+			return Config{}, err
+		}
+	}
+	if err := c.pairDND(dndStart != "", dndEnd != ""); err != nil {
+		return Config{}, err
+	}
 	return c, nil
+}
+
+// DND is the quiet hours as "HH:MM"; ok is false when there are none.
+func (c Config) DND() (start, end string, ok bool) {
+	if !c.hasDND {
+		return "", "", false
+	}
+	return clock(c.dndStart), clock(c.dndEnd), true
+}
+
+func clock(m int) string { return fmt.Sprintf("%02d:%02d", m/60, m%60) }
+
+// Format is c as a notify.toml that ParseConfig reads back to c.
+func Format(c Config) []byte {
+	var b strings.Builder
+	fmt.Fprintf(&b, "[sound]\nenabled = %t\nblocked = %q\ndone = %q\n", c.Sound, c.BlockedSound, c.DoneSound)
+	if start, end, ok := c.DND(); ok {
+		fmt.Fprintf(&b, "\n[dnd]\nstart = %q\nend = %q\n", start, end)
+	}
+	return []byte(b.String())
 }
 
 // set stores the value v of the key "table.name"; a failure is a *KeyError.

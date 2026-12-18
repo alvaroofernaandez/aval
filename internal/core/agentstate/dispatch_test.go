@@ -119,3 +119,25 @@ func TestTransitionNeverBlocks(t *testing.T) {
 		t.Fatal("a hung notifier blocked the dispatcher")
 	}
 }
+
+func TestSetConfigAppliesToTheNextTransition(t *testing.T) {
+	var r recorder
+	d := newDispatcher(&r, DefaultConfig(), false)
+	on, err := NewConfig(true, "Hero", "Glass", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var wg sync.WaitGroup
+	wg.Add(1)
+	go func() { defer wg.Done(); d.SetConfig(on) }() // races with Transition under -race if unguarded
+	d.Transition("t0", Transition{To: "working", At: t0})
+	wg.Wait()
+	d.Transition("t1", Transition{To: "blocked", At: t0})
+	d.Wait()
+	d.SetConfig(DefaultConfig())
+	d.Transition("t2", Transition{To: "blocked", At: t0})
+	d.Wait()
+	if !reflect.DeepEqual(r.sounds, []string{"Hero"}) {
+		t.Errorf("sounds = %q, want Hero once: on after the first SetConfig, off after the second", r.sounds)
+	}
+}

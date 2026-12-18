@@ -1,0 +1,50 @@
+{
+  "title": "Ajustes de notificaciones por el protocolo",
+  "lang": "es",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · #417", "title": "Cambiar los avisos sin reiniciar el core", "lede": "aval desktop podrá leer y cambiar los sonidos y las horas de silencio, y el cambio vale para el siguiente aviso.", "note": "Desbloquea aval-desktop#5 y los ajustes del hub."},
+    {"layout": "statement", "eyebrow": "Primero, una palabra", "title": "notify.toml es el fichero de los avisos", "lede": "Dice si suena algo, qué sonido usar cuando un agente espera o termina, y qué horas no molestar."},
+    {"layout": "cards", "eyebrow": "El problema", "title": "Hoy el fichero solo se cambia a mano", "items": [
+      {"title": "Se lee una vez", "text": "El core lo lee al arrancar; un cambio exige reiniciarlo.", "tone": "warn"},
+      {"title": "Ningún método lo expone", "text": "La app no puede mostrar ni cambiar los ajustes.", "tone": "warn"},
+      {"title": "Un error para el core", "text": "Un valor mal escrito impide arrancar.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "Cómo funciona", "title": "Leer, cambiar y aplicar al instante", "items": [
+      {"title": "notify.get", "text": "Devuelve los ajustes en uso y la ruta del fichero."},
+      {"title": "notify.set", "text": "La app manda los ajustes completos."},
+      {"title": "Validar", "text": "Las mismas reglas que el fichero; un error nombra la clave y no escribe nada.", "tone": "warn"},
+      {"title": "Guardar y aplicar", "text": "Escritura atómica y el siguiente aviso ya los usa.", "tone": "good"}
+    ]},
+    {"layout": "timeline", "eyebrow": "Un ejemplo", "title": "Activar el sonido desde la app", "items": [
+      {"tag": "10:00", "title": "Abres los ajustes", "text": "notify.get: sonido apagado, sin horas de silencio."},
+      {"tag": "10:01", "title": "Activas el sonido", "text": "notify.set guarda el fichero.", "tone": "good"},
+      {"tag": "10:05", "title": "Un agente pide permiso", "text": "Suena Ping sin haber reiniciado nada.", "tone": "good"}
+    ]},
+    {"layout": "checklist", "eyebrow": "Qué se garantiza", "title": "Lo que se mantiene", "items": [
+      {"title": "Mismas reglas", "text": "Un nombre como ../x se rechaza con la clave sound.blocked."},
+      {"title": "Nada a medias", "text": "Si falla la validación, el fichero no cambia ni un byte."},
+      {"title": "Fichero válido", "text": "Lo escrito se lee igual al reiniciar el core."},
+      {"title": "Sin carreras", "text": "El cambio en caliente pasa el detector de carreras (-race)."}
+    ]},
+    {"layout": "section", "eyebrow": "Parte dos", "title": "Por dentro: cómo se construye", "lede": "Tres piezas y dónde vive cada una."},
+    {"layout": "flow", "eyebrow": "Las piezas", "title": "El fichero se toca solo en cmd/aval", "items": [
+      {"title": "Validador (agentstate)", "text": "NewConfig y Format: ajustes a fichero y de vuelta."},
+      {"title": "Métodos (api)", "text": "notify.get y notify.set; cambian el despachador en caliente.", "tone": "good"},
+      {"title": "Guardado (cmd/aval)", "text": "Escribe notify.toml de forma atómica, modo 0600."}
+    ]},
+    {"layout": "table", "eyebrow": "Decisiones", "title": "Por qué se construye así", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
+      ["get devuelve la config en uso", "Es la que avisa", "Releer el fichero en cada llamada"],
+      ["Un validador compartido", "Mismo error y clave que el fichero", "Generar TOML en api para parsearlo"],
+      ["SetConfig con mutex", "Limpio con -race y sin cambiar el constructor", "Un puntero atómico"],
+      ["Reusar backup.WriteFileAtomic", "Ya es atómico y respeta el modo", "Un helper nuevo"],
+      ["Los comentarios no se conservan", "El fichero se reescribe entero; se documenta", "Editar el TOML en su sitio"]
+    ]},
+    {"layout": "steps", "eyebrow": "El camino", "title": "Cuatro tareas, un PR", "items": [
+      {"title": "T1 validador y cambio seguro", "text": "Primero el test del viaje de ida y vuelta.", "tone": "warn"},
+      {"title": "T2 métodos", "text": "RED: unknown method notify.get."},
+      {"title": "T3 guardado atómico", "text": "Test de reinicio y de fichero intacto."},
+      {"title": "T4 documentación", "text": "core-protocol.md y la plantilla."}
+    ]},
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Empezar por el validador", "lede": "T1 desbloquea los métodos y el guardado. Sin verificar todavía: que la app use estos campos tal cual."}
+  ]
+}
