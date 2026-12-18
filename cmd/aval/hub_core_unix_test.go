@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/alvaroofernaandez/aval/internal/core/api"
+	"github.com/alvaroofernaandez/aval/internal/core/backup"
 	"github.com/alvaroofernaandez/aval/internal/core/client"
 	"github.com/alvaroofernaandez/aval/internal/core/secrets"
 	"github.com/alvaroofernaandez/aval/internal/devmode"
@@ -303,5 +304,34 @@ func TestCoreUpdateReadsTheCacheAndHonoursTheOptOut(t *testing.T) {
 	t.Setenv("AVAL_NO_UPDATE_CHECK", "1")
 	if latest, _ := hub.Update("0.7.0"); latest != "" {
 		t.Errorf("Update with AVAL_NO_UPDATE_CHECK = %q, want none", latest)
+	}
+}
+
+// A committed run never changes, so backups.ls reads its manifest and walks its
+// copies once; a new run still shows up.
+func TestHubBackupsReadsAnUnchangedRunOnce(t *testing.T) {
+	_, home := fakeMachine(t)
+	hub := coreHub(cmdIO{env: envMap(withHomeVars(map[string]string{"HOME": home})), stderr: discard{}}, home, func() secrets.Store { return secrets.NewMemory() })
+	if none, err := hub.Backups(); err != nil || len(none) != 0 {
+		t.Fatalf("Backups before any run = %+v, %v", none, err)
+	}
+	seedBackup(t, home)
+	first, err := hub.Backups()
+	if err != nil || len(first) != 1 || first[0].Size == 0 {
+		t.Fatalf("Backups = %+v, %v; want the new run, with a size", first, err)
+	}
+	st := backup.NewStore(home)
+	runs, _ := st.List()
+	entries, _ := st.Load(runs[0])
+	for _, e := range entries {
+		if e.Saved != "" {
+			if err := os.RemoveAll(filepath.Join(runs[0].Dir, e.Saved)); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	second, err := hub.Backups()
+	if err != nil || len(second) != 1 || second[0].Size != first[0].Size {
+		t.Fatalf("second Backups = %+v, %v; want size %d: an unchanged run was read again", second, err, first[0].Size)
 	}
 }
