@@ -27,11 +27,15 @@ import (
 // `aval restore --list`. store is the keychain, taken at each call.
 func coreHub(c cmdIO, home string, store func() secrets.Store) api.Hub {
 	return api.Hub{
-		GuardLevels: func(cwd string) []api.GuardRule {
+		GuardLevels: func(cwd string) api.GuardLevels {
 			o := guard.RunOptions{Home: home, Getenv: c.env, ReadFile: os.ReadFile, Exists: exists}
-			var out []api.GuardRule
-			for _, l := range guard.Levels(cwd, o) {
-				out = append(out, api.GuardRule{Rule: l.Rule, Level: l.Level, Layer: l.Layer})
+			st := guard.Status(cwd, o)
+			out := api.GuardLevels{Preset: st.Preset, Allowed: st.Allowed, Last: lastDeny(c.env, home)}
+			for _, l := range st.Rules {
+				out.Rules = append(out.Rules, api.GuardRule{Rule: l.Rule, Level: l.Level, Layer: l.Layer})
+			}
+			for _, p := range st.Protected {
+				out.Protected = append(out.Protected, api.GuardProtected{Glob: p.Glob, Layer: p.Layer})
 			}
 			return out
 		},
@@ -131,4 +135,20 @@ func hubBackups(home string) ([]api.Backup, error) {
 		out = append(out, api.Backup{ID: r.ID, Time: r.Time, Entries: r.Entries, Pinned: r.Pinned, Failed: r.Failed, Pending: r.Pending, Legacy: r.Legacy, Reason: r.Reason, Origin: r.Origin})
 	}
 	return out, err
+}
+
+// lastDeny is the guard's last deny, timed by its file; nil when there is
+// none or it does not parse.
+func lastDeny(getenv func(string) string, home string) *api.GuardDeny {
+	path := guard.LastDenyPath(getenv, home)
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil
+	}
+	fi, err := os.Stat(path)
+	d, ok := guard.ParseDenied(string(b))
+	if err != nil || !ok {
+		return nil
+	}
+	return &api.GuardDeny{Time: fi.ModTime().UTC(), Command: d.Command, Rule: d.Rule, Exact: d.Exact}
 }

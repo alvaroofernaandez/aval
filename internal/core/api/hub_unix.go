@@ -33,9 +33,12 @@ func (s *Server) guardLevels(_ *conn, params json.RawMessage) (any, *Error) {
 	if e != nil {
 		return nil, e
 	}
-	out := GuardLevels{Rules: []GuardRule{}}
+	var out GuardLevels
 	if s.o.Hub.GuardLevels != nil {
-		out.Rules = append(out.Rules, s.o.Hub.GuardLevels(cwd)...)
+		out = s.o.Hub.GuardLevels(cwd)
+	}
+	if out.Rules == nil {
+		out.Rules = []GuardRule{}
 	}
 	return out, nil
 }

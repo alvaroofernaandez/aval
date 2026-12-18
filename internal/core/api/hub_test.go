@@ -16,9 +16,9 @@ import (
 func TestHubMethodsAnswerFromTheirSources(t *testing.T) {
 	var asked []string
 	c := dial(t, start(t, api.Options{Hub: api.Hub{
-		GuardLevels: func(cwd string) []api.GuardRule {
+		GuardLevels: func(cwd string) api.GuardLevels {
 			asked = append(asked, cwd)
-			return []api.GuardRule{{Rule: "rm-rf", Level: "deny", Layer: "project"}}
+			return api.GuardLevels{Rules: []api.GuardRule{{Rule: "rm-rf", Level: "deny", Layer: "project"}}}
 		},
 		SecretNames: func() ([]string, error) { return []string{"B_KEY", "A_KEY"}, nil },
 		RelayStatus: func(cwd string) (json.RawMessage, error) {
@@ -90,7 +90,7 @@ func TestHubNotesNeedACwdInsideARepo(t *testing.T) {
 
 func TestHubReadsRefuseARelativeCwd(t *testing.T) {
 	c := dial(t, start(t, api.Options{Hub: api.Hub{
-		GuardLevels: func(string) []api.GuardRule { return nil },
+		GuardLevels: func(string) api.GuardLevels { return api.GuardLevels{} },
 		RelayStatus: func(string) (json.RawMessage, error) { return json.RawMessage(`{}`), nil },
 	}}))
 	for _, m := range []string{"guard.levels", "relay.status", "notes.ls"} {

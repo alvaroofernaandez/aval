@@ -125,7 +125,10 @@ type effective struct {
 	levels map[string]string
 	layers map[string]string // the layer that set each level in levels
 	paths  Policy
-	notes  []string
+	global map[string]string // the levels of the global layer alone
+	// protect is paths.Paths with the layer of each, for Status.
+	protect []Protected
+	notes   []string
 }
 
 func (e effective) level(rule string) string {
@@ -168,7 +171,8 @@ func (l *policyLoader) load() effective {
 		for r, lv := range p.Levels {
 			e.levels[r], e.layers[r] = lv, "global"
 		}
-		e.paths.Paths = append(e.paths.Paths, p.Paths...)
+		e.global = p.Levels
+		e.addPaths(p.Paths, "global")
 	}
 	if root := l.repoRoot(); root != "" {
 		if p, ok := l.layer(&e, filepath.Join(root, projectDir, policyFile), root); ok {
@@ -177,10 +181,17 @@ func (l *policyLoader) load() effective {
 					e.levels[r], e.layers[r] = lv, "project"
 				}
 			}
-			e.paths.Paths = append(e.paths.Paths, p.Paths...)
+			e.addPaths(p.Paths, "project")
 		}
 	}
 	return e
+}
+
+func (e *effective) addPaths(paths []string, layer string) {
+	e.paths.Paths = append(e.paths.Paths, paths...)
+	for _, g := range paths {
+		e.protect = append(e.protect, Protected{g, layer})
+	}
 }
 
 func (l *policyLoader) layer(e *effective, file, root string) (Policy, bool) {

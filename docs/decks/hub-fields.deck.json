@@ -1,0 +1,33 @@
+{
+  "title": "Campos del hub para guard, secretos y copias",
+  "lang": "es",
+  "slides": [
+    {"layout": "cover", "eyebrow": "core · #465", "title": "El hub de aval desktop muestra lo que hoy esconde", "lede": "Preset, rutas protegidas, último bloqueo, estado de cada secreto, tamaño de las copias y entornos de prueba.", "note": "Qué cambia para la persona: las páginas Guard, Secretos y Copias dejan de ocultar secciones."},
+    {"layout": "cards", "eyebrow": "El problema", "title": "Tres páginas con huecos", "items": [
+      {"title": "Guard", "text": "Sin preset, sin rutas protegidas, sin último bloqueo.", "tone": "warn"},
+      {"title": "Secretos", "text": "Solo nombres: todos parecen guardados.", "tone": "warn"},
+      {"title": "Copias", "text": "Sin tamaño, sin archivos, sin entornos de prueba.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "Cómo funciona", "title": "Core lee lo que ya existe en disco", "items": [
+      {"title": "Guard", "text": "La política, la lista de permitidos y el archivo del último bloqueo."},
+      {"title": "Secretos", "text": "El manifiesto del proyecto cruzado con los nombres del llavero."},
+      {"title": "Copias y entornos", "text": "El manifest.json de cada copia y la carpeta de entornos."}
+    ]},
+    {"layout": "checklist", "eyebrow": "Lo que se garantiza", "title": "Solo lectura, nunca un valor", "items": [
+      {"title": "Ningún método escribe: eso sigue en la CLI", "tone": "good"},
+      {"title": "Un secreto nunca viaja por el socket.", "tone": "good"},
+      {"title": "Una fuente que no se lee deja su campo ausente.", "tone": "good"}
+    ]},
+    {"layout": "table", "eyebrow": "Decisiones", "title": "Por qué se construye así", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
+      ["Hora del bloqueo = mtime", "El archivo no guarda la hora", "Cambiar la escritura del hook"],
+      ["Estados en un solo sitio", "La TUI ya los calcula", "Dos copias de la regla"],
+      ["Tres PRs encadenados", "Cada uno bajo 400 líneas", "Un PR grande"]
+    ]},
+    {"layout": "steps", "eyebrow": "El camino", "title": "Tres PRs, uno detrás de otro", "items": [
+      {"title": "PR 1: guard", "text": "preset, protected, allowed, last.", "tone": "good"},
+      {"title": "PR 2: secretos", "text": "entries con su estado."},
+      {"title": "PR 3: copias", "text": "size, paths y dev.ls."}
+    ]},
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "El test que falla de guard.Status", "lede": "Luego el mínimo código, la doc y el PR 1."}
+  ]
+}
