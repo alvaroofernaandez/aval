@@ -32,6 +32,20 @@ writes. Sources are funcs on `api.Options` (the `Usage` pattern), wired in
 - [x] **T2** (PR 2) `notes.ls`, `lessons.ls`, `backups.ls`, the `HubReadOnly` byte-identical test over all methods, the conformance case.
 - [x] **T3** docs: `docs/core-protocol.md` lists the methods and says guard level, secret values and release are CLI-only; tell desktop the shapes.
 
+## Follow-up: #454 (PR 3)
+
+Facts read before T4:
+
+- The update notice has no configured channel. `aval update --channel` defaults to `stable` per call and persists nothing; the cached notice follows the build's channel, `release.Channel(version)` (`stable`, `prerelease`, `dev`; `internal/core/update/notify.go` `endpointsFor`). So `channel` reports that, not the issue's `stable|main` hypothesis.
+- `update.CachedWith(version, enabled)` reads the cache only. `update_check` comes from `settingsForCommand`, which reads config once per call: allowed, because core is not a hook.
+- `agentcfg.LoadSettings(path)` already parses hook groups with their matcher. Events come out sorted, because a decoded JSON object loses key order; groups and handlers stay in file order. So "file order" holds within an event, and the sources go in the order user, project, local.
+
+- [ ] **T4** (PR 3, #454) `update.check`, `hooks.ls`, `hello.started`.
+  - RED: `go test ./internal/core/api -run 'Hub|Hello'`: `unknown method "update.check"`, and `hello` without `started`.
+  - `update.LastCheck()` reads the `last-update-check` stamp; unit test with and without a stamp.
+  - `cmd/aval`: `update.check` and `hooks.ls` join `TestHubReadOnlyLeavesHomeAndRepoByteIdentical`; `hooks.ls` fixture with user, project and local settings.
+  - Docs: rows in `docs/core-protocol.md`, the `hello.started` field, and the conformance case.
+
 ## Out of scope
 
 Writes of any kind, guard allow-list listing, change events, and everything in `[v0.9.0 · 10]`.
