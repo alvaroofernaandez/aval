@@ -34,6 +34,7 @@ func coreHub(c cmdIO, home string, store func() secrets.Store) api.Hub {
 	backups := &backupsCache{}
 	return api.Hub{
 		GuardLevels:    func(cwd string) api.GuardLevels { return hubGuardLevels(c, home, cwd) },
+		GuardWhy:       func(cwd, command string) api.GuardWhy { return hubGuardWhy(c, home, cwd, command) },
 		SecretNames:    func() ([]string, error) { return store().List() },
 		SecretManifest: func(cwd string) ([]secrets.Entry, error) { return secrets.LoadManifest(secrets.ProjectRoot(cwd)) },
 		SecretUses:     func() ([]secrets.Use, error) { return secrets.ReadUses(secretsLogPath(c.env, home), math.MaxInt) },
@@ -92,6 +93,20 @@ func hubGuardLevels(c cmdIO, home, cwd string) api.GuardLevels {
 	}
 	for _, p := range st.Protected {
 		out.Protected = append(out.Protected, api.GuardProtected{Glob: p.Glob, Layer: p.Layer})
+	}
+	return out
+}
+
+// hubGuardWhy is guard.why: the verdict the guard hook gives command from cwd.
+func hubGuardWhy(c cmdIO, home, cwd, command string) api.GuardWhy {
+	e, ok := guard.Explain(command, cwd, guard.RunOptions{Home: home, Getenv: c.env, ReadFile: os.ReadFile, Exists: exists})
+	if !ok {
+		return api.GuardWhy{Decision: guard.LevelAllow}
+	}
+	// Explain also sets Allowed for a rule whose level is allow: only the allow-list counts here.
+	out := api.GuardWhy{Decision: e.Level, Rule: e.Rule, Level: e.Level, Layer: e.Layer, Allowed: e.Allowed && e.Level != guard.LevelAllow}
+	if e.Allowed {
+		out.Decision = guard.LevelAllow
 	}
 	return out
 }

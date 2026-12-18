@@ -307,6 +307,7 @@ var methods = map[string]method{
 	"plan.ls":     (*Server).planLs,
 
 	"guard.levels":   (*Server).guardLevels,
+	"guard.why":      (*Server).guardWhy,
 	"secrets.ls":     (*Server).secretsLs,
 	"relay.status":   (*Server).relayStatus,
 	"relay.log":      (*Server).relayLog,
