@@ -56,6 +56,33 @@ func (d *desktop) answer(p api.UIPanel, answer string) error {
 	return d.cmd.Call("ui.answer", api.AnswerParams{ID: p.ID, Rev: p.Rev, Answer: json.RawMessage(answer)}, nil)
 }
 
+func TestAPanelCarriesTheTerminalTheAgentRunsIn(t *testing.T) {
+	t.Chdir(t.TempDir())
+	s, err := api.Listen(api.Options{StateDir: "state", Socket: "core.sock", Spawn: api.Exec})
+	if err != nil {
+		t.Fatal(err)
+	}
+	go s.Serve()
+	t.Cleanup(func() { s.Close() })
+	d := newDesktop(t, "core.sock")
+	var run api.RunResult
+	if err := d.cmd.Call("run", api.RunParams{Command: []string{"sleep", "30"}, Cwd: t.TempDir()}, &run); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = d.cmd.Call("kill", api.KillParams{ID: run.ID}, nil) })
+	t.Setenv("AVAL_TERMINAL", run.ID)
+	a := newAgent(t, "core.sock")
+	a.send("tools/call", map[string]any{"name": "aval_ui", "arguments": map[string]any{"kind": "form", "payload": map[string]any{"fields": []any{map[string]any{"name": "env", "type": "text"}}}}})
+	p := d.shown()
+	if err := d.answer(p, `{"env":"prod"}`); err != nil {
+		t.Fatal(err)
+	}
+	a.recv()
+	if p.Terminal != run.ID {
+		t.Errorf("shown terminal %q, want %q", p.Terminal, run.ID)
+	}
+}
+
 func TestAFormAnswerReachesTheAgent(t *testing.T) {
 	sock := core(t)
 	d := newDesktop(t, sock)

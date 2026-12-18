@@ -22,6 +22,7 @@ type fakeTerm struct {
 	mu   sync.Mutex
 	in   []byte
 	size api.Size
+	env  []string
 	done bool
 }
 
@@ -74,11 +75,11 @@ type fakes struct {
 	terms []*fakeTerm
 }
 
-func (fs *fakes) spawn(cmd []string, _ string, size api.Size, sink api.Sink) (api.Terminal, error) {
+func (fs *fakes) spawn(cmd []string, _ string, size api.Size, env []string, sink api.Sink) (api.Terminal, error) {
 	if cmd[0] == "missing" {
 		return nil, errors.New("exec: not found")
 	}
-	f := &fakeTerm{sink: sink, size: size}
+	f := &fakeTerm{sink: sink, size: size, env: env}
 	fs.mu.Lock()
 	defer fs.mu.Unlock()
 	fs.terms = append(fs.terms, f)

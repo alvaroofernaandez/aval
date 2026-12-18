@@ -62,7 +62,7 @@ func (r *recSink) output() string {
 
 func TestPTYTerminalRunsOnATerminal(t *testing.T) {
 	r := newRecSink()
-	term, err := spawnPTY([]string{"sh", "-c", "read l; [ -t 0 ] && echo tty $l; exit 3"}, t.TempDir(), api.Size{}, r)
+	term, err := spawnPTY([]string{"sh", "-c", "read l; [ -t 0 ] && echo tty $l; exit 3"}, t.TempDir(), api.Size{}, nil, r)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +79,7 @@ func TestPTYTerminalRunsOnATerminal(t *testing.T) {
 
 func TestPTYKillTakesTheWholeProcessGroup(t *testing.T) {
 	r := newRecSink()
-	term, err := spawnPTY([]string{"sh", "-c", "sleep 60 & echo child $!; wait"}, "", api.Size{}, r)
+	term, err := spawnPTY([]string{"sh", "-c", "sleep 60 & echo child $!; wait"}, "", api.Size{}, nil, r)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -150,7 +150,7 @@ func TestStatesNeverBlockThePTYReader(t *testing.T) {
 
 func TestPTYStartsAtTheSizeAsked(t *testing.T) {
 	r := newRecSink()
-	if _, err := spawnPTY([]string{"sh", "-c", "stty size"}, t.TempDir(), api.Size{Rows: 30, Cols: 100}, r); err != nil {
+	if _, err := spawnPTY([]string{"sh", "-c", "stty size"}, t.TempDir(), api.Size{Rows: 30, Cols: 100}, nil, r); err != nil {
 		t.Fatal(err)
 	}
 	r.exit(t)
@@ -159,9 +159,20 @@ func TestPTYStartsAtTheSizeAsked(t *testing.T) {
 	}
 }
 
+func TestPTYAddsTheExtraEnv(t *testing.T) {
+	r := newRecSink()
+	if _, err := spawnPTY([]string{"sh", "-c", `printf %s "$AVAL_TERMINAL"`}, t.TempDir(), api.Size{}, []string{"AVAL_TERMINAL=t9"}, r); err != nil {
+		t.Fatal(err)
+	}
+	r.exit(t)
+	if got := r.output(); !strings.Contains(got, "t9") {
+		t.Errorf("output %q, want t9", got)
+	}
+}
+
 func TestPTYResizeReachesTheProgram(t *testing.T) {
 	r := newRecSink()
-	term, err := spawnPTY([]string{"sh"}, t.TempDir(), api.Size{Rows: 30, Cols: 100}, r)
+	term, err := spawnPTY([]string{"sh"}, t.TempDir(), api.Size{Rows: 30, Cols: 100}, nil, r)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -7,7 +7,7 @@ type Size struct{ Rows, Cols uint16 }
 // Spawner starts cmd in cwd at size and returns its terminal. The terminal
 // reports to sink from its own goroutines, never from inside Spawner. aval
 // core's PTY (#11) plugs in here; tests use a fake.
-type Spawner func(cmd []string, cwd string, size Size, sink Sink) (Terminal, error)
+type Spawner func(cmd []string, cwd string, size Size, env []string, sink Sink) (Terminal, error)
 
 // Terminal is a running process the server can type into and stop.
 type Terminal interface {

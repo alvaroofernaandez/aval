@@ -16,14 +16,19 @@ type UIPanel struct {
 	Kind    string          `json:"kind"`
 	Rev     int             `json:"rev"`
 	Payload json.RawMessage `json:"payload"`
+	// Terminal is the live terminal of the caller, absent when not known.
+	Terminal string `json:"terminal,omitempty"`
 }
 
 // ShowParams show a panel. An empty ID makes a new panel; an ID of a panel
-// that exists replaces its kind and payload and bumps its revision.
+// that exists replaces its kind and payload and bumps its revision. Terminal
+// is the caller's terminal ($AVAL_TERMINAL); the panel keeps it only while
+// that terminal is live.
 type ShowParams struct {
-	ID      string          `json:"id,omitempty"`
-	Kind    string          `json:"kind"`
-	Payload json.RawMessage `json:"payload"`
+	ID       string          `json:"id,omitempty"`
+	Kind     string          `json:"kind"`
+	Payload  json.RawMessage `json:"payload"`
+	Terminal string          `json:"terminal,omitempty"`
 }
 
 // ShowResult names the panel and its revision.
@@ -60,4 +65,5 @@ type UIListItem struct {
 	Rev      int             `json:"rev"`
 	Payload  json.RawMessage `json:"payload"`
 	Answered bool            `json:"answered"`
+	Terminal string          `json:"terminal,omitempty"`
 }

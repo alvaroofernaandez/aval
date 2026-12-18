@@ -153,10 +153,14 @@ func (s *Server) run(_ *conn, params json.RawMessage) (any, *Error) {
 	return RunResult{ID: string(id)}, nil
 }
 
+// terminalEnv is what every terminal adds to the core's environment: its own
+// id, so a program inside (genui) can name the terminal it runs in.
+func terminalEnv(id model.ID) []string { return []string{"AVAL_TERMINAL=" + string(id)} }
+
 // launch starts command for terminal id, already in the model and in s.live as
 // l. A command that does not start leaves the terminal exited with 127.
 func (s *Server) launch(id model.ID, l *live, command []string, cwd string, size Size) *Error {
-	t, err := s.o.Spawn(command, cwd, size, sink{s, id})
+	t, err := s.o.Spawn(command, cwd, size, terminalEnv(id), sink{s, id})
 	if err != nil {
 		s.exited(id, 127)
 		return errorf(ErrSpawn, "%s: %v", command[0], err)

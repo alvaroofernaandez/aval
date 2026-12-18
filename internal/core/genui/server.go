@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 
 	"github.com/alvaroofernaandez/aval/internal/core/api"
 	"github.com/alvaroofernaandez/aval/internal/core/client"
@@ -121,6 +122,7 @@ func show(socket string, arguments json.RawMessage) (string, error) {
 	if err := Validate(a.Kind, a.Payload); err != nil {
 		return "", err
 	}
+	a.Terminal = os.Getenv("AVAL_TERMINAL") // the core terminal the agent runs in
 	conn, err := client.Dial(socket)
 	if err != nil {
 		return "", fmt.Errorf("aval core is not reachable (start it with aval ctl serve): %w", err)

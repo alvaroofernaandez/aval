@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"slices"
 	"time"
+
+	"github.com/alvaroofernaandez/aval/internal/core/model"
 )
 
 // panel is a UIPanel and what the person answered to its current revision.
@@ -38,7 +40,10 @@ func (s *Server) uiShow(_ *conn, params json.RawMessage) (any, *Error) {
 	case pn == nil:
 		return nil, errorf(ErrNotFound, "no panel %q", p.ID)
 	}
-	pn.Kind, pn.Payload, pn.answer = p.Kind, p.Payload, nil
+	pn.Kind, pn.Payload, pn.answer, pn.Terminal = p.Kind, p.Payload, nil, ""
+	if _, ok := s.live[model.ID(p.Terminal)]; ok && p.Terminal != "" {
+		pn.Terminal = p.Terminal
+	}
 	pn.Rev++
 	if pn.changed != nil {
 		close(pn.changed)
@@ -61,7 +66,7 @@ func (s *Server) uiLs(*conn, json.RawMessage) (any, *Error) {
 	slices.SortFunc(ps, func(a, b *panel) int { return a.seq - b.seq })
 	out := make([]UIListItem, len(ps))
 	for i, pn := range ps {
-		out[i] = UIListItem{ID: pn.ID, Kind: pn.Kind, Rev: pn.Rev, Payload: pn.Payload, Answered: pn.answer != nil}
+		out[i] = UIListItem{ID: pn.ID, Kind: pn.Kind, Rev: pn.Rev, Payload: pn.Payload, Answered: pn.answer != nil, Terminal: pn.Terminal}
 	}
 	return out, nil
 }

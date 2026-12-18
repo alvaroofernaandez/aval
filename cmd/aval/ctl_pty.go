@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"os"
 	"os/exec"
 	"sync"
 	"syscall"
@@ -17,9 +18,12 @@ const ptyRing = 1 << 20
 
 // spawnPTY is the core's Spawner: cmd on a PTY session (internal/term/pty).
 // Output and agent states reach sink; the exit comes last, after every state.
-func spawnPTY(cmd []string, cwd string, size api.Size, sink api.Sink) (api.Terminal, error) {
+func spawnPTY(cmd []string, cwd string, size api.Size, env []string, sink api.Sink) (api.Terminal, error) {
 	c := exec.Command(cmd[0], cmd[1:]...)
 	c.Dir = cwd
+	if env != nil {
+		c.Env = append(os.Environ(), env...)
+	}
 	states := newStateHandoff(sink)
 	sess, err := pty.StartSize(c, size.Rows, size.Cols, ptyRing, states.push)
 	if err != nil {

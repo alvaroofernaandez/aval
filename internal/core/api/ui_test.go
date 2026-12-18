@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/alvaroofernaandez/aval/internal/core/api"
@@ -149,5 +150,42 @@ func TestUILsListsThePanelsInCreationOrder(t *testing.T) {
 	got = ls()
 	if len(got) != 2 || got[0].ID != a.ID || got[0].Rev != 2 || got[0].Answered || string(got[0].Payload) != `{"n":"a2"}` {
 		t.Errorf("after a re-show ui.ls = %+v, want %s at rev 2, unanswered, still first", got, a.ID)
+	}
+}
+
+func TestAPanelNamesTheCallersTerminalWhileItLives(t *testing.T) {
+	fs := &fakes{}
+	sock := start(t, api.Options{Spawn: fs.spawn})
+	c := dial(t, sock)
+	var run api.RunResult
+	if err := c.Call("run", api.RunParams{Command: []string{"claude"}, Cwd: "/w"}, &run); err != nil {
+		t.Fatal(err)
+	}
+	if env := fs.term(0).env; !slices.Contains(env, "AVAL_TERMINAL="+run.ID) {
+		t.Errorf("terminal env = %v, want AVAL_TERMINAL=%s", env, run.ID)
+	}
+	sub := dial(t, sock)
+	if err := sub.Subscribe(); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ asked, want string }{{run.ID, run.ID}, {"gone", ""}, {"", ""}} {
+		var r api.ShowResult
+		if err := c.Call("ui.show", api.ShowParams{Kind: "form", Payload: json.RawMessage(`{}`), Terminal: tc.asked}, &r); err != nil {
+			t.Fatal(err)
+		}
+		var e api.Event
+		for e.Event != api.EvUIShown {
+			var err error
+			if e, err = sub.Next(); err != nil {
+				t.Fatal(err)
+			}
+		}
+		var ls []api.UIListItem
+		if err := c.Call("ui.ls", nil, &ls); err != nil {
+			t.Fatal(err)
+		}
+		if e.UI.Terminal != tc.want || ls[len(ls)-1].Terminal != tc.want {
+			t.Errorf("ui.show terminal %q: shown %q, ui.ls %q, want %q", tc.asked, e.UI.Terminal, ls[len(ls)-1].Terminal, tc.want)
+		}
 	}
 }
