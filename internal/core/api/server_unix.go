@@ -8,6 +8,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"io/fs"
 	"maps"
 	"net"
@@ -42,6 +43,10 @@ type Options struct {
 	// DeckDirs are the directories that may hold *.deck.json for the repository
 	// at root. Nil: only <root>/docs/decks.
 	DeckDirs func(root string) []string
+	// DeckSpec reads the slides of a *.deck.json spec as `aval deck` does,
+	// validating it; its error is the spec's, a bad request. Nil: the slides
+	// are decoded without validation.
+	DeckSpec func(r io.Reader) ([]DeckSlide, error)
 	// Memory searches the observations of the default memory store, newest
 	// first. An error that matches ErrBadRequest is the caller's; any other is
 	// internal. Nil: memory.search returns [].
@@ -296,8 +301,9 @@ var methods = map[string]method{
 
 	"memory.search": (*Server).memorySearch,
 
-	"decks.ls": (*Server).decksLs,
-	"plan.ls":  (*Server).planLs,
+	"decks.ls":  (*Server).decksLs,
+	"decks.get": (*Server).decksGet,
+	"plan.ls":   (*Server).planLs,
 }
 
 // handle serves one connection: a hello with this Version first, then any

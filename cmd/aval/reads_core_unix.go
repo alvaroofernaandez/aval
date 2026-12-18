@@ -6,11 +6,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"path/filepath"
 	"time"
 
 	"github.com/alvaroofernaandez/aval/internal/agent/memory"
 	"github.com/alvaroofernaandez/aval/internal/core/api"
+	"github.com/alvaroofernaandez/aval/internal/deck"
 )
 
 // coreDeckDirs are the two places skills/aval-plan-deck names for a repo's
@@ -53,4 +55,22 @@ func coreMemory(c cmdIO) func(context.Context, api.MemorySearchParams) ([]api.Me
 		}
 		return hits, nil
 	}
+}
+
+// coreDeckSpec is decks.get's parser: the spec read and validated as `aval
+// deck build` reads it, without the speaker notes, tables or chips.
+func coreDeckSpec(r io.Reader) ([]api.DeckSlide, error) {
+	d, err := deck.Parse(r)
+	if err != nil {
+		return nil, err
+	}
+	slides := make([]api.DeckSlide, 0, len(d.Slides))
+	for _, s := range d.Slides {
+		out := api.DeckSlide{Layout: s.Layout, Eyebrow: s.Eyebrow, Title: s.Title, Lede: s.Lede}
+		for _, it := range s.Items {
+			out.Items = append(out.Items, api.DeckItem{Title: it.Title, Text: it.Text, Tag: it.Tag, Tone: it.Tone})
+		}
+		slides = append(slides, out)
+	}
+	return slides, nil
 }
