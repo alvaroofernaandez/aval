@@ -78,3 +78,42 @@ func (s *Server) doctorRun(*conn, json.RawMessage) (any, *Error) {
 	}
 	return append(out, rs...), nil
 }
+
+func (s *Server) notesLs(_ *conn, params json.RawMessage) (any, *Error) {
+	cwd, e := hubCwd(params)
+	if e != nil {
+		return nil, e
+	}
+	if cwd == "" {
+		return nil, errorf(ErrBadRequest, "notes.ls needs a cwd")
+	}
+	out := []Note{}
+	if s.o.Hub.Notes == nil {
+		return out, nil
+	}
+	ns, ok := s.o.Hub.Notes(cwd)
+	if !ok {
+		return nil, errorf(ErrBadRequest, "cwd %q is in no repository", cwd)
+	}
+	return append(out, ns...), nil
+}
+
+func (s *Server) lessonsLs(*conn, json.RawMessage) (any, *Error) {
+	out := []Lesson{}
+	if s.o.Hub.Lessons != nil {
+		out = append(out, s.o.Hub.Lessons()...)
+	}
+	return out, nil
+}
+
+func (s *Server) backupsLs(*conn, json.RawMessage) (any, *Error) {
+	out := []Backup{}
+	if s.o.Hub.Backups == nil {
+		return out, nil
+	}
+	bs, err := s.o.Hub.Backups()
+	if err != nil {
+		return nil, errorf(ErrInternal, "%v", err)
+	}
+	return append(out, bs...), nil
+}

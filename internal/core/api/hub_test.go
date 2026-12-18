@@ -7,6 +7,7 @@ import (
 	"errors"
 	"reflect"
 	"testing"
+	"time"
 
 	"github.com/alvaroofernaandez/aval/internal/core/api"
 	"github.com/alvaroofernaandez/aval/internal/core/doctor"
@@ -26,6 +27,16 @@ func TestHubMethodsAnswerFromTheirSources(t *testing.T) {
 		},
 		Doctor: func() ([]doctor.Result, error) {
 			return []doctor.Result{{ID: "links", Status: doctor.OK, Message: "fine"}}, nil
+		},
+		Notes: func(cwd string) ([]api.Note, bool) {
+			asked = append(asked, "notes:"+cwd)
+			return []api.Note{{Date: "2026-12-08", Kind: "next", Text: "ship it"}}, true
+		},
+		Lessons: func() []api.Lesson {
+			return []api.Lesson{{Name: "go", Paths: []string{"**/*.go"}, Commands: []string{}, Body: "Run gofmt."}}
+		},
+		Backups: func() ([]api.Backup, error) {
+			return []api.Backup{{ID: "b1", Time: time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC), Entries: 3, Origin: "sync"}}, nil
 		},
 	}}))
 
@@ -48,6 +59,33 @@ func TestHubMethodsAnswerFromTheirSources(t *testing.T) {
 	if err := c.Call("doctor.run", nil, &d); err != nil || len(d) != 1 || d[0].ID != "links" {
 		t.Errorf("doctor.run = %+v (%v), want the source's results", d, err)
 	}
+	var n json.RawMessage
+	if err := c.Call("notes.ls", api.CwdParams{Cwd: "/repo"}, &n); err != nil || string(n) != `[{"date":"2026-12-08","kind":"next","text":"ship it"}]` || asked[len(asked)-1] != "notes:/repo" {
+		t.Errorf("notes.ls = %s (%v) asked %q, want the source's notes for /repo", n, err, asked)
+	}
+	var l json.RawMessage
+	if err := c.Call("lessons.ls", nil, &l); err != nil || string(l) != `[{"name":"go","paths":["**/*.go"],"commands":[],"body":"Run gofmt."}]` {
+		t.Errorf("lessons.ls = %s (%v), want the source's lessons", l, err)
+	}
+	var b json.RawMessage
+	if err := c.Call("backups.ls", nil, &b); err != nil || string(b) != `[{"id":"b1","time":"2026-12-08T10:00:00Z","entries":3,"pinned":false,"failed":false,"pending":false,"legacy":false,"origin":"sync"}]` {
+		t.Errorf("backups.ls = %s (%v), want the source's runs", b, err)
+	}
+}
+
+func TestHubNotesNeedACwdInsideARepo(t *testing.T) {
+	c := dial(t, start(t, api.Options{Hub: api.Hub{
+		Notes: func(cwd string) ([]api.Note, bool) { return nil, cwd == "/repo" },
+	}}))
+	for _, p := range []any{nil, api.CwdParams{Cwd: "/elsewhere"}} {
+		if err := c.Call("notes.ls", p, nil); !errors.Is(err, api.ErrBadRequest) {
+			t.Errorf("notes.ls(%v): %v, want bad_request", p, err)
+		}
+	}
+	var raw json.RawMessage
+	if err := c.Call("notes.ls", api.CwdParams{Cwd: "/repo"}, &raw); err != nil || string(raw) != `[]` {
+		t.Errorf("notes.ls in a repo without notes = %s (%v), want []", raw, err)
+	}
 }
 
 func TestHubReadsRefuseARelativeCwd(t *testing.T) {
@@ -55,7 +93,7 @@ func TestHubReadsRefuseARelativeCwd(t *testing.T) {
 		GuardLevels: func(string) []api.GuardRule { return nil },
 		RelayStatus: func(string) (json.RawMessage, error) { return json.RawMessage(`{}`), nil },
 	}}))
-	for _, m := range []string{"guard.levels", "relay.status"} {
+	for _, m := range []string{"guard.levels", "relay.status", "notes.ls"} {
 		if err := c.Call(m, api.CwdParams{Cwd: "repo"}, nil); !errors.Is(err, api.ErrBadRequest) {
 			t.Errorf("%s with a relative cwd: %v, want bad_request", m, err)
 		}
@@ -69,6 +107,8 @@ func TestHubMethodsWithoutASourceAnswerEmpty(t *testing.T) {
 		"secrets.ls":   `{"names":[]}`,
 		"relay.status": `{}`,
 		"doctor.run":   `[]`,
+		"lessons.ls":   `[]`,
+		"backups.ls":   `[]`,
 	} {
 		var raw json.RawMessage
 		if err := c.Call(method, nil, &raw); err != nil || string(raw) != want {

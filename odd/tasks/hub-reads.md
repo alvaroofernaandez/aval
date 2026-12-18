@@ -29,8 +29,8 @@ writes. Sources are funcs on `api.Options` (the `Usage` pattern), wired in
   - `secrets.ls` response bytes never hold a value (test with `A_KEY=hunter2`).
   - `relay.status` deep-equals `aval relay status --json` on a fixture HOME.
   - `guard.levels` reports a project `level secrets-push deny` as `deny`/`project` (a project policy only tightens, so the issue's `allow` example cannot show `project`).
-- [ ] **T2** (PR 2) `notes.ls`, `lessons.ls`, `backups.ls`, the `HubReadOnly` byte-identical test over all methods, the conformance case.
-- [ ] **T3** docs: `docs/core-protocol.md` lists the methods and says guard level, secret values and release are CLI-only; tell desktop the shapes.
+- [x] **T2** (PR 2) `notes.ls`, `lessons.ls`, `backups.ls`, the `HubReadOnly` byte-identical test over all methods, the conformance case.
+- [x] **T3** docs: `docs/core-protocol.md` lists the methods and says guard level, secret values and release are CLI-only; tell desktop the shapes.
 
 ## Out of scope
 
