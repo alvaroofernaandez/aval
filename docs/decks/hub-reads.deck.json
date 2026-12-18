@@ -1,0 +1,31 @@
+{
+  "title": "Hub reads",
+  "lang": "es",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · #415", "title": "El hub de desktop lee aval sin interpretar texto", "lede": "Core responde las preguntas de solo lectura del hub: guard, secretos, relay, salud, notas, lecciones y copias.", "note": "Nada se escribe: lo que cambia algo sigue en la CLI."},
+    {"layout": "statement", "eyebrow": "La palabra clave", "title": "Un método de core es una pregunta con respuesta fija", "lede": "Desktop pregunta por el socket y recibe JSON con una forma que no cambia, en vez de leer lo que la CLI imprime para personas."},
+    {"layout": "cards", "eyebrow": "El problema", "title": "Hoy el hub tendría que leer texto pensado para personas", "items": [
+      {"title": "Texto que cambia", "text": "aval guard list o aval notes imprimen texto traducido y con formato.", "tone": "warn"},
+      {"title": "Sin método", "text": "Ninguna de estas preguntas existe en el protocolo.", "tone": "warn"},
+      {"title": "Resumen sin datos", "text": "La página Resumen (#46) necesita la salud del sistema.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "Cómo funciona", "title": "Siete preguntas nuevas, ninguna escribe", "items": [
+      {"title": "guard.levels", "text": "El nivel de cada regla y la capa que lo fija."},
+      {"title": "secrets.ls", "text": "Solo los nombres, nunca un valor.", "tone": "good"},
+      {"title": "relay.status y doctor.run", "text": "Lo mismo que --json de la CLI."},
+      {"title": "notes.ls, lessons.ls, backups.ls", "text": "Segundo PR."}
+    ]},
+    {"layout": "table", "eyebrow": "Decisiones", "title": "Por qué así", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
+      ["Fuentes como funciones en Options", "api no puede importar internal/agent", "Leer los paquetes desde core"],
+      ["doctor.run sin --fix ni --security", "Solo lectura; Resumen pide la base", "Parámetros que nadie pidió"],
+      ["Sin método version", "hello ya devuelve build", "Un método duplicado"],
+      ["Dos PR encadenados", "La issue pide partir pasado 400 líneas", "Un PR grande"]
+    ]},
+    {"layout": "checklist", "eyebrow": "Garantías", "title": "Lo que los tests fijan", "items": [
+      {"title": "Ningún secreto sale", "text": "La respuesta no contiene el valor guardado."},
+      {"title": "Igual que la CLI", "text": "relay.status coincide con aval relay status --json."},
+      {"title": "Nada se modifica", "text": "Los ficheros del HOME de prueba quedan idénticos (PR 2)."}
+    ]},
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Primero, el test que falla con método desconocido", "lede": "Fuera de alcance: escrituras, eventos de cambio y la lista de permitidos de guard."}
+  ]
+}
