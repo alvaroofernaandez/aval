@@ -89,6 +89,9 @@ client that sends `{"version": 1}` and reads only `version` is unaffected.
 | `secrets.ls` | none | `{"names": ["A_KEY", ...]}`: the stored secret names, sorted; never a value; a keychain that cannot list is `internal` |
 | `relay.status` | `{"cwd": "/abs/dir"}`, `cwd` optional | the object `aval relay status --json` prints from `cwd`: `{"enabled", "window", "runtime", "tier", "source", "err_pct", "repo", "paused", "state_dir", "relays", "last"}`; `repo` is the repository holding `cwd` (or `cwd` outside one); without `cwd`, `repo` and `paused` are absent; a relative `cwd` is `bad_request` |
 | `doctor.run` | none | `[{"id", "status", "message", "fixable"}]`, the checks `aval doctor --json` runs, without `--fix` or `--security`; it checks the aval install (the repository `$AVAL_REPO` or the install record names), never the client's project; no aval repository found is `internal` |
+| `notes.ls` | `{"cwd": "/abs/dir"}` | `[{"date", "kind", "text", "evidence"}]`, oldest first as in the file: the notes `aval notes` prints from `<repo>/.aval/notes.md` of the repository holding `cwd`; `date` is `YYYY-MM-DD`, `kind` is `next`, `gotcha` or `decision`, `evidence` is absent when the note has none; no notes file is `[]`; no `cwd`, a relative one or one in no repository is `bad_request` |
+| `lessons.ls` | none | `[{"name", "paths", "commands", "body"}]`, sorted by name: the lessons `aval lesson list` loads (`$AVAL_LESSONS_DIR`, else `~/.claude/lessons`), with the path globs and command patterns as written and the body the hook injects |
+| `backups.ls` | none | `[{"id", "time", "entries", "pinned", "failed", "pending", "legacy", "reason", "origin"}]`, newest first: the runs of `~/.aval-backup` that `aval restore --list` shows; `time` is RFC 3339; `reason` (why a run failed) and `origin` (the command that made it) are absent when empty; a store that cannot be read is `internal` |
 | `model` | none | `{"seq": 41, "workspaces": [{"id", "name", "tabs": [{"id", "name", "layout", "panes"}]}]}`, see [the model](#the-model) |
 | `workspace.new` | `{"id": "w2", "name": "api"}`, `id` optional | `{"id": "w2"}` |
 | `workspace.rename` | `{"id": "w2", "name": "backend"}` | `{}` |
@@ -154,10 +157,11 @@ a bad name, an unknown `base` or a `cwd` that is not a repo is `bad_request`.
 waits until the terminal exits. Byte fields (`data`, `tail`) are base64, as Go encodes
 `[]byte`. A subscribed connection should make no further requests, except `review.watch` and `review.unwatch`: their replies interleave with events.
 
-`guard.levels`, `secrets.ls`, `relay.status` and `doctor.run` are the hub's reads,
+`guard.levels`, `secrets.ls`, `relay.status`, `doctor.run`, `notes.ls`,
+`lessons.ls` and `backups.ls` are the hub's reads,
 added within version 1; none writes a file. Writes stay CLI-only and are never
 protocol methods: setting a guard level, reading or setting a secret value,
-`aval doctor --fix` and releases. A client runs the `aval` command in a terminal
+`aval doctor --fix`, adding a note or a lesson, restoring a backup and releases. A client runs the `aval` command in a terminal
 it owns for those. A core started without these sources answers each one empty.
 
 ## Diff review

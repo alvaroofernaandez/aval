@@ -3,7 +3,10 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -109,5 +112,93 @@ func TestCoreGuardLevelsReportsAProjectLevel(t *testing.T) {
 	}
 	if got := levels("")["secrets-push"]; got.Layer == "project" {
 		t.Errorf("without cwd: %+v, want no project layer", got)
+	}
+}
+
+// hubReadsFixture is a repository with two notes, one lesson and one backup run.
+func hubReadsFixture(t *testing.T) (repo, home string, env map[string]string) {
+	t.Helper()
+	repo, home = fakeMachine(t)
+	writeFile(t, filepath.Join(repo, ".git", "HEAD"), "ref: refs/heads/main\n")
+	writeFile(t, filepath.Join(repo, ".aval", "notes.md"), "- [2026-12-07] gotcha: flaky apt (evidence: ci.yml)\n- [2026-12-08] next: ship it\n")
+	writeFile(t, filepath.Join(home, "lessons", "go.md"), "---\ntriggers:\n  - '**/*.go'\n---\nRun gofmt.\n")
+	seedBackup(t, home)
+	return repo, home, map[string]string{"HOME": home, "AVAL_REPO": repo, "AVAL_LESSONS_DIR": filepath.Join(home, "lessons"), "XDG_STATE_HOME": filepath.Join(home, ".state")}
+}
+
+func TestCoreNotesLessonsAndBackupsReadWhatTheCLIReads(t *testing.T) {
+	repo, home, env := hubReadsFixture(t)
+	c := hubCore(t, env, secrets.NewMemory())
+
+	var n []api.Note
+	if err := c.Call("notes.ls", api.CwdParams{Cwd: filepath.Join(repo, ".aval")}, &n); err != nil {
+		t.Fatal(err)
+	}
+	if want := []api.Note{{Date: "2026-12-07", Kind: "gotcha", Text: "flaky apt", Evidence: "ci.yml"}, {Date: "2026-12-08", Kind: "next", Text: "ship it"}}; !reflect.DeepEqual(n, want) {
+		t.Errorf("notes.ls = %+v, want %+v", n, want)
+	}
+	if err := c.Call("notes.ls", api.CwdParams{Cwd: home}, nil); !errors.Is(err, api.ErrBadRequest) {
+		t.Errorf("notes.ls outside a repo: %v, want bad_request", err)
+	}
+	var l json.RawMessage
+	if err := c.Call("lessons.ls", nil, &l); err != nil || string(l) != `[{"name":"go","paths":["**/*.go"],"commands":[],"body":"Run gofmt."}]` {
+		t.Errorf("lessons.ls = %s (%v)", l, err)
+	}
+	var b []api.Backup
+	if err := c.Call("backups.ls", nil, &b); err != nil || len(b) != 1 || b[0].Entries != 1 || b[0].ID == "" || b[0].Time.IsZero() {
+		t.Errorf("backups.ls = %+v (%v), want the one seeded run", b, err)
+	}
+}
+
+// snapshot is every file under the roots, by path, with its bytes.
+func snapshot(t *testing.T, roots ...string) map[string][]byte {
+	t.Helper()
+	files := map[string][]byte{}
+	for _, root := range roots {
+		err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+			if err != nil || d.IsDir() {
+				return err
+			}
+			b, err := os.ReadFile(p)
+			files[p] = b
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	return files
+}
+
+func TestHubReadOnlyLeavesHomeAndRepoByteIdentical(t *testing.T) {
+	repo, home, env := hubReadsFixture(t)
+	store := secrets.NewMemory()
+	if err := store.Set("A_KEY", "hunter2"); err != nil {
+		t.Fatal(err)
+	}
+	c := hubCore(t, env, store)
+	before := snapshot(t, repo, home)
+
+	for _, m := range []string{"guard.levels", "secrets.ls", "relay.status", "doctor.run", "notes.ls", "lessons.ls", "backups.ls"} {
+		var raw json.RawMessage
+		if err := c.Call(m, api.CwdParams{Cwd: repo}, &raw); err != nil {
+			t.Errorf("%s: %v", m, err)
+		}
+		if bytes.Contains(raw, []byte("hunter2")) {
+			t.Errorf("%s carries a secret value: %s", m, raw)
+		}
+	}
+	after := snapshot(t, repo, home)
+	if !reflect.DeepEqual(before, after) {
+		for p := range after {
+			if !bytes.Equal(before[p], after[p]) {
+				t.Errorf("%s changed or appeared", p)
+			}
+		}
+		for p := range before {
+			if _, ok := after[p]; !ok {
+				t.Errorf("%s was removed", p)
+			}
+		}
 	}
 }

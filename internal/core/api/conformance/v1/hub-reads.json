@@ -1,0 +1,176 @@
+{
+  "doc": "notes.ls answers the notes of the repository holding cwd, oldest first, evidence only when the note has one. backups.ls answers every backup run, newest first; reason and origin exist only when set. lessons.ls answers paths and commands as arrays, [] when empty, never null. A client passes all three through unchanged.",
+  "client": [
+    {
+      "call": "notes.ls",
+      "params": {
+        "cwd": "/work/repo"
+      }
+    },
+    {
+      "call": "backups.ls"
+    },
+    {
+      "call": "lessons.ls"
+    }
+  ],
+  "script": [
+    {
+      "recv": {
+        "id": "@a",
+        "method": "hello",
+        "params": {
+          "version": 1
+        }
+      }
+    },
+    {
+      "send": {
+        "id": "@a",
+        "result": {
+          "version": 1
+        }
+      }
+    },
+    {
+      "recv": {
+        "id": "@b",
+        "method": "notes.ls",
+        "params": {
+          "cwd": "/work/repo"
+        }
+      }
+    },
+    {
+      "send": {
+        "id": "@b",
+        "result": [
+          {
+            "date": "2026-12-07",
+            "kind": "gotcha",
+            "text": "flaky apt",
+            "evidence": "ci.yml"
+          },
+          {
+            "date": "2026-12-08",
+            "kind": "next",
+            "text": "ship it"
+          }
+        ]
+      }
+    },
+    {
+      "recv": {
+        "id": "@c",
+        "method": "backups.ls"
+      }
+    },
+    {
+      "send": {
+        "id": "@c",
+        "result": [
+          {
+            "id": "20261208-100000",
+            "time": "2026-12-08T10:00:00Z",
+            "entries": 3,
+            "pinned": true,
+            "failed": false,
+            "pending": false,
+            "legacy": false,
+            "origin": "sync"
+          },
+          {
+            "id": "20261207-090000",
+            "time": "2026-12-07T09:00:00Z",
+            "entries": 1,
+            "pinned": false,
+            "failed": true,
+            "pending": false,
+            "legacy": false,
+            "reason": "disk full"
+          }
+        ]
+      }
+    },
+    {
+      "recv": {
+        "id": "@d",
+        "method": "lessons.ls"
+      }
+    },
+    {
+      "send": {
+        "id": "@d",
+        "result": [
+          {
+            "name": "go",
+            "paths": [
+              "**/*.go"
+            ],
+            "commands": [],
+            "body": "Run gofmt."
+          }
+        ]
+      }
+    },
+    {
+      "close": true
+    }
+  ],
+  "expect": [
+    {
+      "connect": "ok"
+    },
+    {
+      "result": [
+        {
+          "date": "2026-12-07",
+          "kind": "gotcha",
+          "text": "flaky apt",
+          "evidence": "ci.yml"
+        },
+        {
+          "date": "2026-12-08",
+          "kind": "next",
+          "text": "ship it"
+        }
+      ]
+    },
+    {
+      "result": [
+        {
+          "id": "20261208-100000",
+          "time": "2026-12-08T10:00:00Z",
+          "entries": 3,
+          "pinned": true,
+          "failed": false,
+          "pending": false,
+          "legacy": false,
+          "origin": "sync"
+        },
+        {
+          "id": "20261207-090000",
+          "time": "2026-12-07T09:00:00Z",
+          "entries": 1,
+          "pinned": false,
+          "failed": true,
+          "pending": false,
+          "legacy": false,
+          "reason": "disk full"
+        }
+      ]
+    },
+    {
+      "result": [
+        {
+          "name": "go",
+          "paths": [
+            "**/*.go"
+          ],
+          "commands": [],
+          "body": "Run gofmt."
+        }
+      ]
+    }
+  ]
+}

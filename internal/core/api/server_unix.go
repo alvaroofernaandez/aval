@@ -315,6 +315,9 @@ var methods = map[string]method{
 	"secrets.ls":   (*Server).secretsLs,
 	"relay.status": (*Server).relayStatus,
 	"doctor.run":   (*Server).doctorRun,
+	"notes.ls":     (*Server).notesLs,
+	"lessons.ls":   (*Server).lessonsLs,
+	"backups.ls":   (*Server).backupsLs,
 }
 
 // handle serves one connection: a hello with this Version first, then any
