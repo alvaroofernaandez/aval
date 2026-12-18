@@ -98,6 +98,17 @@ boundary. Three phrases read differently now:
 Stdio still applies where an agent is the client, the "MCP-compatible" part of
 the decision: the MCP servers `aval ctl ui-mcp` and `aval relay mcp`, and
 `aval acp` (JSON-RPC, see [ADR 0017](0017-acp-clients-are-hand-rolled.md)).
+
+### 2026-12-18
+
+"Windows named pipes are not built" (2026-12-10) no longer holds (#419). On
+Windows the core listens on `\\.\pipe\aval-core-<user SID>`, same JSON lines.
+A pipe's DACL granting only the current user, with remote clients rejected,
+replaces the uid check, and the client checks that the pipe's server process
+runs as its own user, since the name is predictable. A named pipe was chosen
+over AF_UNIX on Windows because the desktop opens it as a file with no extra
+crate; `github.com/Microsoft/go-winio` provides the listener and dial
+(docs/dependencies.md).
 The conformance suite (`aval ctl conformance --protocol 1`) is unchanged as
 the correctness rule. Evidence: [core-protocol.md](../core-protocol.md) and
 `internal/core/api`.

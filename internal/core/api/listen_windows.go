@@ -2,6 +2,7 @@ package api
 
 import (
 	"net"
+	"path/filepath"
 
 	"github.com/Microsoft/go-winio"
 	"golang.org/x/sys/windows"
@@ -28,6 +29,12 @@ func UserSID() (string, error) {
 		return "", err
 	}
 	return u.User.Sid.String(), nil
+}
+
+// conformanceEndpoint is the pipe a conformance case listens on, named after
+// its temp dir so two runs never share it.
+func conformanceEndpoint(tmp string) string {
+	return `\\.\pipe\aval-conf-` + filepath.Base(tmp)
 }
 
 // connPeerUID has no uid on Windows: the pipe's DACL already admitted only
