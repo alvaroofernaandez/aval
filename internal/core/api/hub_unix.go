@@ -12,19 +12,28 @@ import (
 
 // The hub's read-only methods. Each reads its source outside s.mu.
 
-func (s *Server) guardLevels(_ *conn, params json.RawMessage) (any, *Error) {
-	var p GuardLevelsParams
+// hubCwd is the optional absolute cwd of a hub read.
+func hubCwd(params json.RawMessage) (string, *Error) {
+	var p CwdParams
 	if len(params) > 0 {
 		if err := decode(params, &p); err != nil {
-			return nil, err
+			return "", err
 		}
 	}
 	if p.Cwd != "" && !filepath.IsAbs(p.Cwd) {
-		return nil, errorf(ErrBadRequest, "cwd %q is not absolute", p.Cwd)
+		return "", errorf(ErrBadRequest, "cwd %q is not absolute", p.Cwd)
+	}
+	return p.Cwd, nil
+}
+
+func (s *Server) guardLevels(_ *conn, params json.RawMessage) (any, *Error) {
+	cwd, e := hubCwd(params)
+	if e != nil {
+		return nil, e
 	}
 	out := GuardLevels{Rules: []GuardRule{}}
 	if s.o.Hub.GuardLevels != nil {
-		out.Rules = append(out.Rules, s.o.Hub.GuardLevels(p.Cwd)...)
+		out.Rules = append(out.Rules, s.o.Hub.GuardLevels(cwd)...)
 	}
 	return out, nil
 }
@@ -43,11 +52,15 @@ func (s *Server) secretsLs(*conn, json.RawMessage) (any, *Error) {
 	return out, nil
 }
 
-func (s *Server) relayStatus(*conn, json.RawMessage) (any, *Error) {
+func (s *Server) relayStatus(_ *conn, params json.RawMessage) (any, *Error) {
+	cwd, e := hubCwd(params)
+	if e != nil {
+		return nil, e
+	}
 	if s.o.Hub.RelayStatus == nil {
 		return struct{}{}, nil
 	}
-	st, err := s.o.Hub.RelayStatus()
+	st, err := s.o.Hub.RelayStatus(cwd)
 	if err != nil {
 		return nil, errorf(ErrInternal, "%v", err)
 	}

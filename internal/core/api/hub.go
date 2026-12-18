@@ -16,16 +16,17 @@ type Hub struct {
 	GuardLevels func(cwd string) []GuardRule
 	// SecretNames lists the stored secret names, never a value.
 	SecretNames func() ([]string, error)
-	// RelayStatus is the object `aval relay status --json` prints.
-	RelayStatus func() (json.RawMessage, error)
+	// RelayStatus is the object `aval relay status --json` prints from cwd;
+	// cwd "" leaves out repo and paused, which belong to a project.
+	RelayStatus func(cwd string) (json.RawMessage, error)
 	// Doctor is `aval doctor --json` without --fix or --security; its error is
 	// one the checks could not start with, such as no aval repository.
 	Doctor func() ([]doctor.Result, error)
 }
 
-// GuardLevelsParams asks guard.levels for the levels seen from Cwd, an
-// absolute directory; empty means the global layers only.
-type GuardLevelsParams struct {
+// CwdParams names the project a hub read is about: Cwd is an absolute
+// directory inside it, or empty for none.
+type CwdParams struct {
 	Cwd string `json:"cwd,omitempty"`
 }
 

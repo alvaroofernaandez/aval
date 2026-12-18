@@ -20,17 +20,20 @@ func TestHubMethodsAnswerFromTheirSources(t *testing.T) {
 			return []api.GuardRule{{Rule: "rm-rf", Level: "deny", Layer: "project"}}
 		},
 		SecretNames: func() ([]string, error) { return []string{"B_KEY", "A_KEY"}, nil },
-		RelayStatus: func() (json.RawMessage, error) { return json.RawMessage(`{"enabled":true,"window":233000}`), nil },
+		RelayStatus: func(cwd string) (json.RawMessage, error) {
+			asked = append(asked, "relay:"+cwd)
+			return json.RawMessage(`{"enabled":true,"window":233000}`), nil
+		},
 		Doctor: func() ([]doctor.Result, error) {
 			return []doctor.Result{{ID: "links", Status: doctor.OK, Message: "fine"}}, nil
 		},
 	}}))
 
 	var g api.GuardLevels
-	if err := c.Call("guard.levels", api.GuardLevelsParams{Cwd: "/repo"}, &g); err != nil {
+	if err := c.Call("guard.levels", api.CwdParams{Cwd: "/repo"}, &g); err != nil {
 		t.Fatal(err)
 	}
-	if want := (api.GuardLevels{Rules: []api.GuardRule{{Rule: "rm-rf", Level: "deny", Layer: "project"}}}); !reflect.DeepEqual(g, want) || !reflect.DeepEqual(asked, []string{"/repo"}) {
+	if want := (api.GuardLevels{Rules: []api.GuardRule{{Rule: "rm-rf", Level: "deny", Layer: "project"}}}); !reflect.DeepEqual(g, want) || !reflect.DeepEqual(asked[:1], []string{"/repo"}) {
 		t.Errorf("guard.levels = %+v asked %q, want %+v for /repo", g, asked, want)
 	}
 	var s api.SecretNames
@@ -38,8 +41,8 @@ func TestHubMethodsAnswerFromTheirSources(t *testing.T) {
 		t.Errorf("secrets.ls = %+v (%v), want the names sorted", s, err)
 	}
 	var r map[string]any
-	if err := c.Call("relay.status", nil, &r); err != nil || r["enabled"] != true || r["window"] != 233000.0 {
-		t.Errorf("relay.status = %v (%v), want the source's object", r, err)
+	if err := c.Call("relay.status", api.CwdParams{Cwd: "/repo"}, &r); err != nil || r["enabled"] != true || r["window"] != 233000.0 || asked[len(asked)-1] != "relay:/repo" {
+		t.Errorf("relay.status = %v (%v) asked %q, want the source's object for /repo", r, err, asked)
 	}
 	var d []doctor.Result
 	if err := c.Call("doctor.run", nil, &d); err != nil || len(d) != 1 || d[0].ID != "links" {
@@ -47,11 +50,15 @@ func TestHubMethodsAnswerFromTheirSources(t *testing.T) {
 	}
 }
 
-func TestGuardLevelsRefusesARelativeCwd(t *testing.T) {
-	c := dial(t, start(t, api.Options{Hub: api.Hub{GuardLevels: func(string) []api.GuardRule { return nil }}}))
-	err := c.Call("guard.levels", api.GuardLevelsParams{Cwd: "repo"}, nil)
-	if !errors.Is(err, api.ErrBadRequest) {
-		t.Fatalf("guard.levels with a relative cwd: %v, want bad_request", err)
+func TestHubReadsRefuseARelativeCwd(t *testing.T) {
+	c := dial(t, start(t, api.Options{Hub: api.Hub{
+		GuardLevels: func(string) []api.GuardRule { return nil },
+		RelayStatus: func(string) (json.RawMessage, error) { return json.RawMessage(`{}`), nil },
+	}}))
+	for _, m := range []string{"guard.levels", "relay.status"} {
+		if err := c.Call(m, api.CwdParams{Cwd: "repo"}, nil); !errors.Is(err, api.ErrBadRequest) {
+			t.Errorf("%s with a relative cwd: %v, want bad_request", m, err)
+		}
 	}
 }
 

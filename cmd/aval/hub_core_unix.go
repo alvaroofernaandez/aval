@@ -26,12 +26,26 @@ func coreHub(c cmdIO, home string, store func() secrets.Store) api.Hub {
 			return out
 		},
 		SecretNames: func() ([]string, error) { return store().List() },
-		RelayStatus: func() (json.RawMessage, error) {
-			st, err := readRelayStatus(c)
+		RelayStatus: func(cwd string) (json.RawMessage, error) {
+			root := ""
+			if cwd != "" {
+				root = relayRootOf(cwd)
+			}
+			st, err := readRelayStatus(c, root)
 			if err != nil {
 				return nil, err
 			}
-			return json.Marshal(st)
+			b, err := json.Marshal(st)
+			if err != nil || cwd != "" {
+				return b, err
+			}
+			var m map[string]json.RawMessage // repo and paused belong to a project
+			if err := json.Unmarshal(b, &m); err != nil {
+				return nil, err
+			}
+			delete(m, "repo")
+			delete(m, "paused")
+			return json.Marshal(m)
 		},
 		Doctor: func() ([]doctor.Result, error) {
 			repo, err := resolveRepoWith("", c.env)

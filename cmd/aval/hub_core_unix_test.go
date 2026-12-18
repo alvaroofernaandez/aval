@@ -4,6 +4,7 @@ package main
 
 import (
 	"encoding/json"
+	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -41,9 +42,22 @@ func TestCoreRelayStatusAgreesWithRelayStatusJSON(t *testing.T) {
 	env := map[string]string{"HOME": home, "XDG_STATE_HOME": t.TempDir()}
 	c := hubCore(t, env, secrets.NewMemory())
 
-	var core map[string]any
-	if err := c.Call("relay.status", nil, &core); err != nil {
+	wd, err := os.Getwd()
+	if err != nil {
 		t.Fatal(err)
+	}
+	var core map[string]any
+	if err := c.Call("relay.status", api.CwdParams{Cwd: wd}, &core); err != nil {
+		t.Fatal(err)
+	}
+	var none map[string]any
+	if err := c.Call("relay.status", nil, &none); err != nil {
+		t.Fatal(err)
+	}
+	for _, k := range []string{"repo", "paused"} {
+		if _, ok := none[k]; ok {
+			t.Errorf("relay.status without cwd has %s: %v", k, none)
+		}
 	}
 	r := runIn(t, env, "", "relay", "status", "--json")
 	var cli map[string]any
@@ -81,7 +95,7 @@ func TestCoreGuardLevelsReportsAProjectLevel(t *testing.T) {
 	levels := func(cwd string) map[string]api.GuardRule {
 		t.Helper()
 		var g api.GuardLevels
-		if err := c.Call("guard.levels", api.GuardLevelsParams{Cwd: cwd}, &g); err != nil || len(g.Rules) == 0 {
+		if err := c.Call("guard.levels", api.CwdParams{Cwd: cwd}, &g); err != nil || len(g.Rules) == 0 {
 			t.Fatalf("guard.levels(%q) = %+v (%v)", cwd, g, err)
 		}
 		m := map[string]api.GuardRule{}

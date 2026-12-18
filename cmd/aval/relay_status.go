@@ -34,9 +34,10 @@ type relayStatus struct {
 	tier relay.Tier
 }
 
-// readRelayStatus gathers the status from the live Claude Code settings and
-// the relay state. Nothing recorded yet is a status, not an error.
-func readRelayStatus(c cmdIO) (relayStatus, error) {
+// readRelayStatus gathers the status of the project at root from the live
+// Claude Code settings and the relay state. Nothing recorded yet is a status,
+// not an error.
+func readRelayStatus(c cmdIO, root string) (relayStatus, error) {
 	tier := relay.TierOf(claudemod.Capabilities, relay.ModeNativeUI)
 	st := relayStatus{
 		Runtime: claudemod.Runtime, Tier: tier.String(), tier: tier,
@@ -52,10 +53,6 @@ func readRelayStatus(c cmdIO) (relayStatus, error) {
 		if w, ok := env[envWindow].(string); ok {
 			st.Window, _ = strconv.Atoi(w)
 		}
-	}
-	root, err := relayRoot()
-	if err != nil {
-		return relayStatus{}, err
 	}
 	st.Repo = root
 	store, ok := relayStore(c.env)
@@ -76,7 +73,11 @@ func readRelayStatus(c cmdIO) (relayStatus, error) {
 
 // relayStatusCmd runs `aval relay status [--json]`.
 func relayStatusCmd(asJSON bool, flags uiFlags, c cmdIO) error {
-	st, err := readRelayStatus(c)
+	root, err := relayRoot()
+	if err != nil {
+		return err
+	}
+	st, err := readRelayStatus(c, root)
 	if err != nil {
 		return err
 	}

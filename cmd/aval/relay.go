@@ -138,10 +138,15 @@ func relayRoot() (string, error) {
 	if err != nil {
 		return "", err
 	}
+	return relayRootOf(wd), nil
+}
+
+// relayRootOf is the repository holding wd, or wd outside one.
+func relayRootOf(wd string) string {
 	if root := facts.Root(wd); root != "" {
-		return root, nil
+		return root
 	}
-	return wd, nil
+	return wd
 }
 
 // relayCompact answers the mod's session.compact. It is a hook path: it reads
