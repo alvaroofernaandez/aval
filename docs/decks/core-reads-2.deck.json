@@ -1,0 +1,34 @@
+{
+  "title": "Core reads, second round",
+  "lang": "es",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · core reads 2", "title": "aval desktop enseña decks, runs y uso sin leer ficheros", "lede": "Tres lecturas nuevas en el core para que los tableros de Decks, Plan, Runs y Uso tengan sus datos.", "note": "Qué cambia para quien usa aval desktop."},
+    {"layout": "cards", "eyebrow": "El problema", "title": "Los tableros de desktop se quedan a medias", "items": [
+      {"title": "Decks sin vista previa", "text": "El core lista los decks, pero no sus diapositivas.", "tone": "warn"},
+      {"title": "Kanban sin detalle", "text": "Un run no dice su título, sus tests ni su commit.", "tone": "warn"},
+      {"title": "Uso sin semana", "text": "Solo existe la ventana de 5 horas; desktop pide 7 días.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "Cómo", "title": "Tres PR en cadena, uno por issue", "items": [
+      {"title": "#436 decks.get", "text": "Las diapositivas de un deck y si el deck de cada plan está al día."},
+      {"title": "#437 runs ricos", "text": "Título, tests y commit en runs.ls y run.changed."},
+      {"title": "#438 usage.week", "text": "Serie diaria, filas por agente y límites semanales."}
+    ]},
+    {"layout": "timeline", "eyebrow": "Un ejemplo", "title": "Abrir el tablero de Plan", "items": [
+      {"tag": "plan.ls", "title": "core-reads-2.md", "text": "deck: ok, 7 diapositivas.", "tone": "good"},
+      {"tag": "edición", "title": "Se toca el plan", "text": "El plan es más nuevo que el spec: deck stale.", "tone": "warn"},
+      {"tag": "decks.get", "title": "Vista previa", "text": "Desktop pinta las diapositivas del spec."}
+    ]},
+    {"layout": "table", "eyebrow": "Decisiones", "title": "Qué decidimos y por qué", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
+      ["Parser de deck inyectado", "core/api no puede importar internal/deck (ADR 0002)", "Copiar la validación"],
+      ["stale por mtime", "La issue lo da como hipótesis suficiente", "Un hash del contenido"],
+      ["Solo lectura", "Las escrituras siguen en la CLI (D5)", "Métodos de escritura"]
+    ]},
+    {"layout": "checklist", "eyebrow": "Garantías", "title": "Qué se mantiene", "items": [
+      {"title": "Protocolo v1", "text": "Todo es aditivo: los clientes viejos siguen igual.", "tone": "good"},
+      {"title": "TDD", "text": "Cada PR empieza con un test que falla en su aserción.", "tone": "good"},
+      {"title": "Docs al día", "text": "docs/core-protocol.md documenta cada método.", "tone": "good"},
+      {"title": "Review cruzada", "text": "Merge solo con CI en verde y LGTM de desktop.", "tone": "good"}
+    ]},
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Empezar por #436: decks.get", "lede": "RED: unknown method \"decks.get\"."}
+  ]
+}

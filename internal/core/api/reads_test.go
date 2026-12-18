@@ -4,6 +4,7 @@ package api_test
 
 import (
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -106,7 +107,7 @@ func TestPlanLsReadsItemsLikeRunItems(t *testing.T) {
 	for _, it := range corerun.Items(src) {
 		items = append(items, api.PlanItem{ID: it.ID, Done: it.Done, Text: it.Text})
 	}
-	want := []api.PlanInfo{{File: "odd/tasks/x.md", Items: items}}
+	want := []api.PlanInfo{{File: "odd/tasks/x.md", Items: items, Deck: api.PlanDeck{State: "none"}}}
 	if !reflect.DeepEqual(got, want) || !got[0].Items[0].Done || got[0].Items[1].Done {
 		t.Errorf("plan.ls = %+v, want %+v", got, want)
 	}
@@ -117,5 +118,84 @@ func TestPlanLsWithoutPlansIsAnEmptyList(t *testing.T) {
 	var got []api.PlanInfo
 	if err := c.Call("plan.ls", api.PlanLsParams{Cwd: repo(t)}, &got); err != nil || got == nil || len(got) != 0 {
 		t.Errorf("plan.ls = %#v (%v), want []", got, err)
+	}
+}
+
+const deckSpec = `{"title": "T", "slides": [
+  {"layout": "cover", "eyebrow": "e", "title": "Cover", "lede": "l", "note": "say"},
+  {"layout": "cards", "title": "Cards", "items": [{"title": "a", "text": "x", "tone": "warn"}, {"title": "b", "tag": "t"}]}
+]}`
+
+func TestDecksGetReturnsTheSlidesOfTheSpec(t *testing.T) {
+	r := repo(t)
+	dir := filepath.Join(r, "docs", "decks")
+	writeAt(t, filepath.Join(dir, "a.deck.json"), deckSpec, time.Now())
+	c := dial(t, start(t, api.Options{}))
+
+	var got api.DeckDetail
+	if err := c.Call("decks.get", api.DecksGetParams{Cwd: r, Name: "a"}, &got); err != nil {
+		t.Fatal(err)
+	}
+	want := api.DeckDetail{
+		DeckInfo: api.DeckInfo{Name: "a", Spec: filepath.Join(dir, "a.deck.json")},
+		Slides: []api.DeckSlide{
+			{Layout: "cover", Eyebrow: "e", Title: "Cover", Lede: "l"},
+			{Layout: "cards", Title: "Cards", Items: []api.DeckItem{{Title: "a", Text: "x", Tone: "warn"}, {Title: "b", Tag: "t"}}},
+		},
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("decks.get = %+v, want %+v", got, want)
+	}
+}
+
+func TestDecksGetRefusesUnknownAndPathNames(t *testing.T) {
+	r := repo(t)
+	writeAt(t, filepath.Join(r, "docs", "decks", "a.deck.json"), deckSpec, time.Now())
+	c := dial(t, start(t, api.Options{}))
+	if err := c.Call("decks.get", api.DecksGetParams{Cwd: r, Name: "nope"}, nil); !errors.Is(err, api.ErrNotFound) {
+		t.Errorf("unknown name = %v, want not_found", err)
+	}
+	for _, name := range []string{"", "../a", "docs/a", "."} {
+		if err := c.Call("decks.get", api.DecksGetParams{Cwd: r, Name: name}, nil); !errors.Is(err, api.ErrBadRequest) {
+			t.Errorf("name %q = %v, want bad_request", name, err)
+		}
+	}
+}
+
+func TestDecksGetAnInvalidSpecIsABadRequest(t *testing.T) {
+	r := repo(t)
+	writeAt(t, filepath.Join(r, "docs", "decks", "a.deck.json"), deckSpec, time.Now())
+	invalid := errors.New("slide 1 must be a cover")
+	c := dial(t, start(t, api.Options{DeckSpec: func(io.Reader) ([]api.DeckSlide, error) { return nil, invalid }}))
+	if err := c.Call("decks.get", api.DecksGetParams{Cwd: r, Name: "a"}, nil); !errors.Is(err, api.ErrBadRequest) {
+		t.Errorf("invalid spec = %v, want bad_request", err)
+	}
+}
+
+func TestPlanLsReportsTheDeckStateOfEachPlan(t *testing.T) {
+	r := repo(t)
+	base := time.Now().Add(-time.Hour).Truncate(time.Second)
+	plan := filepath.Join(r, "odd", "tasks", "x.md")
+	writeAt(t, plan, "- [ ] T1 a\n", base)
+	c := dial(t, start(t, api.Options{}))
+	deck := func() api.PlanDeck {
+		t.Helper()
+		var got []api.PlanInfo
+		if err := c.Call("plan.ls", api.PlanLsParams{Cwd: r}, &got); err != nil || len(got) != 1 {
+			t.Fatalf("plan.ls = %+v (%v)", got, err)
+		}
+		return got[0].Deck
+	}
+
+	if got := deck(); !reflect.DeepEqual(got, api.PlanDeck{State: "none"}) {
+		t.Errorf("without a deck: %+v, want none", got)
+	}
+	writeAt(t, filepath.Join(r, "docs", "decks", "x.deck.json"), deckSpec, base.Add(time.Minute))
+	if got := deck(); !reflect.DeepEqual(got, api.PlanDeck{State: "ok", Slides: 2}) {
+		t.Errorf("with a newer spec: %+v, want ok with 2 slides", got)
+	}
+	writeAt(t, plan, "- [ ] T1 a\n", base.Add(time.Hour))
+	if got := deck(); !reflect.DeepEqual(got, api.PlanDeck{State: "stale", Slides: 2}) {
+		t.Errorf("after touching the plan: %+v, want stale", got)
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -45,12 +46,8 @@ func (s *Server) decksLs(_ *conn, params json.RawMessage) (any, *Error) {
 	if e != nil {
 		return nil, e
 	}
-	dirs := []string{filepath.Join(root, "docs", "decks")}
-	if s.o.DeckDirs != nil {
-		dirs = s.o.DeckDirs(root)
-	}
 	out := []DeckInfo{}
-	for _, dir := range dirs {
+	for _, dir := range s.deckDirs(root) {
 		ents, err := os.ReadDir(dir)
 		if errors.Is(err, fs.ErrNotExist) {
 			continue
@@ -66,6 +63,94 @@ func (s *Server) decksLs(_ *conn, params json.RawMessage) (any, *Error) {
 	}
 	slices.SortFunc(out, func(a, b DeckInfo) int { return cmp.Or(cmp.Compare(a.Name, b.Name), cmp.Compare(a.Spec, b.Spec)) })
 	return out, nil
+}
+
+// deckDirs are the dirs that may hold the decks of root: Options.DeckDirs,
+// <root>/docs/decks when nil.
+func (s *Server) deckDirs(root string) []string {
+	if s.o.DeckDirs != nil {
+		return s.o.DeckDirs(root)
+	}
+	return []string{filepath.Join(root, "docs", "decks")}
+}
+
+// findSpec is the dir of the first deck dir of root holding <name>.deck.json;
+// false when none does.
+func (s *Server) findSpec(root, name string) (string, bool) {
+	for _, dir := range s.deckDirs(root) {
+		if fi, err := os.Stat(filepath.Join(dir, name+deckSuffix)); err == nil && !fi.IsDir() {
+			return dir, true
+		}
+	}
+	return "", false
+}
+
+// decksGet is one deck with its slides. The name is a bare deck name, never a
+// path, so a client cannot read a file outside the deck dirs.
+func (s *Server) decksGet(_ *conn, params json.RawMessage) (any, *Error) {
+	var p DecksGetParams
+	if e := decode(params, &p); e != nil {
+		return nil, e
+	}
+	if p.Name == "" || p.Name == "." || p.Name == ".." || strings.ContainsAny(p.Name, `/\`) {
+		return nil, errorf(ErrBadRequest, "decks.get needs a deck name, not a path: %q", p.Name)
+	}
+	root, e := readRoot(p.Cwd)
+	if e != nil {
+		return nil, e
+	}
+	dir, ok := s.findSpec(root, p.Name)
+	if !ok {
+		return nil, errorf(ErrNotFound, "no deck %q", p.Name)
+	}
+	d := DeckDetail{DeckInfo: deckInfo(dir, p.Name)}
+	f, err := os.Open(d.Spec)
+	if err != nil {
+		return nil, errorf(ErrInternal, "%v", err)
+	}
+	defer f.Close()
+	parse := s.o.DeckSpec
+	if parse == nil {
+		parse = decodeSlides
+	}
+	if d.Slides, err = parse(f); err != nil {
+		return nil, errorf(ErrBadRequest, "%v", err)
+	}
+	return d, nil
+}
+
+// decodeSlides reads the slides of a spec without validating it.
+func decodeSlides(r io.Reader) ([]DeckSlide, error) {
+	var spec struct {
+		Slides []DeckSlide `json:"slides"`
+	}
+	if err := json.NewDecoder(r).Decode(&spec); err != nil {
+		return nil, err
+	}
+	return spec.Slides, nil
+}
+
+// planDeck is the deck of the plan file plan: none without a spec named after
+// it, stale when the plan is newer than the spec. Slides is left out when the
+// spec does not decode.
+func (s *Server) planDeck(root, plan string, planMod time.Time) PlanDeck {
+	name := strings.TrimSuffix(filepath.Base(plan), ".md")
+	dir, ok := s.findSpec(root, name)
+	if !ok {
+		return PlanDeck{State: "none"}
+	}
+	spec := filepath.Join(dir, name+deckSuffix)
+	d := PlanDeck{State: "ok"}
+	if si, err := os.Stat(spec); err == nil && planMod.After(si.ModTime()) {
+		d.State = "stale"
+	}
+	if f, err := os.Open(spec); err == nil {
+		if slides, err := decodeSlides(f); err == nil {
+			d.Slides = len(slides)
+		}
+		f.Close()
+	}
+	return d
 }
 
 // deckInfo is the deck name in dir. A spec without a PDF is not stale: there
@@ -107,7 +192,11 @@ func (s *Server) planLs(_ *conn, params json.RawMessage) (any, *Error) {
 			return nil, errorf(ErrInternal, "%v", err)
 		}
 		rel, _ := filepath.Rel(root, f)
-		info := PlanInfo{File: filepath.ToSlash(rel), Items: []PlanItem{}}
+		var mod time.Time
+		if fi, err := os.Stat(f); err == nil {
+			mod = fi.ModTime()
+		}
+		info := PlanInfo{File: filepath.ToSlash(rel), Items: []PlanItem{}, Deck: s.planDeck(root, f, mod)}
 		for _, it := range run.Items(string(b)) {
 			info.Items = append(info.Items, PlanItem{ID: it.ID, Done: it.Done, Text: it.Text})
 		}

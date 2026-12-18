@@ -33,6 +33,7 @@ type PlanItem struct {
 type PlanInfo struct {
 	File  string     `json:"file"`
 	Items []PlanItem `json:"items"`
+	Deck  PlanDeck   `json:"deck"`
 }
 
 // RunInfo is one run of the run store: runs.ls lists them and run.changed
@@ -75,4 +76,42 @@ type MemoryHit struct {
 	Content   string `json:"content"`
 	TopicKey  string `json:"topic_key,omitempty"`
 	CreatedAt string `json:"created_at,omitempty"`
+}
+
+// DecksGetParams name one deck of the repository holding Cwd: the spec
+// <name>.deck.json in one of the dirs decks.ls scans.
+type DecksGetParams struct {
+	Cwd  string `json:"cwd"`
+	Name string `json:"name"`
+}
+
+// DeckDetail is a deck with its slides.
+type DeckDetail struct {
+	DeckInfo
+	Slides []DeckSlide `json:"slides"`
+}
+
+// DeckSlide is one slide of a spec, without its speaker note.
+type DeckSlide struct {
+	Layout  string     `json:"layout"`
+	Eyebrow string     `json:"eyebrow,omitempty"`
+	Title   string     `json:"title"`
+	Lede    string     `json:"lede,omitempty"`
+	Items   []DeckItem `json:"items,omitempty"`
+}
+
+// DeckItem is a card, a step or a row of a slide.
+type DeckItem struct {
+	Title string `json:"title,omitempty"`
+	Text  string `json:"text,omitempty"`
+	Tag   string `json:"tag,omitempty"`
+	Tone  string `json:"tone,omitempty"`
+}
+
+// PlanDeck is the deck of a plan odd/tasks/<slug>.md, the spec
+// <slug>.deck.json: State is none without one, stale when the plan changed
+// after the spec, else ok.
+type PlanDeck struct {
+	State  string `json:"state"`
+	Slides int    `json:"slides,omitempty"`
 }
