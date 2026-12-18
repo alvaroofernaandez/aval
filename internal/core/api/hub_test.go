@@ -195,7 +195,6 @@ func TestSecretsLsWithCwdGivesEachEntryItsState(t *testing.T) {
 	want := []api.SecretEntry{
 		{Name: "app-db", Var: "DB", Env: "prod", State: "stored"},
 		{Name: "app-k", Var: "K", State: "pending", Reason: "deploy"},
-		{Name: "old", State: "unused"},
 	}
 	if !reflect.DeepEqual(s.Entries, want) || asked != "/repo" {
 		t.Errorf("entries = %+v asked %q, want %+v for /repo", s.Entries, asked, want)

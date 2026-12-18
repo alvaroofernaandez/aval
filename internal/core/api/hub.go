@@ -83,13 +83,13 @@ type GuardDeny struct {
 }
 
 // SecretNames is the secrets.ls result: the names sorted and, with a cwd,
-// each manifest entry and unused name with its state. Never a value.
+// each manifest entry with its state. Never a value.
 type SecretNames struct {
 	Names   []string      `json:"names"`
 	Entries []SecretEntry `json:"entries,omitempty"`
 }
 
-// SecretEntry is one secret's state: pending, stored, missing or unused.
+// SecretEntry is one manifest entry's state: pending, stored or missing.
 // Reason is why a pending one was requested.
 type SecretEntry struct {
 	Name   string `json:"name"`

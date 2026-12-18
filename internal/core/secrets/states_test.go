@@ -7,6 +7,7 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/core/secrets"
 )
 
+// old-key belongs to another project: the keychain is shared, so it has no state here.
 func TestStatesCrossTheManifestWithTheKeychain(t *testing.T) {
 	es := []secrets.Entry{
 		{Var: "API_KEY", Name: "app-api", Pending: "the deploy needs it"},
@@ -18,7 +19,6 @@ func TestStatesCrossTheManifestWithTheKeychain(t *testing.T) {
 		{Name: "app-api", Var: "API_KEY", State: secrets.StatePending, Reason: "the deploy needs it"},
 		{Name: "app-db", Var: "DB_URL", Env: "prod", State: secrets.StateStored},
 		{Name: "app-token", Var: "TOKEN", State: secrets.StateMissing},
-		{Name: "old-key", State: secrets.StateUnused},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("States =\n%+v\nwant\n%+v", got, want)
