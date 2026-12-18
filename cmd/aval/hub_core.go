@@ -33,18 +33,7 @@ import (
 func coreHub(c cmdIO, home string, store func() secrets.Store) api.Hub {
 	backups := &backupsCache{}
 	return api.Hub{
-		GuardLevels: func(cwd string) api.GuardLevels {
-			o := guard.RunOptions{Home: home, Getenv: c.env, ReadFile: os.ReadFile, Exists: exists}
-			st := guard.Status(cwd, o)
-			out := api.GuardLevels{Preset: st.Preset, Allowed: st.Allowed, Last: lastDeny(c.env, home)}
-			for _, l := range st.Rules {
-				out.Rules = append(out.Rules, api.GuardRule{Rule: l.Rule, Level: l.Level, Layer: l.Layer})
-			}
-			for _, p := range st.Protected {
-				out.Protected = append(out.Protected, api.GuardProtected{Glob: p.Glob, Layer: p.Layer})
-			}
-			return out
-		},
+		GuardLevels:    func(cwd string) api.GuardLevels { return hubGuardLevels(c, home, cwd) },
 		SecretNames:    func() ([]string, error) { return store().List() },
 		SecretManifest: func(cwd string) ([]secrets.Entry, error) { return secrets.LoadManifest(secrets.ProjectRoot(cwd)) },
 		SecretUses:     func() ([]secrets.Use, error) { return secrets.ReadUses(secretsLogPath(c.env, home), math.MaxInt) },
@@ -92,6 +81,19 @@ func coreHub(c cmdIO, home string, store func() secrets.Store) api.Hub {
 		},
 		Hooks: func(cwd string) []api.Hook { return hubHooks(home, cwd) },
 	}
+}
+
+// hubGuardLevels is guard.levels: the levels the guard hook reads from cwd.
+func hubGuardLevels(c cmdIO, home, cwd string) api.GuardLevels {
+	st := guard.Status(cwd, guard.RunOptions{Home: home, Getenv: c.env, ReadFile: os.ReadFile, Exists: exists})
+	out := api.GuardLevels{Preset: st.Preset, Allowed: st.Allowed, Last: lastDeny(c.env, home)}
+	for _, l := range st.Rules {
+		out.Rules = append(out.Rules, api.GuardRule{Rule: l.Rule, Level: l.Level, Layer: l.Layer})
+	}
+	for _, p := range st.Protected {
+		out.Protected = append(out.Protected, api.GuardProtected{Glob: p.Glob, Layer: p.Layer})
+	}
+	return out
 }
 
 // hubHooks reads the hooks Claude Code merges: the user's settings, then the
