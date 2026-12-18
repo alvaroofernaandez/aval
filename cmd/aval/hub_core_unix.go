@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"sync"
 	"time"
 
 	"github.com/alvaroofernaandez/aval/internal/agent/guard"
@@ -28,6 +29,7 @@ import (
 // `aval doctor --json`, `aval notes`, `aval lesson list` and
 // `aval restore --list` and `aval dev ls`. store is the keychain, taken at each call.
 func coreHub(c cmdIO, home string, store func() secrets.Store) api.Hub {
+	backups := &backupsCache{}
 	return api.Hub{
 		GuardLevels: func(cwd string) api.GuardLevels {
 			o := guard.RunOptions{Home: home, Getenv: c.env, ReadFile: os.ReadFile, Exists: exists}
@@ -73,7 +75,7 @@ func coreHub(c cmdIO, home string, store func() secrets.Store) api.Hub {
 		},
 		Notes:     hubNotes,
 		Lessons:   func() []api.Lesson { return hubLessons(lessonsOptions(c.env).Dir) },
-		Backups:   func() ([]api.Backup, error) { return hubBackups(home) },
+		Backups:   func() ([]api.Backup, error) { return backups.list(home) },
 		Sandboxes: func() ([]api.Sandbox, error) { return hubSandboxes(c.env, home) },
 		Update: func(current string) (string, time.Time) {
 			us, _, _ := resolveUI(uiFlags{}, c.env, config.Path(c.env, home, runtime.GOOS))
@@ -131,22 +133,41 @@ func hubLessons(dir string) []api.Lesson {
 	return out
 }
 
-// hubBackups lists the backup runs under home, as `aval restore --list`,
-// with the size and paths of each run whose manifest reads.
-func hubBackups(home string) ([]api.Backup, error) {
+// backupsCache keeps the size and paths of each committed run: a committed run
+// never changes, so backups.ls reads its manifest and walks its copies once.
+type backupsCache struct {
+	mu   sync.Mutex
+	runs map[string]api.Backup
+}
+
+// list lists the backup runs under home, as `aval restore --list`, with the
+// size and paths of each run whose manifest reads.
+func (c *backupsCache) list(home string) ([]api.Backup, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	store := backup.NewStore(home)
 	runs, err := store.List()
 	out := make([]api.Backup, 0, len(runs))
+	kept := make(map[string]api.Backup, len(runs))
 	for _, r := range runs {
 		b := api.Backup{ID: r.ID, Time: r.Time, Entries: r.Entries, Pinned: r.Pinned, Failed: r.Failed, Pending: r.Pending, Legacy: r.Legacy, Reason: r.Reason, Origin: r.Origin}
-		if entries, err := store.Load(r); err == nil {
+		seen, done := c.runs[r.ID]
+		if done {
+			b.Size, b.Paths = seen.Size, seen.Paths
+		} else if entries, err := store.Load(r); err == nil {
 			b.Size = backup.SavedBytes(r, entries)
 			for _, e := range entries {
 				b.Paths = append(b.Paths, e.Path)
 			}
+			done = true
+		}
+		// A failed read is tried again: Legacy also marks an unreadable manifest.
+		if !r.Pending && done {
+			kept[r.ID] = b
 		}
 		out = append(out, b)
 	}
+	c.runs = kept
 	return out, err
 }
 
