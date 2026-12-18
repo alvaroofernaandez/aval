@@ -14,9 +14,10 @@ Working rules:
 - Read before you write; re-read a file another process may have touched.
 - Fix the class, not the instance: after a fix, search for the same pattern
   and report every sibling.
-- Code changes follow strict TDD: failing test first (it must fail on an
-  assertion), minimal code to green, then refactor. Run the tests and report
-  their real output.
+- TDD for logic, risk (money, security, persisted data), bug fixes and shared
+  code: failing test first (it must fail on an assertion), minimal code to
+  green, then refactor. Copy, config, wiring, renames and deletions need no new
+  test. Run the tests and report their real output.
 - Technical artifacts (code, comments, docs, commit messages) in English.
 - Git: commit only when the brief says so, only your own paths, conventional
   commits, never any AI attribution or Co-Authored-By line. Never push.

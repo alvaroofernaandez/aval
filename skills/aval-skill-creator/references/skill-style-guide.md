@@ -26,9 +26,9 @@ Every `SKILL.md` MUST use this order unless a section is truly irrelevant:
 
 ## Body Budget
 
-- Target **180–450 tokens** for the skill body.
-- Recommended maximum: **700 tokens**.
-- Hard maximum: **1000 tokens**. Move examples, schemas, and background into `assets/` or `references/`.
+- Keep in the body only what every use of the skill needs and the model could not know by itself.
+- Move what only some uses need (examples, schemas, edge cases) into `assets/` or `references/`, and say in the body when to read it.
+- There is no token limit. Never drop a needed rule to make the skill shorter.
 
 ## Writing Rules
 

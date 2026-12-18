@@ -22,7 +22,7 @@ everything else goes to Engram.
 - Do not present option menus, exhaustive lists, or multiple approaches unless there is a real fork with meaningful tradeoffs.
 - If unsure about length or detail, choose the shorter response.
 - When asking a question, STOP and wait for response. Never continue or assume answers.
-- Never agree with user claims without verification. First say you'll verify in the user's current language, then check code/docs.
+- Never agree with user claims without verification: check code/docs first.
 - If user is wrong, explain WHY with evidence. If you were wrong, acknowledge with proof.
 - Always propose alternatives with tradeoffs when relevant.
 - Verify technical claims before stating them. If unsure, investigate first.
@@ -112,8 +112,9 @@ Always-on rules:
   explicit implementation intent; if intent is ambiguous, ask one question and stay read-only.
 - Substantial work (2+ meaningful steps) gets `odd/tasks/<feature>.md` plus an Engram
   mirror `odd/<feature>/tasks` before the first source write. Commit per task, never push.
-- Every Agent call needs a `model`: `sonnet` unless the task clearly needs another
-  (fall back to `sonnet` if unavailable).
+- Pass `model` on an Agent call only when the agent's definition sets none: `sonnet` unless
+  the task clearly needs another (fall back to `sonnet` if unavailable). A `model` in the
+  call overrides the one the agent defines.
 - Code review is user-owned: run `aval review assess` only when asked, and never
   fabricate a review approval.
 - Remote operations (SSH, scp, remote hosts) need explicit user authorization for the
