@@ -86,6 +86,21 @@ func (s *Server) relayStatus(_ *conn, params json.RawMessage) (any, *Error) {
 	return st, nil
 }
 
+func (s *Server) relayLog(_ *conn, params json.RawMessage) (any, *Error) {
+	cwd, e := hubCwd(params)
+	if e != nil {
+		return nil, e
+	}
+	if s.o.Hub.RelayLog == nil {
+		return []struct{}{}, nil
+	}
+	rows, err := s.o.Hub.RelayLog(cwd)
+	if err != nil {
+		return nil, errorf(ErrInternal, "%v", err)
+	}
+	return rows, nil
+}
+
 func (s *Server) doctorRun(*conn, json.RawMessage) (any, *Error) {
 	out := []doctor.Result{}
 	if s.o.Hub.Doctor == nil {

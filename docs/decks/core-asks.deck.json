@@ -1,0 +1,47 @@
+{
+  "title": "Core asks from aval desktop",
+  "lang": "es",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · peticiones de desktop", "title": "La app de escritorio sabe un poco más del core", "lede": "Tres cosas que aval desktop pidió: el historial de relay, en qué terminal pregunta un agente y escribir secretos sin que se vean.", "note": "Tres cambios pequeños, cada uno en su PR."},
+    {"layout": "statement", "eyebrow": "Primero, una palabra", "title": "El core es el proceso que guarda las terminales", "lede": "aval desktop no lee archivos: le pregunta al core por un socket, con métodos como relay.status o ui.ls."},
+    {"layout": "cards", "eyebrow": "El problema", "title": "Hoy desktop tiene que adivinar o esquivar", "items": [
+      {"title": "Sin historial de relay", "text": "La página Relay oculta su historial porque ningún método lo da.", "tone": "warn"},
+      {"title": "Preguntas sin sitio", "text": "Un agente pregunta algo y desktop no sabe en qué panel ponerlo.", "tone": "warn"},
+      {"title": "Un secreto puede verse", "text": "Las teclas pulsadas antes del stty -echo de desktop salen en pantalla.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "La solución", "title": "Tres PRs, en este orden", "items": [
+      {"title": "relay.log", "text": "El mismo historial que aval relay log --json, filtrable por proyecto.", "tone": "good"},
+      {"title": "La terminal de quien pregunta", "text": "ui.shown y ui.ls llevan terminal cuando se sabe.", "tone": "good"},
+      {"title": "Secretos sin eco", "text": "aval secrets set apaga el eco él mismo y rechaza un valor vacío en un terminal.", "tone": "good"}
+    ]},
+    {"layout": "timeline", "eyebrow": "Un ejemplo", "title": "Un agente pide una clave", "items": [
+      {"tag": "10:00", "title": "Claude, en la terminal t3, pide un secreto", "text": "Su ui.show sale con terminal t3."},
+      {"tag": "10:00", "title": "Desktop lo acopla al panel de t3", "text": "No en una ventana suelta.", "tone": "good"},
+      {"tag": "10:01", "title": "La persona escribe la clave", "text": "No se ve ni una tecla, aunque escriba antes de tiempo.", "tone": "good"}
+    ]},
+    {"layout": "section", "eyebrow": "Segunda parte", "title": "Dentro: cómo se construye", "lede": "Dónde vive cada cambio y por qué así."},
+    {"layout": "table", "eyebrow": "Decisiones", "title": "Por qué se hace así", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
+      ["Filtrar relay.log por el campo repo", "Cada fila ya guarda el repositorio", "Un archivo de métricas por proyecto"],
+      ["AVAL_TERMINAL en el entorno de cada terminal", "Llega a los hijos del agente sin syscalls", "Recorrer el árbol de procesos por PID"],
+      ["Guardar terminal solo si sigue viva", "Un id muerto no sirve para acoplar", "Confiar en lo que mande el cliente"],
+      ["term.ReadPassword de charmbracelet/x/term", "Ya es dependencia y funciona en Windows", "stty o una dependencia nueva"]
+    ]},
+    {"layout": "table", "eyebrow": "Mapa", "title": "Dónde vive cada parte", "columns": ["Parte", "Archivo"], "rows": [
+      ["relay.log", "internal/core/api/hub.go, cmd/aval/hub_core_unix.go"],
+      ["AVAL_TERMINAL y terminal", "internal/core/api/terminal.go, ui.go, ui_unix.go, internal/core/genui"],
+      ["Secretos sin eco", "cmd/aval/secrets.go"],
+      ["Contrato", "docs/core-protocol.md"]
+    ]},
+    {"layout": "checklist", "eyebrow": "Lo que no cambia", "title": "Lo que se mantiene", "items": [
+      {"title": "Ningún método nuevo escribe", "text": "relay.log solo lee metrics.jsonl."},
+      {"title": "Stdin por tubería igual que hoy", "text": "Un valor vacío por tubería se sigue guardando."},
+      {"title": "Sin terminal conocida, sin campo", "text": "terminal no aparece; nada se rompe."}
+    ]},
+    {"layout": "cards", "eyebrow": "Lo que queda fuera", "title": "Esto depende de ti, no del código", "items": [
+      {"title": "#471", "text": "Autenticar gemini o instalar opencode o un adaptador ACP de Claude Code.", "tone": "muted"},
+      {"title": "#393 y #395", "text": "Sesiones en vivo, datos reales y un piloto de unos 40M tokens.", "tone": "muted"},
+      {"title": "#217 y #169", "text": "Bloqueadas por la paridad de desktop y por #15 y #18.", "tone": "muted"}
+    ]},
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Empezar por relay.log", "lede": "Desbloquea el historial de la página Relay de desktop (#49). Después #474, #475 y #419."}
+  ]
+}

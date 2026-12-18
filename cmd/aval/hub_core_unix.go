@@ -22,6 +22,7 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/core/update"
 	"github.com/alvaroofernaandez/aval/internal/devmode"
 	"github.com/alvaroofernaandez/aval/internal/relay/adapter/facts"
+	"github.com/alvaroofernaandez/aval/internal/relay/adapter/statefs"
 )
 
 // coreHub is the sources of core's hub reads, the same reads the CLI makes:
@@ -66,6 +67,7 @@ func coreHub(c cmdIO, home string, store func() secrets.Store) api.Hub {
 			delete(m, "paused")
 			return json.Marshal(m)
 		},
+		RelayLog: func(cwd string) (json.RawMessage, error) { return hubRelayLog(c, cwd) },
 		Doctor: func() ([]doctor.Result, error) {
 			repo, err := resolveRepoWith("", c.env)
 			if err != nil {
@@ -195,4 +197,26 @@ func lastDeny(getenv func(string) string, home string) *api.GuardDeny {
 		return nil
 	}
 	return &api.GuardDeny{Time: fi.ModTime().UTC(), Command: d.Command, Rule: d.Rule, Exact: d.Exact}
+}
+
+// hubRelayLog is `aval relay log --json`, only the relays of the repository
+// holding cwd when cwd is set.
+func hubRelayLog(c cmdIO, cwd string) (json.RawMessage, error) {
+	metrics := []statefs.Metric{}
+	if store, ok := relayStore(c.env); ok {
+		all, err := store.ReadMetrics()
+		if err != nil {
+			return nil, err
+		}
+		root := ""
+		if cwd != "" {
+			root = relayRootOf(cwd)
+		}
+		for _, m := range all {
+			if root == "" || m.Repo == root {
+				metrics = append(metrics, m)
+			}
+		}
+	}
+	return json.Marshal(metrics)
 }
