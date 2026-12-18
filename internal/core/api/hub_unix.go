@@ -9,6 +9,7 @@ import (
 	"slices"
 
 	"github.com/alvaroofernaandez/aval/internal/core/doctor"
+	"github.com/alvaroofernaandez/aval/internal/core/secrets"
 	"github.com/alvaroofernaandez/aval/internal/release"
 )
 
@@ -43,7 +44,11 @@ func (s *Server) guardLevels(_ *conn, params json.RawMessage) (any, *Error) {
 	return out, nil
 }
 
-func (s *Server) secretsLs(*conn, json.RawMessage) (any, *Error) {
+func (s *Server) secretsLs(_ *conn, params json.RawMessage) (any, *Error) {
+	cwd, e := hubCwd(params)
+	if e != nil {
+		return nil, e
+	}
 	out := SecretNames{Names: []string{}}
 	if s.o.Hub.SecretNames == nil {
 		return out, nil
@@ -54,6 +59,15 @@ func (s *Server) secretsLs(*conn, json.RawMessage) (any, *Error) {
 	}
 	out.Names = append(out.Names, names...)
 	slices.Sort(out.Names)
+	if cwd == "" || s.o.Hub.SecretManifest == nil {
+		return out, nil
+	}
+	// An unreadable manifest leaves the entries out, never the names.
+	if es, err := s.o.Hub.SecretManifest(cwd); err == nil {
+		for _, st := range secrets.States(es, out.Names) {
+			out.Entries = append(out.Entries, SecretEntry(st))
+		}
+	}
 	return out, nil
 }
 

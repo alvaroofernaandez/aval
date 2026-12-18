@@ -11,6 +11,7 @@ import (
 
 	"github.com/alvaroofernaandez/aval/internal/core/api"
 	"github.com/alvaroofernaandez/aval/internal/core/doctor"
+	"github.com/alvaroofernaandez/aval/internal/core/secrets"
 )
 
 func TestHubMethodsAnswerFromTheirSources(t *testing.T) {
@@ -175,5 +176,31 @@ func TestHelloCarriesTheStartTimeOfTheCore(t *testing.T) {
 	}
 	if first.Started.Before(before) || first.Started.After(after) || !first.Started.Equal(second.Started) {
 		t.Errorf("hello.started = %v then %v, want one time between %v and %v", first.Started, second.Started, before, after)
+	}
+}
+
+func TestSecretsLsWithCwdGivesEachEntryItsState(t *testing.T) {
+	var asked string
+	c := dial(t, start(t, api.Options{Hub: api.Hub{
+		SecretNames: func() ([]string, error) { return []string{"app-db", "old"}, nil },
+		SecretManifest: func(cwd string) ([]secrets.Entry, error) {
+			asked = cwd
+			return []secrets.Entry{{Var: "DB", Name: "app-db", Env: "prod"}, {Var: "K", Name: "app-k", Pending: "deploy"}}, nil
+		},
+	}}))
+	var s api.SecretNames
+	if err := c.Call("secrets.ls", api.CwdParams{Cwd: "/repo"}, &s); err != nil {
+		t.Fatal(err)
+	}
+	want := []api.SecretEntry{
+		{Name: "app-db", Var: "DB", Env: "prod", State: "stored"},
+		{Name: "app-k", Var: "K", State: "pending", Reason: "deploy"},
+	}
+	if !reflect.DeepEqual(s.Entries, want) || asked != "/repo" {
+		t.Errorf("entries = %+v asked %q, want %+v for /repo", s.Entries, asked, want)
+	}
+	s = api.SecretNames{}
+	if err := c.Call("secrets.ls", nil, &s); err != nil || s.Entries != nil {
+		t.Errorf("without cwd: %+v (%v), want no entries", s, err)
 	}
 }

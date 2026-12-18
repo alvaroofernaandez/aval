@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"slices"
 	"strings"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -92,12 +91,13 @@ func (s secretsView) view() view {
 // not say.
 func (s secretsView) state(e secrets.Entry) (StateKind, string) {
 	tr := s.c.tr
+	st := secrets.StateOf(e, s.names)
 	switch {
-	case e.Pending != "":
+	case st == secrets.StatePending:
 		return StateWarn, tr.T("secrets.state.pending", i18n.Args{"why": e.Pending})
 	case s.listErr != nil:
 		return StateWarn, tr.T("secrets.state.not_listed", nil)
-	case slices.Contains(s.names, e.Name):
+	case st == secrets.StateStored:
 		return StateOK, tr.T("secrets.state.ok", nil)
 	}
 	return StateFail, tr.T("secrets.state.missing", nil)
