@@ -43,7 +43,7 @@ func LastTests(dir string, since time.Time) Tests {
 // testScan is LastTests over the same folder again and again: it keeps a
 // cursor per transcript and reads only what was appended since the last scan.
 type testScan struct {
-	files map[string]*cursor
+	files map[string]*cursor // one per transcript a run touched: few, and gone with the Track that holds it
 	read  int64 // bytes read from transcripts, for tests
 }
 
@@ -115,6 +115,7 @@ func (c *cursor) advance(path string) (n int64) {
 	if err != nil {
 		return 0
 	}
+	// Transcripts are append-only: an in-place rewrite as long or longer is not detected.
 	if c.file == nil || !os.SameFile(c.file, info) || info.Size() < c.off {
 		*c = cursor{}
 	}
