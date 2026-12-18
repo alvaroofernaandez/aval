@@ -106,3 +106,31 @@ func gitIn(t testing.TB, dir string, args ...string) string {
 	}
 	return strings.TrimSpace(string(out))
 }
+
+func TestStartRecordsTheTitleOfTheItem(t *testing.T) {
+	r, _, _, path := setup(t)
+	got, err := r.Start(path, "T1")
+	if want := Items(plan)[0].Text; err != nil || got.Title != want {
+		t.Fatalf("title = %q (%v), want %q", got.Title, err, want)
+	}
+}
+
+func TestCommitIsTheNewestCommitOnlyTheRunBranchHas(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git is not installed")
+	}
+	repo := t.TempDir()
+	gitIn(t, repo, "init", "-q", "-b", "main")
+	gitIn(t, repo, "commit", "-q", "--allow-empty", "-m", "init")
+	wt := filepath.Join(t.TempDir(), "wt")
+	gitIn(t, repo, "worktree", "add", "-q", "-b", "p-t1", wt)
+
+	if got, err := Commit(wt, "p-t1"); err != nil || got != "" {
+		t.Fatalf("without commits: %q (%v), want none", got, err)
+	}
+	gitIn(t, wt, "commit", "-q", "--allow-empty", "-m", "work")
+	want := gitIn(t, wt, "rev-parse", "HEAD")
+	if got, err := Commit(wt, "p-t1"); err != nil || got != want {
+		t.Fatalf("with one commit: %q (%v), want %q", got, err, want)
+	}
+}

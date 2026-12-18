@@ -39,6 +39,7 @@ type Run struct {
 	ID       string    `json:"id"`
 	File     string    `json:"file"`
 	Item     string    `json:"item"`
+	Title    string    `json:"title,omitempty"` // the item's text; empty in runs started before it was recorded
 	Path     string    `json:"path"`
 	Branch   string    `json:"branch"`
 	Terminal string    `json:"terminal"`

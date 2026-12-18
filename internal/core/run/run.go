@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -84,7 +85,7 @@ func (r *Runner) Start(path, id string) (Run, error) {
 	if err != nil {
 		return Run{}, err
 	}
-	run := Run{ID: runID(path, it.ID), File: path, Item: it.ID, State: Preparing, Started: r.now().UTC()}
+	run := Run{ID: runID(path, it.ID), File: path, Item: it.ID, Title: it.Text, State: Preparing, Started: r.now().UTC()}
 	if err := r.Store.Claim(run); err != nil {
 		return Run{}, err
 	}
@@ -211,3 +212,19 @@ func (r *Runner) Clean() (removed, kept []string, err error) {
 	}
 	return removed, kept, nil
 }
+
+// Commit is the newest commit of the run's worktree at path that no other
+// local branch than branch holds: the run's own work. Empty when it has none.
+func Commit(path, branch string) (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), commitTimeout)
+	defer cancel()
+	// --exclude takes a name under refs/heads, matched by the --branches after it.
+	out, err := exec.CommandContext(ctx, "git", "-C", path, "rev-list", "-1", "HEAD", "--not", "--exclude="+branch, "--branches").Output()
+	if err != nil {
+		return "", fmt.Errorf("run: commit of %s: %w", path, err)
+	}
+	return strings.TrimSpace(string(out)), nil
+}
+
+// commitTimeout bounds one look at a run's commit.
+const commitTimeout = 5 * time.Second
