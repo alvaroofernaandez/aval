@@ -151,15 +151,18 @@ func (c *backupsCache) list(home string) ([]api.Backup, error) {
 	kept := make(map[string]api.Backup, len(runs))
 	for _, r := range runs {
 		b := api.Backup{ID: r.ID, Time: r.Time, Entries: r.Entries, Pinned: r.Pinned, Failed: r.Failed, Pending: r.Pending, Legacy: r.Legacy, Reason: r.Reason, Origin: r.Origin}
-		if seen, ok := c.runs[r.ID]; ok {
+		seen, done := c.runs[r.ID]
+		if done {
 			b.Size, b.Paths = seen.Size, seen.Paths
 		} else if entries, err := store.Load(r); err == nil {
 			b.Size = backup.SavedBytes(r, entries)
 			for _, e := range entries {
 				b.Paths = append(b.Paths, e.Path)
 			}
+			done = true
 		}
-		if !r.Pending {
+		// A failed read is tried again: Legacy also marks an unreadable manifest.
+		if !r.Pending && done {
 			kept[r.ID] = b
 		}
 		out = append(out, b)

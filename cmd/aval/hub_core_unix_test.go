@@ -335,3 +335,24 @@ func TestHubBackupsReadsAnUnchangedRunOnce(t *testing.T) {
 		t.Fatalf("second Backups = %+v, %v; want size %d: an unchanged run was read again", second, err, first[0].Size)
 	}
 }
+
+// A manifest that fails to read is not cached: the next call reads it again.
+func TestHubBackupsRetriesAManifestThatFailedToRead(t *testing.T) {
+	_, home := fakeMachine(t)
+	seedBackup(t, home)
+	runs, _ := backup.NewStore(home).List()
+	manifest := filepath.Join(runs[0].Dir, "manifest.json")
+	good, err := os.ReadFile(manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, manifest, "{not json")
+	hub := coreHub(cmdIO{env: envMap(withHomeVars(map[string]string{"HOME": home})), stderr: discard{}}, home, func() secrets.Store { return secrets.NewMemory() })
+	if first, _ := hub.Backups(); len(first) != 1 || first[0].Size != 0 {
+		t.Fatalf("Backups with a broken manifest = %+v, want one run without a size", first)
+	}
+	writeFile(t, manifest, string(good))
+	if second, _ := hub.Backups(); len(second) != 1 || second[0].Size == 0 {
+		t.Fatalf("Backups after the manifest reads = %+v, want its size", second)
+	}
+}
