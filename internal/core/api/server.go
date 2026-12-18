@@ -7,11 +7,9 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
-	"io/fs"
 	"maps"
 	"net"
 	"os"
-	"path/filepath"
 	"slices"
 	"sync"
 	"sync/atomic"
@@ -81,7 +79,7 @@ type Options struct {
 // applied, then appended to the store, under mu.
 type Server struct {
 	o    Options
-	ln   *net.UnixListener
+	ln   net.Listener
 	lock *os.File
 
 	mu        sync.Mutex
@@ -142,19 +140,9 @@ func (s *Server) open() error {
 		return err
 	}
 	s.store, s.model, s.next = store, m, nextID(m)
-	if err := os.MkdirAll(filepath.Dir(s.o.Socket), 0o700); err != nil {
-		return err
-	}
-	// The lock proves no server owns a socket file left here: a stale one.
-	if err := os.Remove(s.o.Socket); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return err
-	}
-	ln, err := net.ListenUnix("unix", &net.UnixAddr{Name: s.o.Socket, Net: "unix"})
+	ln, err := listen(s.o.Socket)
 	if err != nil {
 		return err
-	}
-	if err := os.Chmod(s.o.Socket, 0o600); err != nil {
-		return errors.Join(err, ln.Close())
 	}
 	s.ln = ln
 	return nil
@@ -163,7 +151,7 @@ func (s *Server) open() error {
 // Serve accepts connections until Close, one goroutine each.
 func (s *Server) Serve() error {
 	for {
-		c, err := s.ln.AcceptUnix()
+		c, err := s.ln.Accept()
 		if err != nil {
 			s.mu.Lock()
 			closed := s.closed
@@ -320,7 +308,7 @@ var methods = map[string]method{
 
 // handle serves one connection: a hello with this Version first, then any
 // method. A refused peer or a failed handshake is answered, then closed.
-func (s *Server) handle(nc *net.UnixConn) {
+func (s *Server) handle(nc net.Conn) {
 	c := &conn{c: nc, gone: make(chan struct{})}
 	s.mu.Lock()
 	if s.closed {
@@ -343,7 +331,7 @@ func (s *Server) handle(nc *net.UnixConn) {
 			s.o.connClosed()
 		}
 	}()
-	uid, err := peerUID(nc)
+	uid, err := connPeerUID(nc)
 	allowed := errors.Is(err, errNoPeerCred) || (err == nil && uid == s.o.peerUID())
 	stop := make(chan struct{})
 	defer close(stop)
