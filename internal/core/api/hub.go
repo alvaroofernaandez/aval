@@ -26,6 +26,8 @@ type Hub struct {
 	// SecretRefs is every line of the repository holding cwd that reads a
 	// variable, paths relative to its root.
 	SecretRefs func(cwd string) ([]secrets.Need, error)
+	// DokployTarget is the recorded Dokploy target of the repository holding cwd.
+	DokployTarget func(cwd string) (secrets.DokployTarget, error)
 	// RelayStatus is the object `aval relay status --json` prints from cwd;
 	// cwd "" leaves out repo and paused, which belong to a project.
 	RelayStatus func(cwd string) (json.RawMessage, error)
@@ -112,6 +114,8 @@ type GuardDeny struct {
 type SecretNames struct {
 	Names   []string      `json:"names"`
 	Entries []SecretEntry `json:"entries,omitempty"`
+	// Dokploy is where the repository last pushed with `aval secrets push dokploy`.
+	Dokploy *secrets.DokployTarget `json:"dokploy,omitempty"`
 }
 
 // SecretEntry is one manifest entry's state: pending, stored or missing.

@@ -154,3 +154,31 @@ func TestSecretsPushDokployRefusesBeforeAnyRequest(t *testing.T) {
 		})
 	}
 }
+
+func TestSecretsPushRecordsTheTargetAndReusesIt(t *testing.T) {
+	url, saved, _ := dokployFake(t, false)
+	r := pushRig(t)
+	withUser := strings.Replace(url, "://", "://bob:hunter2@", 1)
+	if err := r.run("push", "dokploy", "--url", withUser, "--app", "app-1"); err != nil {
+		t.Fatal(err)
+	}
+	got, err := secrets.LoadDokployTarget(r.root)
+	if want := (secrets.DokployTarget{URL: url, App: "app-1"}); err != nil || got != want {
+		t.Errorf("target = %+v (%v), want %+v, no userinfo", got, err, want)
+	}
+	*saved = ""
+	if err := r.run("push", "dokploy"); err != nil {
+		t.Fatalf("push without flags: %v", err)
+	}
+	if *saved != "KEEP=1\nAPI="+sentinel {
+		t.Errorf("push without flags saved %q, want the recorded target used", *saved)
+	}
+}
+
+func TestSecretsPushWithoutFlagsOrTargetIsUsage(t *testing.T) {
+	r := pushRig(t)
+	var u *usageError
+	if err := r.run("push", "dokploy"); !errors.As(err, &u) {
+		t.Errorf("err = %v, want a usage error", err)
+	}
+}

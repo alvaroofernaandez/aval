@@ -485,7 +485,9 @@ keychain under `DOKPLOY_API_KEY` (`aval secrets set DOKPLOY_API_KEY`), never fro
 or appends only the manifest's variables and keeps every other line, plus the build arguments and build secrets. A
 pending name, a value with a line break, an unexpected response or a URL that is not `https` (plain `http` only to
 localhost) stops it before anything is written. It prints the variable names, never a value, and an HTTP failure names
-the step and the status only. The guard rule `secrets-push` asks before an agent runs it.
+the step and the status only. A successful push records the URL (without any `user:password`) and the app id in
+`.aval/dokploy.target`, so a later `aval secrets push dokploy` without `--url` and `--app` pushes there again; the file
+holds no secret. The guard rule `secrets-push` asks before an agent runs it.
 
 **In the hub** (`e`, Secrets). The view reads when it opens, never at hub start, and writes nothing on its own. It
 lists each name of `.aval/secrets.manifest` with its state: `√` in the keychain, `!` pending (with its reason) or `×`

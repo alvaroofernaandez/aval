@@ -50,6 +50,9 @@ func coreHub(c cmdIO, home string, store func() secrets.Store) api.Hub {
 		SecretUses:     func() ([]secrets.Use, error) { return secrets.ReadUses(secretsLogPath(c.env, home), math.MaxInt) },
 		SecretRefs:     func(cwd string) ([]secrets.Need, error) { return secrets.Refs(secrets.ProjectRoot(cwd)) },
 		RelayNoteSet:   func(on bool) (string, error) { return relayNoteSet(c, on) },
+		DokployTarget: func(cwd string) (secrets.DokployTarget, error) {
+			return secrets.LoadDokployTarget(secrets.ProjectRoot(cwd))
+		},
 		RelayStatus: func(cwd string) (json.RawMessage, error) {
 			root := ""
 			if cwd != "" {

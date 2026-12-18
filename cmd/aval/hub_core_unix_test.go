@@ -438,5 +438,21 @@ func TestCoreSecretsLsCapsCodeRefsAndCountsTheRest(t *testing.T) {
 	}
 	if e := got.Entries[0]; len(e.Refs) != 20 || e.RefsMore != 2 || e.Refs[19].Line != 20 {
 		t.Errorf("refs = %d (+%d), want 20 (+2) ending at line 20", len(e.Refs), e.RefsMore)
+func TestCoreSecretsLsCarriesTheDokployTarget(t *testing.T) {
+	repo := t.TempDir()
+	writeFile(t, filepath.Join(repo, ".git", "HEAD"), "ref: refs/heads/main\n")
+	c := hubCore(t, map[string]string{"HOME": t.TempDir()}, secrets.NewMemory())
+	var got api.SecretNames
+	if err := c.Call("secrets.ls", api.CwdParams{Cwd: repo}, &got); err != nil || got.Dokploy != nil {
+		t.Fatalf("no target: dokploy = %+v (%v), want absent", got.Dokploy, err)
+	}
+	if err := secrets.SaveDokployTarget(repo, secrets.DokployTarget{URL: "https://bob:pw@d.example", App: "app-1"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Call("secrets.ls", api.CwdParams{Cwd: repo}, &got); err != nil {
+		t.Fatal(err)
+	}
+	if want := (secrets.DokployTarget{URL: "https://d.example", App: "app-1"}); got.Dokploy == nil || *got.Dokploy != want {
+		t.Errorf("dokploy = %+v, want %+v", got.Dokploy, want)
 	}
 }
