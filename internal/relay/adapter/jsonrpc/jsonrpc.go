@@ -4,6 +4,7 @@
 package jsonrpc
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -115,7 +116,7 @@ func (c *Conn) answer(m Message) {
 	case err != nil:
 		reply.Error = &Error{Code: -32603, Message: err.Error()}
 	default:
-		raw, merr := json.Marshal(res)
+		raw, merr := Marshal(res)
 		if merr != nil {
 			reply.Error = &Error{Code: -32603, Message: merr.Error()}
 		} else {
@@ -138,7 +139,7 @@ func (c *Conn) write(m Message) error {
 	if !c.opt.OmitVersion {
 		m.JSONRPC = "2.0"
 	}
-	raw, err := json.Marshal(m)
+	raw, err := Marshal(m)
 	if err != nil {
 		return err
 	}
@@ -154,7 +155,19 @@ func marshalParams(params any) (json.RawMessage, error) {
 	if params == nil {
 		return nil, nil
 	}
-	return json.Marshal(params)
+	return Marshal(params)
+}
+
+// Marshal is json.Marshal without HTML escaping, so a forwarded message keeps
+// its bytes.
+func Marshal(v any) ([]byte, error) {
+	var b bytes.Buffer
+	enc := json.NewEncoder(&b)
+	enc.SetEscapeHTML(false)
+	if err := enc.Encode(v); err != nil {
+		return nil, err
+	}
+	return bytes.TrimSuffix(b.Bytes(), []byte("\n")), nil
 }
 
 // Call sends a request and decodes the result into result (nil to ignore).

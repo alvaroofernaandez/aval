@@ -77,7 +77,7 @@ func rewrite(params json.RawMessage, from, to string) json.RawMessage {
 		return params
 	}
 	m["sessionId"], _ = json.Marshal(to)
-	out, err := json.Marshal(m)
+	out, err := jsonrpc.Marshal(m)
 	if err != nil {
 		return params
 	}
@@ -260,8 +260,8 @@ func (p *Proxy) swap(blocks []json.RawMessage, params json.RawMessage) (json.Raw
 	lead, _ := json.Marshal(map[string]string{"type": "text", "text": text + "\n## Request\n"})
 	m := map[string]json.RawMessage{}
 	_ = json.Unmarshal(params, &m)
-	m["prompt"], _ = json.Marshal(append([]json.RawMessage{lead}, blocks...))
-	return json.Marshal(m)
+	m["prompt"], _ = jsonrpc.Marshal(append([]json.RawMessage{lead}, blocks...))
+	return jsonrpc.Marshal(m)
 }
 
 // sessionOf is the sessionId of a session/new answer.
