@@ -49,6 +49,9 @@ type Options struct {
 	// first. An error that matches ErrBadRequest is the caller's; any other is
 	// internal. Nil: memory.search returns [].
 	Memory func(ctx context.Context, p MemorySearchParams) ([]MemoryHit, error)
+	// MemoryStore names the store Memory reads, for memory.status ("sqlite",
+	// "engram").
+	MemoryStore string
 	// RunsDir is the run store `aval run --task` writes (<id>.json files),
 	// another process's. Empty: runs.ls returns [] and run.changed never fires.
 	RunsDir string
@@ -285,6 +288,7 @@ var methods = map[string]method{
 	"runs.ls": (*Server).runsLs,
 
 	"memory.search": (*Server).memorySearch,
+	"memory.status": (*Server).memoryStatus,
 
 	"decks.ls":  (*Server).decksLs,
 	"decks.get": (*Server).decksGet,
