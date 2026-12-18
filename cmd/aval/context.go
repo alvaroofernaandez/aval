@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	corerun "github.com/alvaroofernaandez/aval/internal/core/run"
 	"github.com/alvaroofernaandez/aval/internal/i18n"
 	"github.com/alvaroofernaandez/aval/internal/relay"
 )
@@ -31,7 +32,7 @@ func runContext(sub []string, wd string, c cmdIO) error {
 		if err != nil {
 			return err
 		}
-		*projectDir = filepath.Join(home, ".claude", "projects", claudeProjectDirName(wd))
+		*projectDir = corerun.TranscriptDir(filepath.Join(home, ".claude", "projects"), wd)
 	}
 	transcript, err := pickSession(*projectDir, *session)
 	if err != nil {
@@ -99,16 +100,4 @@ func firstSubagentTurn(transcript string) (relay.Turn, bool) {
 		}
 	}
 	return best, found
-}
-
-// claudeProjectDirName is the directory Claude Code keeps a cwd's transcripts
-// in: every character that is not an ASCII letter or digit becomes "-".
-func claudeProjectDirName(wd string) string {
-	b := []byte(wd)
-	for i, c := range b {
-		if !(c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9') {
-			b[i] = '-'
-		}
-	}
-	return string(b)
 }

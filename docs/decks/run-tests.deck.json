@@ -1,0 +1,48 @@
+{
+  "title": "Tests de cada ejecución",
+  "lang": "es",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · #451", "title": "El kanban dice cuántos tests pasan en cada tarea", "lede": "Cada ejecución de aval run --task guarda el resultado de los últimos tests de su agente, y el escritorio lo muestra.", "note": "Qué cambia: en la tarjeta de una tarea se ve 6 de 9 sin abrir la terminal."},
+    {"layout": "statement", "eyebrow": "Primero, una palabra", "title": "Un test aquí es un paquete de Go", "lede": "Un paquete pasa si go test imprime ok; falla si imprime FAIL. Los paquetes sin tests no cuentan.", "note": "Lo elegiste así: contar paquetes, no tests sueltos."},
+    {"layout": "cards", "eyebrow": "El problema", "title": "Hoy nadie apunta los resultados", "items": [
+      {"title": "El agente no los informa", "text": "Corre go test y sigue; el número se queda en su terminal.", "tone": "warn"},
+      {"title": "El registro no tiene sitio", "text": "Una ejecución guarda estado, rama y commit, pero no tests.", "tone": "warn"},
+      {"title": "La tarjeta va a ciegas", "text": "Hecho no dice si los tests pasan.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "Cómo funciona", "title": "Se lee lo que el agente ya escribe", "items": [
+      {"title": "El agente trabaja", "text": "Claude Code guarda su transcript en la carpeta de la ruta del worktree."},
+      {"title": "Cambia de estado", "text": "aval run, que lo vigila, lee ese transcript."},
+      {"title": "Busca el último go test", "text": "Cuenta las líneas ok y FAIL de su salida."},
+      {"title": "Lo guarda en la ejecución", "text": "Solo si el número cambió.", "tone": "good"},
+      {"title": "El escritorio lo muestra", "text": "runs.ls y run.changed llevan tests.", "tone": "good"}
+    ]},
+    {"layout": "timeline", "eyebrow": "Un ejemplo", "title": "Una tarea de la mañana", "items": [
+      {"tag": "10:02", "title": "Empieza run-tests-t1", "text": "La tarjeta no muestra tests todavía."},
+      {"tag": "10:14", "title": "El agente corre go test ./internal/core/...", "text": "7 ok, 2 FAIL: la tarjeta pasa a 7 de 9.", "tone": "warn"},
+      {"tag": "10:31", "title": "Lo vuelve a correr tras arreglarlo", "text": "9 ok: la tarjeta pasa a 9 de 9.", "tone": "good"}
+    ]},
+    {"layout": "section", "eyebrow": "Parte dos", "title": "Por dentro: cómo se construye", "lede": "Tres piezas pequeñas en el paquete de ejecuciones y en la API del core."},
+    {"layout": "flow", "eyebrow": "Las piezas", "title": "Lector, registro y API", "items": [
+      {"title": "Lector de transcripts", "text": "run.LastTests: la última salida válida de go test."},
+      {"title": "Registro de la ejecución", "text": "run.Run.Tests, guardado por Track en cada evento.", "tone": "good"},
+      {"title": "API del core", "text": "RunInfo.tests en runs.ls y run.changed."}
+    ]},
+    {"layout": "tree", "eyebrow": "Cómo decide", "title": "Qué salida de go test cuenta", "items": [
+      {"title": "¿El comando pasa por una tubería?", "tag": "No cuenta: un filtro corta líneas", "tone": "muted"},
+      {"title": "¿Su salida no tiene ninguna línea de paquete?", "tag": "No cuenta: se queda el número anterior", "tone": "muted"},
+      {"title": "¿Es la última que queda?", "tag": "Esos son los tests de la ejecución", "tone": "good"}
+    ]},
+    {"layout": "table", "eyebrow": "Decisiones", "title": "Por qué se construye así", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
+      ["Leer el transcript", "El agente ya lo escribe; no tiene nada nuevo que hacer", "Pedirle que informe o un hook nuevo"],
+      ["Leer en cada evento del agente", "Pasa pocas veces y aval run ya está ahí", "Que el core lea transcripts cada segundo"],
+      ["Saltar comandos con tubería", "Un tail o rg -v ok falsea la cuenta", "Contar lo que se vea"],
+      ["Reutilizar el nombre de carpeta de Claude", "Ya existe en aval context", "Una segunda copia"]
+    ]},
+    {"layout": "checklist", "eyebrow": "Límites", "title": "Lo que queda fuera o sin comprobar", "items": [
+      {"title": "Solo go test y Claude Code", "text": "Otros runners y agentes no dan tests.", "tone": "muted"},
+      {"title": "Sin tests, sin campo", "text": "Una ejecución que no corrió go test no lleva tests."},
+      {"title": "Sin verificar: salidas muy largas", "text": "Si Claude Code corta la salida, se cuentan menos paquetes.", "tone": "warn"}
+    ]},
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Primero el lector, con su test en rojo", "lede": "Un transcript de prueba con go test y el número que debe salir. Luego el registro y la API, en un solo PR."}
+  ]
+}

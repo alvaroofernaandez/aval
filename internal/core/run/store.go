@@ -45,6 +45,7 @@ type Run struct {
 	Terminal string    `json:"terminal"`
 	State    State     `json:"state"`
 	Started  time.Time `json:"started"`
+	Tests    Tests     `json:"tests,omitzero"` // the agent's last test run; zero before one is seen
 }
 
 // Store keeps the runs, one file each, in Dir.

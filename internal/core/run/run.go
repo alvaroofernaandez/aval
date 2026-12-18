@@ -54,7 +54,10 @@ type Runner struct {
 	Agents    Agents
 	Notifier  Notifier
 	Agent     []string // the agent's command; the prompt is appended as its last argument
-	Now       func() time.Time
+	// Transcripts is where Claude Code keeps transcripts (~/.claude/projects),
+	// read for the agent's test runs; empty records none.
+	Transcripts string
+	Now         func() time.Time
 }
 
 var slugRe = regexp.MustCompile(`[^a-z0-9._-]+`)
@@ -148,9 +151,16 @@ func (r *Runner) Track(ctx context.Context, id string) error {
 		defer mu.Unlock()
 		cur, err := r.Store.Load(id) // a stop from another process counts
 		if err == nil && cur.State.Active() {
-			if to := next(cur.State, ev); to != cur.State {
-				cur.State = to
-				err = errors.Join(r.Store.Save(cur), r.notify(cur))
+			was := cur
+			cur.State = next(cur.State, ev)
+			if t := r.tests(cur); t != (Tests{}) {
+				cur.Tests = t
+			}
+			if cur != was {
+				err = r.Store.Save(cur)
+			}
+			if cur.State != was.State {
+				err = errors.Join(err, r.notify(cur))
 			}
 		}
 		failed = errors.Join(failed, err)
@@ -165,6 +175,14 @@ func (r *Runner) Track(ctx context.Context, id string) error {
 	mu.Lock()
 	defer mu.Unlock()
 	return errors.Join(werr, failed)
+}
+
+// tests is the agent's last test run in its transcripts; zero when none.
+func (r *Runner) tests(run Run) Tests {
+	if r.Transcripts == "" || run.Path == "" {
+		return Tests{}
+	}
+	return LastTests(TranscriptDir(r.Transcripts, run.Path), run.Started)
 }
 
 func (r *Runner) notify(run Run) error {

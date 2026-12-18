@@ -28,7 +28,7 @@ func newRunInfo(r corerun.Run) RunInfo {
 // withCommit is newRunInfo, except that an ended run already in last keeps the
 // commit seen then: its branch is finished, so git is not asked every look.
 func withCommit(r corerun.Run, last map[string]RunInfo) RunInfo {
-	info := RunInfo{ID: r.ID, File: r.File, Item: r.Item, Title: r.Title, Path: r.Path, Branch: r.Branch, Terminal: r.Terminal, State: string(r.State), Started: r.Started}
+	info := RunInfo{ID: r.ID, File: r.File, Item: r.Item, Title: r.Title, Path: r.Path, Branch: r.Branch, Terminal: r.Terminal, State: string(r.State), Started: r.Started, Tests: RunTests(r.Tests)}
 	if prev, ok := last[r.ID]; ok && !r.State.Active() && prev.State == info.State {
 		info.Commit = prev.Commit
 		return info
