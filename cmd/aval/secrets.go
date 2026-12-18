@@ -56,10 +56,10 @@ func (d secretsDeps) tr(c cmdIO) i18n.Translator { return i18n.New(usageLang(c.e
 // errNotTerminal is a command that prints a secret, run with stdout captured.
 var errNotTerminal = errors.New("refusing to print a secret: stdout is not a terminal")
 
-// errCaptureTooLarge: the captured command wrote more than maxSecret bytes.
 // errEmptySecret is an empty line typed at a terminal: nothing is stored.
 var errEmptySecret = errors.New("empty value: nothing stored")
 
+// errCaptureTooLarge: the captured command wrote more than maxSecret bytes.
 var errCaptureTooLarge = errors.New("captured output is over 1 MiB: nothing stored")
 
 // secretsImport moves a .env file (default ./.env) into the keychain and the
