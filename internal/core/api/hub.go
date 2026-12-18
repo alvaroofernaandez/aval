@@ -29,6 +29,9 @@ type Hub struct {
 	// RelayStatus is the object `aval relay status --json` prints from cwd;
 	// cwd "" leaves out repo and paused, which belong to a project.
 	RelayStatus func(cwd string) (json.RawMessage, error)
+	// RelayNoteSet switches the relay handoff note and answers the note the
+	// next boundary uses, "on" or "off".
+	RelayNoteSet func(on bool) (string, error)
 	// RelayLog is the rows `aval relay log --json` prints, oldest first; with
 	// cwd, only the relays that ran in the repository holding it.
 	RelayLog func(cwd string) (json.RawMessage, error)
@@ -55,6 +58,16 @@ type Hub struct {
 
 // CwdParams names the project a hub read is about: Cwd is an absolute
 // directory inside it, or empty for none.
+// RelayNoteParams is relay.note.set's request; On is required.
+type RelayNoteParams struct {
+	On *bool `json:"on"`
+}
+
+// RelayNote is relay.note.set's answer.
+type RelayNote struct {
+	Note string `json:"note"`
+}
+
 type CwdParams struct {
 	Cwd string `json:"cwd,omitempty"`
 }

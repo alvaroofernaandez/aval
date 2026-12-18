@@ -212,3 +212,27 @@ func TestSecretsLsWithCwdGivesEachEntryItsState(t *testing.T) {
 		t.Errorf("without cwd: %+v (%v), want no entries", s, err)
 	}
 }
+
+func TestRelayNoteSetSwitchesTheSourceAndAnswersTheNote(t *testing.T) {
+	var got []bool
+	c := dial(t, start(t, api.Options{Hub: api.Hub{RelayNoteSet: func(on bool) (string, error) {
+		got = append(got, on)
+		if on {
+			return "on", nil
+		}
+		return "off", nil
+	}}}))
+	var r api.RelayNote
+	if err := c.Call("relay.note.set", api.RelayNoteParams{On: new(true)}, &r); err != nil || r.Note != "on" {
+		t.Errorf("relay.note.set on = %+v (%v), want note on", r, err)
+	}
+	if err := c.Call("relay.note.set", map[string]any{}, nil); !errors.Is(err, api.ErrBadRequest) {
+		t.Errorf("relay.note.set without on: %v, want bad_request", err)
+	}
+	if len(got) != 1 || !got[0] {
+		t.Errorf("source got %v, want one switch on", got)
+	}
+	if err := dial(t, start(t, api.Options{})).Call("relay.note.set", api.RelayNoteParams{On: new(false)}, nil); !errors.Is(err, api.ErrInternal) {
+		t.Errorf("relay.note.set with no source: %v, want internal", err)
+	}
+}

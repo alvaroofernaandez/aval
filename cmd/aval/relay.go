@@ -20,7 +20,7 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/relay/adapter/statefs"
 )
 
-const relayUsage = "usage: aval relay status|log|doctor [--json] | pause|resume [--print]|enable|disable | mcp | appserver [--sock <path>] [--thread <id>] [--text <capsule>] [--compact] | run [--task <text>] [--approve] -- <agent...> | simulate [--since 14d] [--sweep hard,coldmin] [--json] | compact|commit|notify|note|boundary"
+const relayUsage = "usage: aval relay status|log|doctor [--json] | pause|resume [--print]|enable|disable | note on|off | mcp | appserver [--sock <path>] [--thread <id>] [--text <capsule>] [--compact] | run [--task <text>] [--approve] -- <agent...> | simulate [--since 14d] [--sweep hard,coldmin] [--json] | compact|commit|notify|note|boundary"
 
 // Reasons only the command gives (the core's are in package relay).
 const (
@@ -101,6 +101,8 @@ func relayFlagged(sub []string, flags uiFlags, c cmdIO) error {
 		return relayReport(sub[0], true, flags, c)
 	case sub[0] == "resume" && sub[1] == "--print":
 		return relayResumePrint(c)
+	case sub[0] == "note" && (sub[1] == "on" || sub[1] == "off"):
+		return relayNoteCmd(sub[1] == "on", flags, c)
 	}
 	return newUsage(relayUsage)
 }
@@ -114,7 +116,7 @@ func relaySetPaused(on bool, flags uiFlags, c cmdIO) error {
 	}
 	store, ok := relayStore(c.env)
 	if !ok {
-		return errors.New("relay: no state directory: set HOME or XDG_STATE_HOME")
+		return errNoRelayState
 	}
 	root, err := relayRoot()
 	if err != nil {

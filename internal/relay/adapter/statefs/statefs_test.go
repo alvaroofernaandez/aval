@@ -213,3 +213,18 @@ func TestRelayedSince(t *testing.T) {
 		t.Fatal("a committed relay a minute ago: got not relayed")
 	}
 }
+
+func TestNote_UnsetUntilWrittenThenFollowsTheLastWrite(t *testing.T) {
+	s := store(t)
+	if _, set := s.Note(); set {
+		t.Fatal("note set before anything was written")
+	}
+	for _, on := range []bool{true, false} {
+		if err := s.SetNote(on); err != nil {
+			t.Fatal(err)
+		}
+		if got, set := s.Note(); !set || got != on {
+			t.Errorf("after SetNote(%v): Note = %v, set %v", on, got, set)
+		}
+	}
+}

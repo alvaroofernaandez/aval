@@ -27,6 +27,7 @@ type relayStatus struct {
 	ErrPct  float64         `json:"err_pct"`
 	Repo    string          `json:"repo"`
 	Paused  bool            `json:"paused"`
+	Note    string          `json:"note"`
 	State   string          `json:"state_dir"`
 	Relays  int             `json:"relays"`
 	Last    *statefs.Metric `json:"last"`
@@ -39,6 +40,7 @@ type relayStatus struct {
 // not an error.
 func readRelayStatus(c cmdIO, root string) (relayStatus, error) {
 	tier := relay.TierOf(claudemod.Capabilities, relay.ModeNativeUI)
+	note := false
 	st := relayStatus{
 		Runtime: claudemod.Runtime, Tier: tier.String(), tier: tier,
 		Source: claudemod.Source, ErrPct: relay.ErrPctOf(claudemod.Source),
@@ -50,12 +52,19 @@ func readRelayStatus(c cmdIO, root string) (relayStatus, error) {
 		}
 		env, _ := settings["env"].(map[string]any)
 		st.Enabled = env[envRelay] == "1"
+		note = env[envRelayNote] == "1"
 		if w, ok := env[envWindow].(string); ok {
 			st.Window, _ = strconv.Atoi(w)
 		}
 	}
 	st.Repo = root
 	store, ok := relayStore(c.env)
+	if ok {
+		if on, set := store.Note(); set {
+			note = on
+		}
+	}
+	st.Note = noteWord(note)
 	if !ok {
 		return st, nil
 	}

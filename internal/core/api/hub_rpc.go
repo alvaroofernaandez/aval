@@ -133,6 +133,24 @@ func (s *Server) relayStatus(_ *conn, params json.RawMessage) (any, *Error) {
 	return st, nil
 }
 
+func (s *Server) relayNoteSet(_ *conn, params json.RawMessage) (any, *Error) {
+	var p RelayNoteParams
+	if e := decode(params, &p); e != nil {
+		return nil, e
+	}
+	if p.On == nil {
+		return nil, errorf(ErrBadRequest, "relay.note.set needs on")
+	}
+	if s.o.Hub.RelayNoteSet == nil {
+		return nil, errorf(ErrInternal, "no relay note source")
+	}
+	note, err := s.o.Hub.RelayNoteSet(*p.On)
+	if err != nil {
+		return nil, errorf(ErrInternal, "%v", err)
+	}
+	return RelayNote{Note: note}, nil
+}
+
 func (s *Server) relayLog(_ *conn, params json.RawMessage) (any, *Error) {
 	cwd, e := hubCwd(params)
 	if e != nil {

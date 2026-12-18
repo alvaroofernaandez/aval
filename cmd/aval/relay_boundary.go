@@ -50,7 +50,11 @@ func boundaryAnswer(c cmdIO) relay.BoundaryAnswer {
 	if a.Action != relay.AnswerClear {
 		return a
 	}
+	note := c.env(envRelayNote) == "1"
 	if store, ok := relayStore(c.env); ok {
+		if on, set := store.Note(); set {
+			note = on
+		}
 		if root, err := relayRoot(); err == nil && store.Paused(root) {
 			return boundaryNone(reasonPaused)
 		}
@@ -59,10 +63,10 @@ func boundaryAnswer(c cmdIO) relay.BoundaryAnswer {
 		}
 		recordBoundary(store, req, a.Reason, time.Now())
 	}
-	// The note is asked for by flag only: AVAL_RELAY_NOTE comes from the live
-	// settings `aval relay enable` wrote; this hook never reads the config. The
-	// fork itself runs in the mod, after this answer, never on this path.
-	if relay.WantNote(c.env(envRelayNote) == "1", claudemod.Capabilities, req.RatePct) {
+	// The note switch is the relay state relay.note.set and enable write, else
+	// AVAL_RELAY_NOTE from the live settings; this hook never reads the config.
+	// The fork itself runs in the mod, after this answer, never on this path.
+	if relay.WantNote(note, claudemod.Capabilities, req.RatePct) {
 		a.NotePrompt = relay.NotePrompt
 	}
 	return a
