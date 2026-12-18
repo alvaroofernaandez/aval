@@ -99,6 +99,24 @@ func TestMemorySearchMapsTheSourceErrors(t *testing.T) {
 	}
 }
 
+func TestMemoryStatusTellsWhetherAStoreIsWired(t *testing.T) {
+	none := func(context.Context, api.MemorySearchParams) ([]api.MemoryHit, error) { return nil, nil }
+	for _, tc := range []struct {
+		name string
+		o    api.Options
+		want string
+	}{
+		{"no store", api.Options{}, `{"backend":false}`},
+		{"a store", api.Options{Memory: none, MemoryStore: "engram"}, `{"backend":true,"store":"engram"}`},
+	} {
+		c := dial(t, start(t, tc.o))
+		var raw json.RawMessage
+		if err := c.Call("memory.status", nil, &raw); err != nil || string(raw) != tc.want {
+			t.Errorf("%s: memory.status = %s (%v), want %s", tc.name, raw, err, tc.want)
+		}
+	}
+}
+
 func TestMemorySearchWithoutASourceIsAnEmptyList(t *testing.T) {
 	c := dial(t, start(t, api.Options{}))
 	var raw json.RawMessage

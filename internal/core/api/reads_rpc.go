@@ -210,6 +210,14 @@ const memoryTimeout = 10 * time.Second
 // room for the response envelope.
 const memoryBudget = MaxLine - 4<<10
 
+// memoryStatus tells "no store" from "no hits", which memory.search cannot.
+func (s *Server) memoryStatus(_ *conn, _ json.RawMessage) (any, *Error) {
+	if s.o.Memory == nil {
+		return MemoryStatus{}, nil
+	}
+	return MemoryStatus{Backend: true, Store: s.o.MemoryStore}, nil
+}
+
 // memorySearch is the default memory store's search. Hits that would take the
 // response past MaxLine are left out, the oldest first. It reads the store: it
 // never holds s.mu.

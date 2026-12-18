@@ -65,6 +65,13 @@ const (
 	MemoryLimitMax     = 100
 )
 
+// MemoryStatus is the answer of memory.status: whether a memory store is
+// wired, and its name.
+type MemoryStatus struct {
+	Backend bool   `json:"backend"`
+	Store   string `json:"store,omitempty"`
+}
+
 // MemorySearchParams are the request of memory.search. In a call to
 // Options.Memory the Limit is already between 1 and MemoryLimitMax.
 type MemorySearchParams struct {
