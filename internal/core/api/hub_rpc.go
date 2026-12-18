@@ -58,6 +58,11 @@ func (s *Server) secretsLs(_ *conn, params json.RawMessage) (any, *Error) {
 	}
 	out.Names = append(out.Names, names...)
 	slices.Sort(out.Names)
+	if cwd != "" && s.o.Hub.DokployTarget != nil {
+		if t, err := s.o.Hub.DokployTarget(cwd); err == nil {
+			out.Dokploy = &t
+		}
+	}
 	if cwd == "" || s.o.Hub.SecretManifest == nil {
 		return out, nil
 	}

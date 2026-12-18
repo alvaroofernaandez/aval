@@ -3,7 +3,9 @@ package main
 import (
 	"errors"
 	"fmt"
+	"path/filepath"
 
+	"github.com/alvaroofernaandez/aval/internal/agent/guard"
 	"github.com/alvaroofernaandez/aval/internal/core/secrets"
 	"github.com/alvaroofernaandez/aval/internal/i18n"
 )
@@ -24,17 +26,13 @@ func secretsPush(args []string, c cmdIO, d secretsDeps) error {
 	if !ok {
 		return newUsage(secretsUsage)
 	}
-	flags := map[string]string{}
-	for i := 1; i+1 < len(args); i += 2 {
-		if args[i] != "--url" && args[i] != "--app" {
-			return newUsage(secretsUsage)
-		}
-		flags[args[i]] = args[i+1]
-	}
-	if len(args) != 5 || args[0] != "dokploy" || flags["--url"] == "" || flags["--app"] == "" {
+	root := secrets.ProjectRoot(d.dir)
+	targets := dokployTargetsPath(c.env, d.home)
+	target, ok := pushTarget(args, targets, root)
+	if !ok {
 		return newUsage(secretsUsage)
 	}
-	all, err := secrets.LoadManifest(secrets.ProjectRoot(d.dir))
+	all, err := secrets.LoadManifest(root)
 	if err != nil {
 		return err
 	}
@@ -50,11 +48,12 @@ func secretsPush(args []string, c cmdIO, d secretsDeps) error {
 	if err != nil {
 		return err
 	}
-	app := flags["--app"]
-	vars, err := secrets.PushDokploy(store, es, secrets.Dokploy{URL: flags["--url"], App: app, Key: key})
+	app := target.App
+	vars, err := secrets.PushDokploy(store, es, secrets.Dokploy{URL: target.URL, App: app, Key: key})
 	if err != nil {
 		return pushError(c, d, app, err)
 	}
+	_ = secrets.SaveDokployTarget(targets, root, target) // a convenience for the next push: failing to keep it loses nothing
 	for _, v := range vars {
 		fmt.Fprintln(c.stdout, v)
 	}
@@ -84,4 +83,27 @@ func pushError(c cmdIO, d secretsDeps, app string, err error) error {
 		return localizeExec(err, c, d)
 	}
 	return localizedError{err: err, text: text}
+}
+
+// pushTarget is the target of `push dokploy --url URL --app ID`, or without
+// both flags the one the project recorded; false is a usage error.
+func pushTarget(args []string, targets, root string) (secrets.DokployTarget, bool) {
+	if len(args) == 1 && args[0] == "dokploy" {
+		t, err := secrets.LoadDokployTarget(targets, root)
+		return t, err == nil
+	}
+	flags := map[string]string{}
+	for i := 1; i+1 < len(args); i += 2 {
+		if args[i] != "--url" && args[i] != "--app" {
+			return secrets.DokployTarget{}, false
+		}
+		flags[args[i]] = args[i+1]
+	}
+	t := secrets.DokployTarget{URL: flags["--url"], App: flags["--app"]}
+	return t, len(args) == 5 && args[0] == "dokploy" && t.URL != "" && t.App != ""
+}
+
+// dokployTargetsPath is the private file of recorded push targets, by repo root.
+func dokployTargetsPath(getenv func(string) string, home string) string {
+	return filepath.Join(filepath.Dir(guard.AllowPath(getenv, home)), "dokploy.targets")
 }
