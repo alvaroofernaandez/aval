@@ -24,7 +24,7 @@ function avalBin(): string {
 /** null = allowed; otherwise the reason to block (a deny, or an ask the plugin cannot raise). */
 export function denyReason(cwd: string, command: string): string | null {
   try {
-    const payload = JSON.stringify({ cwd, tool_name: "Bash", tool_input: { command } })
+    const payload = JSON.stringify({ agent: "opencode", cwd, tool_name: "Bash", tool_input: { command } })
     const r = spawnSync(avalBin(), ["hook", "guard"], { input: payload, encoding: "utf8", timeout: 5000 })
     if (r.status !== 0 || !r.stdout) return null
     const out = JSON.parse(r.stdout)?.hookSpecificOutput

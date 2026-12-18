@@ -162,7 +162,7 @@ func TestCoreGuardLevelsCarriesProtectedAllowedAndLastDeny(t *testing.T) {
 	writeFile(t, filepath.Join(private, "guard.policy"), "protect *.pem\n")
 	writeFile(t, filepath.Join(private, "guard.allow"), "rm -rf /tmp/x\n")
 	last := filepath.Join(private, "guard.last-deny")
-	writeFile(t, last, "secret-read\tredacted\tcat .env\n")
+	writeFile(t, last, "secret-read\tredacted\tcat .env\nclaude\t/r/docs\n")
 	when := time.Date(2026, 12, 18, 10, 0, 0, 0, time.UTC)
 	if err := os.Chtimes(last, when, when); err != nil {
 		t.Fatal(err)
@@ -179,7 +179,7 @@ func TestCoreGuardLevelsCarriesProtectedAllowedAndLastDeny(t *testing.T) {
 	if want := []string{"rm -rf /tmp/x"}; !reflect.DeepEqual(g.Allowed, want) {
 		t.Errorf("allowed = %v, want %v", g.Allowed, want)
 	}
-	if want := (&api.GuardDeny{Time: when, Command: "cat .env", Rule: "secret-read"}); g.Last == nil || !g.Last.Time.Equal(when) || g.Last.Command != want.Command || g.Last.Rule != want.Rule || g.Last.Exact {
+	if want := (api.GuardDeny{Time: when, Command: "cat .env", Rule: "secret-read", Agent: "claude", Cwd: "/r/docs"}); g.Last == nil || !g.Last.Time.Equal(when) || g.Last.Exact || *g.Last != (api.GuardDeny{Time: g.Last.Time, Command: want.Command, Rule: want.Rule, Agent: want.Agent, Cwd: want.Cwd}) {
 		t.Errorf("last = %+v, want %+v", g.Last, want)
 	}
 }

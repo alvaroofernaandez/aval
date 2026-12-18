@@ -14,6 +14,9 @@ type Denied struct {
 	// Exact is false when Command is redacted or cut: it can no longer be
 	// allowed as it was run.
 	Exact bool
+	// Agent is the runtime that ran the hook (claude, opencode); Cwd its
+	// directory. Both are empty when unknown.
+	Agent, Cwd string
 }
 
 // maxRecorded caps the stored command; a longer one is cut and so not Exact.
@@ -29,7 +32,7 @@ func LastDenyPath(getenv func(string) string, home string) string {
 // that may hold a secret is replaced first, because a denied command is
 // whatever the agent wrote, `curl -H "Authorization: Bearer ..."` included.
 // Failing to write is never an error: the hook's answer does not depend on it.
-func recordDeny(o RunOptions, rule, cmd string) {
+func recordDeny(o RunOptions, rule, cmd, agent, cwd string) {
 	if o.WriteFile == nil {
 		return
 	}
@@ -41,16 +44,26 @@ func recordDeny(o RunOptions, rule, cmd string) {
 	if !exact {
 		flag = "redacted"
 	}
-	_ = o.WriteFile(LastDenyPath(o.Getenv, o.Home), []byte(rule+"\t"+flag+"\t"+c+"\n"))
+	rec := rule + "\t" + flag + "\t" + c + "\n"
+	if strings.ContainsAny(agent+cwd, "\t\n\r") {
+		agent, cwd = "", ""
+	}
+	if agent+cwd != "" { // a second line, so a record without it still parses
+		rec += agent + "\t" + cwd + "\n"
+	}
+	_ = o.WriteFile(LastDenyPath(o.Getenv, o.Home), []byte(rec))
 }
 
 // ParseDenied reads what recordDeny wrote.
 func ParseDenied(s string) (Denied, bool) {
-	f := strings.SplitN(strings.TrimSuffix(s, "\n"), "\t", 3)
+	first, second, _ := strings.Cut(strings.TrimSuffix(s, "\n"), "\n")
+	f := strings.SplitN(first, "\t", 3)
 	if len(f) != 3 || f[0] == "" || (f[1] != "exact" && f[1] != "redacted") {
 		return Denied{}, false
 	}
-	return Denied{Rule: f[0], Command: f[2], Exact: f[1] == "exact"}, true
+	d := Denied{Rule: f[0], Command: f[2], Exact: f[1] == "exact"}
+	d.Agent, d.Cwd, _ = strings.Cut(second, "\t")
+	return d, true
 }
 
 var (

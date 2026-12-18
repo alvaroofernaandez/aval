@@ -85,6 +85,8 @@ type GuardDeny struct {
 	Command string    `json:"command"`
 	Rule    string    `json:"rule"`
 	Exact   bool      `json:"exact"`
+	Agent   string    `json:"agent,omitempty"`
+	Cwd     string    `json:"cwd,omitempty"`
 }
 
 // SecretNames is the secrets.ls result: the names sorted and, with a cwd,

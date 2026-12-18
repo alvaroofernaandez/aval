@@ -28,7 +28,7 @@ func TestDenyRecordsRuleAndExactCommand(t *testing.T) {
 		t.Errorf("path = %q, want %q", path, want)
 	}
 	got, ok := ParseDenied(data)
-	if want := (Denied{Rule: ruleRm, Command: "rm -rf /", Exact: true}); !ok || got != want {
+	if want := (Denied{Rule: ruleRm, Command: "rm -rf /", Exact: true, Cwd: "/work/proj"}); !ok || got != want {
 		t.Errorf("record = %+v (ok %v), want %+v", got, ok, want)
 	}
 }
@@ -66,4 +66,29 @@ func TestNoRecordWhenTheCommandPasses(t *testing.T) {
 	o := opts(map[string]string{"/home/u/.config/aval/private/guard.allow": "rm -rf /\n"})
 	o.WriteFile = func(string, []byte) error { t.Error("an allowed command wrote a record"); return nil }
 	runHook(payload("Bash", "rm -rf /"), o)
+}
+
+func TestDenyRecordsTheAgentAndCwd(t *testing.T) {
+	for _, tc := range []struct{ name, in, agent string }{
+		{"claude code", `{"hook_event_name":"PreToolUse","cwd":"/r/docs","tool_name":"Bash","tool_input":{"command":"rm -rf /"}}`, "claude"},
+		{"opencode", `{"agent":"opencode","cwd":"/r/docs","tool_name":"Bash","tool_input":{"command":"rm -rf /"}}`, "opencode"},
+		{"unknown", `{"cwd":"/r/docs","tool_name":"Bash","tool_input":{"command":"rm -rf /"}}`, ""},
+		{"unknown agent", `{"agent":"x\u001b[31m","cwd":"/r/docs","tool_name":"Bash","tool_input":{"command":"rm -rf /"}}`, ""},
+	} {
+		var data string
+		o := opts(nil)
+		o.WriteFile = func(_ string, b []byte) error { data = string(b); return nil }
+		runHook(tc.in, o)
+		got, ok := ParseDenied(data)
+		if want := (Denied{Rule: ruleRm, Command: "rm -rf /", Exact: true, Agent: tc.agent, Cwd: "/r/docs"}); !ok || got != want {
+			t.Errorf("%s: record = %+v (ok %v), want %+v", tc.name, got, ok, want)
+		}
+	}
+}
+
+func TestAnOldThreeFieldRecordStillParses(t *testing.T) {
+	got, ok := ParseDenied("rm\texact\trm -rf /\n")
+	if want := (Denied{Rule: "rm", Command: "rm -rf /", Exact: true}); !ok || got != want {
+		t.Errorf("record = %+v (ok %v), want %+v", got, ok, want)
+	}
 }
