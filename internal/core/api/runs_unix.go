@@ -22,7 +22,17 @@ type runPoller struct{ stop chan struct{} }
 // newRunInfo is r as clients see it, with the commit of its worktree. A
 // worktree that is gone or not yet made has no commit.
 func newRunInfo(r corerun.Run) RunInfo {
+	return withCommit(r, nil)
+}
+
+// withCommit is newRunInfo, except that an ended run already in last keeps the
+// commit seen then: its branch is finished, so git is not asked every look.
+func withCommit(r corerun.Run, last map[string]RunInfo) RunInfo {
 	info := RunInfo{ID: r.ID, File: r.File, Item: r.Item, Title: r.Title, Path: r.Path, Branch: r.Branch, Terminal: r.Terminal, State: string(r.State), Started: r.Started}
+	if prev, ok := last[r.ID]; ok && !r.State.Active() && prev.State == info.State {
+		info.Commit = prev.Commit
+		return info
+	}
 	if r.Path != "" && r.Branch != "" {
 		info.Commit, _ = corerun.Commit(r.Path, r.Branch)
 	}
@@ -55,15 +65,15 @@ func (s *Server) runSnapshot() map[string]RunInfo {
 	if err != nil {
 		return nil
 	}
-	return indexRuns(runs)
+	return indexRuns(runs, nil)
 }
 
-// indexRuns is runs by id as clients see them; it looks at each worktree's
-// commit, so a new commit is a change too.
-func indexRuns(runs []corerun.Run) map[string]RunInfo {
+// indexRuns is runs by id as clients see them; it looks at each active
+// worktree's commit, so a new commit is a change too.
+func indexRuns(runs []corerun.Run, last map[string]RunInfo) map[string]RunInfo {
 	m := make(map[string]RunInfo, len(runs))
 	for _, r := range runs {
-		m[r.ID] = newRunInfo(r)
+		m[r.ID] = withCommit(r, last)
 	}
 	return m
 }
@@ -104,7 +114,7 @@ func (s *Server) pollRuns(store corerun.Store, last map[string]RunInfo, stop <-c
 		if err != nil { // a file being written or a store that is busy: look again next time
 			continue
 		}
-		now := indexRuns(runs)
+		now := indexRuns(runs, last)
 		var events []Event
 		if last != nil {
 			for _, r := range runs {

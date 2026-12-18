@@ -235,3 +235,33 @@ func TestRunsCarryTheTitleAndTheCommitOfTheirBranch(t *testing.T) {
 	}
 	expectRun(t, w, want, false)
 }
+
+func TestAnEndedRunKeepsItsCommitWithoutLookingAtGitAgain(t *testing.T) {
+	r := repo(t)
+	wt := filepath.Join(t.TempDir(), "wt")
+	if out, err := exec.Command("git", "-C", r, "worktree", "add", "-q", "-b", "x-t1", wt).CombinedOutput(); err != nil {
+		t.Fatalf("worktree add: %v\n%s", err, out)
+	}
+	commit := commitIn(t, wt)
+	store := runStore(t)
+	run := newRun("x-t1", corerun.Done, time.Date(2026, 12, 1, 8, 0, 0, 0, time.UTC))
+	run.Path, run.Branch = wt, "x-t1"
+	if err := store.Claim(run); err != nil {
+		t.Fatal(err)
+	}
+	sock := start(t, api.Options{RunsDir: store.Dir})
+	w := dialWire(t, sock)
+	if err := w.call("subscribe", api.SubscribeParams{}); err != nil {
+		t.Fatal(err)
+	}
+	if e, ok := nextRun(w, 1500*time.Millisecond); ok {
+		t.Fatalf("run.changed %+v before the worktree went", e)
+	}
+	// Were git asked again, the commit would vanish with the worktree.
+	if out, err := exec.Command("git", "-C", r, "worktree", "remove", "--force", wt).CombinedOutput(); err != nil {
+		t.Fatalf("worktree remove: %v\n%s", err, out)
+	}
+	if e, ok := nextRun(w, 1500*time.Millisecond); ok {
+		t.Fatalf("run.changed %+v for an ended run (commit was %s)", e, commit)
+	}
+}
