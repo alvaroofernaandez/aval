@@ -62,6 +62,11 @@ type Options struct {
 	// Notify tells the person about agents that are blocked or done; core
 	// points its Focused at the clients' focus reports. Nil: no notifications.
 	Notify *agentstate.Dispatcher
+	// NotifyPath is the notify.toml notify.get reports.
+	NotifyPath string
+	// NotifySave writes a config notify.set accepted; the live config changes
+	// only when it succeeds. Nil: notify.set changes the live config only.
+	NotifySave func(agentstate.Config) error
 	// Now is the clock of agent states; time.Now when nil.
 	Now       func() time.Time
 	ReplayMax int // bytes of output kept per terminal for replay; DefaultReplayMax when 0
@@ -96,6 +101,7 @@ type Server struct {
 	failed    error // the first change that could not be recorded
 	tracker   *agentstate.Tracker
 	focused   atomic.Int32 // the connections whose window has the focus
+	notifyMu  sync.Mutex   // serializes notify.set
 	closed    bool
 	started   time.Time // when Listen ran, reported by hello
 }
@@ -322,6 +328,9 @@ var methods = map[string]method{
 	"backups.ls":   (*Server).backupsLs,
 	"update.check": (*Server).updateCheck,
 	"hooks.ls":     (*Server).hooksLs,
+
+	"notify.get": (*Server).notifyGet,
+	"notify.set": (*Server).notifySet,
 }
 
 // handle serves one connection: a hello with this Version first, then any

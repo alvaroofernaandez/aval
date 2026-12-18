@@ -27,6 +27,13 @@ type Dispatcher struct {
 	wg sync.WaitGroup
 }
 
+// Current is the config in use.
+func (d *Dispatcher) Current() Config {
+	d.mu.RLock()
+	defer d.mu.RUnlock()
+	return d.Config
+}
+
 // SetConfig replaces the config used from the next Transition on.
 func (d *Dispatcher) SetConfig(c Config) {
 	d.mu.Lock()
@@ -38,9 +45,7 @@ func (d *Dispatcher) SetConfig(c Config) {
 // no client window is focused and it is not do-not-disturb time. It returns at
 // once; the notification and the sound run on their own goroutine.
 func (d *Dispatcher) Transition(id string, tr Transition) {
-	d.mu.RLock()
-	cfg := d.Config
-	d.mu.RUnlock()
+	cfg := d.Current()
 	var text, sound string
 	switch tr.To {
 	case "blocked":
