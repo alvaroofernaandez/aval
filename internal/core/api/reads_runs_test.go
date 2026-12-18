@@ -4,8 +4,10 @@ package api_test
 
 import (
 	"encoding/json"
+	"os/exec"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -173,4 +175,63 @@ func TestRunsPollerRunsOnlyWhileASubscriberExists(t *testing.T) {
 		t.Errorf("poller log after the last hang-up = %v, want a stop", got)
 	}
 	idle.c.Close()
+}
+
+// commitIn makes one commit in the worktree dir and returns its hash.
+func commitIn(t *testing.T, dir string) string {
+	t.Helper()
+	for _, args := range [][]string{{"commit", "-q", "--allow-empty", "-m", "work"}, {"rev-parse", "HEAD"}} {
+		c := exec.Command("git", append([]string{"-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false"}, args...)...)
+		c.Dir = dir
+		out, err := c.CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+		if args[0] == "rev-parse" {
+			return strings.TrimSpace(string(out))
+		}
+	}
+	return ""
+}
+
+func TestRunsCarryTheTitleAndTheCommitOfTheirBranch(t *testing.T) {
+	r := repo(t)
+	wt := filepath.Join(t.TempDir(), "wt")
+	if out, err := exec.Command("git", "-C", r, "worktree", "add", "-q", "-b", "x-t1", wt).CombinedOutput(); err != nil {
+		t.Fatalf("worktree add: %v\n%s", err, out)
+	}
+	store := runStore(t)
+	run := newRun("x-t1", corerun.Running, time.Date(2026, 12, 1, 8, 0, 0, 0, time.UTC))
+	run.Path, run.Branch, run.Title = wt, "x-t1", "do the first thing"
+	if err := store.Claim(run); err != nil {
+		t.Fatal(err)
+	}
+	sock := start(t, api.Options{RunsDir: store.Dir})
+	c := dial(t, sock)
+	ls := func() api.RunInfo {
+		t.Helper()
+		var got []api.RunInfo
+		if err := c.Call("runs.ls", nil, &got); err != nil || len(got) != 1 {
+			t.Fatalf("runs.ls = %+v (%v)", got, err)
+		}
+		return got[0]
+	}
+	want := runInfo(run)
+	want.Title = "do the first thing"
+	if got := ls(); !reflect.DeepEqual(got, want) {
+		t.Fatalf("without commits: %+v, want %+v", got, want)
+	}
+
+	w := dialWire(t, sock)
+	if err := w.call("subscribe", api.SubscribeParams{}); err != nil {
+		t.Fatal(err)
+	}
+	if e, ok := nextRun(w, 1500*time.Millisecond); ok {
+		t.Fatalf("run.changed %+v before any commit", e)
+	}
+	want.Commit = commitIn(t, wt)
+	if got := ls(); !reflect.DeepEqual(got, want) {
+		t.Errorf("with one commit: %+v, want %+v", got, want)
+	}
+	expectRun(t, w, want, false)
 }

@@ -42,6 +42,8 @@ type RunInfo struct {
 	ID       string    `json:"id"`
 	File     string    `json:"file"`
 	Item     string    `json:"item"`
+	Title    string    `json:"title,omitempty"`  // the item's text; absent in runs started before it was recorded
+	Commit   string    `json:"commit,omitempty"` // the newest commit only the run's branch holds; absent without one
 	Path     string    `json:"path"`
 	Branch   string    `json:"branch"`
 	Terminal string    `json:"terminal"`

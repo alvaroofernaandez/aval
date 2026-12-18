@@ -11,7 +11,7 @@ read-only. Sources outside `core/*` are injected through `api.Options`
 - [x] **S1 decks.get and plan deck state** (#436): `decks.get` returns the
   parsed spec through an injected `DeckSpec` parser; `plan.ls` items gain
   `deck {state, slides?}` (mtime). Branch `feat/core-reads-05-deck-get`.
-- [ ] **S2 run items** (#437): run items carry title, test counts and commit.
+- [x] **S2 run items** (#437): run items carry title, test counts and commit.
   Branch `feat/core-reads-06-run-items`.
 - [ ] **S3 usage.week** (#438): the 7-day usage series. Branch
   `feat/core-reads-07-usage-week`.
