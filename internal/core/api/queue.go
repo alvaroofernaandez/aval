@@ -18,11 +18,12 @@ const (
 	EvResync     = "terminal.resync" // Seq: reset the emulator; the terminal's replay starts at Seq
 	EvRun        = "run.changed"     // Run, Removed: a run was added, changed state or was removed (`aval run`); never dropped
 	EvNotify     = "notify.changed"  // Notify: the notification settings changed (notify.set or a hand edit core adopted); never dropped
+	EvDeck       = "deck.progress"   // Name, Step, PDF: a decks.build step started, or done with the PDF written
 )
 
 // Events is the name of every event the server pushes, as hello reports them.
 func Events() []string {
-	return []string{EvOutput, EvAgentState, EvGap, EvModel, EvExit, EvDiff, EvResync, EvUIShown, EvRun, EvNotify}
+	return []string{EvOutput, EvAgentState, EvGap, EvModel, EvExit, EvDiff, EvResync, EvUIShown, EvRun, EvNotify, EvDeck}
 }
 
 // Event is a line the server pushes to a subscribed client. It has no id.
@@ -46,6 +47,9 @@ type Event struct {
 	Run      *RunInfo        `json:"run,omitempty"`     // run.changed: the run as it is now, or as it was when removed
 	Removed  bool            `json:"removed,omitempty"` // run.changed: the run file is gone
 	Notify   *NotifySettings `json:"notify,omitempty"`  // notify.changed: the settings as notify.get returns them
+	Name     string          `json:"name,omitempty"`    // deck.progress: the deck being built
+	Step     string          `json:"step,omitempty"`    // deck.progress: validate, render, layout, print or done
+	PDF      string          `json:"pdf,omitempty"`     // deck.progress: the PDF written, on done only
 }
 
 // SubscribeParams name the terminals whose output and agent states a client

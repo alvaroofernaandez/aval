@@ -6,6 +6,8 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -179,5 +181,39 @@ func TestRunDeckCheckJSON(t *testing.T) {
 	}
 	if err := json.Unmarshal(out.Bytes(), &got); err != nil || len(got.Problems) != 1 || got.Problems[0].Slide != 0 {
 		t.Fatalf("broken = %s (%v), want one deck-wide problem", out.String(), err)
+	}
+}
+
+func TestDeckCoreBuildTurnsSpecAndLayoutFailuresIntoProblems(t *testing.T) {
+	dir := t.TempDir()
+	good, bad := filepath.Join(dir, "good.deck.json"), filepath.Join(dir, "bad.deck.json")
+	writeFile(t, good, tinySpec)
+	writeFile(t, bad, `{"title":"x","slides":[{"layout":"cover","title":"c"},{"layout":"cards","title":"t"}]}`)
+	var opened string
+	d := fakeDeckDeps(&opened)
+
+	var steps []string
+	pdf := filepath.Join(dir, "good.pdf")
+	if p, err := d.coreBuild(good, pdf, func(s string) { steps = append(steps, s) }); err != nil || p != nil {
+		t.Fatalf("good = %v (%v), want no problems", p, err)
+	}
+	if _, err := os.Stat(pdf); err != nil || len(steps) != 4 {
+		t.Fatalf("good: pdf %v, steps %v; want the PDF and four steps", err, steps)
+	}
+
+	if p, err := d.coreBuild(bad, filepath.Join(dir, "bad.pdf"), func(string) {}); err != nil || len(p) == 0 || p[0].Slide != 2 {
+		t.Fatalf("bad = %+v (%v), want a problem on slide 2", p, err)
+	}
+
+	run := d.run
+	d.run = func(name string, args ...string) ([]byte, error) {
+		if slices.Contains(args, "--dump-dom") {
+			return []byte(`<html data-overflow="2">`), nil
+		}
+		return run(name, args...)
+	}
+	want := []api.DeckProblem{{Slide: 2, Text: "slide 2 overflows its margins: shorten the text or split the slide"}}
+	if p, err := d.coreBuild(good, filepath.Join(dir, "o.pdf"), func(string) {}); err != nil || !reflect.DeepEqual(p, want) {
+		t.Fatalf("overflow = %+v (%v), want %+v", p, err, want)
 	}
 }

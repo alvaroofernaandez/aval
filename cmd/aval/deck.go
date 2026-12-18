@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"time"
 
@@ -90,11 +91,25 @@ func deckCheckJSON(path string, out io.Writer) error {
 // that does not parse is one problem of the whole deck (slide 0).
 func deckProblems(r io.Reader) []api.DeckProblem {
 	_, err := deck.Parse(r)
-	if err == nil {
-		return nil
-	}
+	return specProblems(err)
+}
+
+// specProblems turns a failed Parse or Build into the spec's problems, nil
+// when err is not the spec's fault.
+func specProblems(err error) []api.DeckProblem {
 	var se *deck.SpecError
-	if !errors.As(err, &se) || len(se.Problems) == 0 { // an empty SpecError still fails the spec
+	var oe *deck.OverflowError
+	switch {
+	case err == nil:
+		return nil
+	case errors.As(err, &oe):
+		problems := make([]api.DeckProblem, len(oe.Slides))
+		for i, n := range oe.Slides {
+			slide, _ := strconv.Atoi(n)
+			problems[i] = api.DeckProblem{Slide: slide, Text: fmt.Sprintf("slide %s overflows its margins: shorten the text or split the slide", n)}
+		}
+		return problems
+	case !errors.As(err, &se) || len(se.Problems) == 0: // an empty SpecError still fails the spec
 		return []api.DeckProblem{{Text: err.Error()}}
 	}
 	problems := make([]api.DeckProblem, len(se.Problems))
@@ -102,6 +117,32 @@ func deckProblems(r io.Reader) []api.DeckProblem {
 		problems[i] = api.DeckProblem{Slide: p.Slide, Text: p.Text}
 	}
 	return problems
+}
+
+// coreBuild is decks.build's DeckBuild: a spec that fails validation or the
+// layout check gives its problems, any other failure an error.
+func (d deckDeps) coreBuild(spec, pdf string, step func(string)) ([]api.DeckProblem, error) {
+	f, err := os.Open(spec)
+	if err != nil {
+		return nil, err
+	}
+	dk, err := deck.Parse(f)
+	f.Close()
+	if err != nil {
+		step("validate")
+		return specProblems(err), nil
+	}
+	browser, err := d.browser()
+	if err != nil {
+		return nil, err
+	}
+	err = deck.Build(dk, pdf, deck.BuildOptions{Browser: browser, Run: d.run, Step: step})
+	var se *deck.SpecError
+	var oe *deck.OverflowError
+	if errors.As(err, &se) || errors.As(err, &oe) {
+		return specProblems(err), nil
+	}
+	return nil, err
 }
 
 func readSpec(path string) (deck.Deck, error) {
