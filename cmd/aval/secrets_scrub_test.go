@@ -26,6 +26,13 @@ func TestMain(m *testing.M) {
 		_, _ = io.Copy(io.Discard, os.Stdin)
 		os.Exit(0)
 	}
+	if os.Getenv("AVAL_SCRUB_CHILD") == "secrets-set" { // `aval secrets set K` on this stdin
+		c := cmdIO{stdin: os.Stdin, stdout: os.Stdout, stderr: os.Stderr, env: os.Getenv}
+		if err := runSecrets([]string{"set", "K"}, c, secretsDeps{store: secrets.NewMemory()}); err != nil {
+			os.Exit(1)
+		}
+		os.Exit(0)
+	}
 	if os.Getenv("AVAL_SCRUB_CHILD") == "wait" {
 		sig := make(chan os.Signal, 1)
 		signal.Notify(sig, os.Interrupt)

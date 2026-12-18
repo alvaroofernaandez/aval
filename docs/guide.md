@@ -379,7 +379,7 @@ secrets in `env`/`args` (only the server and key are printed, never the value). 
 
 **Secrets** (`aval secrets`). Tokens live in the operating system keychain (macOS `security`, Linux `secret-tool`,
 Windows Credential Manager); there is no plaintext fallback, so a machine without a keychain gets an error.
-`aval secrets set NAME` reads the value from stdin, `get NAME` only answers with its exit code (`--show` prints it),
+`aval secrets set NAME` reads the value from stdin (typed at a terminal, with echo off; an empty line stores nothing), `get NAME` only answers with its exit code (`--show` prints it),
 `list` and `rm NAME` do what they say, and `exec NAME[,VAR=NAME] -- cmd args` starts `cmd` with the secrets in its
 environment only (a real exec on macOS and Linux when stdout and stderr are both terminals; otherwise see the output
 scrubbing below). `aval doctor --security --fix` moves the literal `env` tokens of
