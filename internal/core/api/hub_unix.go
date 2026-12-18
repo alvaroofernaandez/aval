@@ -112,7 +112,10 @@ func (s *Server) secretRefs(cwd string) map[string][]SecretRef {
 	}
 	ns, _ := s.o.Hub.SecretRefs(cwd)
 	for _, n := range ns {
-		out[n.Name] = append(out[n.Name], SecretRef{Path: n.Path, Line: n.Line})
+		r := SecretRef{Path: n.Path, Line: n.Line}
+		if !slices.Contains(out[n.Name], r) { // a line reading the variable twice is one ref
+			out[n.Name] = append(out[n.Name], r)
+		}
 	}
 	return out
 }

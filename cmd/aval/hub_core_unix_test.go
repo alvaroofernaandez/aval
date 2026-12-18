@@ -399,7 +399,7 @@ func TestCoreSecretsLsCarriesLastUseAndCodeRefs(t *testing.T) {
 	repo, home, private := t.TempDir(), t.TempDir(), t.TempDir()
 	writeFile(t, filepath.Join(repo, ".git", "HEAD"), "ref: refs/heads/main\n")
 	writeFile(t, filepath.Join(repo, ".aval", "secrets.manifest"), "GH_TOKEN=GH_TOKEN\nNEVER_USED=NEVER_USED\n")
-	writeFile(t, filepath.Join(repo, "src", "a.ts"), "x\ny\nconst t = process.env.GH_TOKEN\nprocess.env.GH_TOKEN\n")
+	writeFile(t, filepath.Join(repo, "src", "a.ts"), "x\ny\nconst t = process.env.GH_TOKEN\nf(process.env.GH_TOKEN, process.env.GH_TOKEN)\n")
 	first, last := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC), time.Date(2026, 12, 2, 9, 0, 0, 0, time.UTC)
 	for _, u := range []secrets.Use{{Time: first, Command: "gh", Names: []string{"GH_TOKEN"}}, {Time: last, Command: "gh", Names: []string{"GH_TOKEN"}}} {
 		if err := secrets.AppendUse(filepath.Join(private, "secrets.log"), u); err != nil {
