@@ -14,6 +14,7 @@ import (
 
 	"github.com/alvaroofernaandez/aval/internal/agent/usage"
 	"github.com/alvaroofernaandez/aval/internal/core/agentstate"
+	"github.com/alvaroofernaandez/aval/internal/core/backup"
 	"github.com/alvaroofernaandez/aval/internal/core/config"
 	"github.com/alvaroofernaandez/aval/internal/relay/adapter/notify"
 )
@@ -115,7 +116,7 @@ func newCoreNotifier(getenv func(string) string) coreNotifier {
 // loadNotifyConfig reads notify.toml from aval's config directory. A missing
 // file is the default config; an invalid one is a *agentstate.KeyError.
 func loadNotifyConfig(getenv func(string) string, home string) (agentstate.Config, error) {
-	f, err := os.Open(filepath.Join(filepath.Dir(config.Path(getenv, home, runtime.GOOS)), "notify.toml"))
+	f, err := os.Open(notifyConfigPath(getenv, home))
 	if errors.Is(err, fs.ErrNotExist) {
 		return agentstate.DefaultConfig(), nil
 	}
@@ -124,6 +125,20 @@ func loadNotifyConfig(getenv func(string) string, home string) (agentstate.Confi
 	}
 	defer f.Close()
 	return agentstate.ParseConfig(f)
+}
+
+// notifyConfigPath is notify.toml beside aval's config file.
+func notifyConfigPath(getenv func(string) string, home string) string {
+	return filepath.Join(filepath.Dir(config.Path(getenv, home, runtime.GOOS)), "notify.toml")
+}
+
+// saveNotifyConfig replaces notify.toml with c, atomically; a new file is
+// private to the user, an existing one keeps its mode. Comments are not kept.
+func saveNotifyConfig(path string, c agentstate.Config) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+		return err
+	}
+	return backup.WriteFileAtomic(path, agentstate.Format(c), 0o600)
 }
 
 // spendCacheTTL is how long the transcripts read for spend serve the lookups
