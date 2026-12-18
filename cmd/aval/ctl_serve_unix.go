@@ -36,6 +36,7 @@ func serveCore(dir, sock string, c cmdIO, tr i18n.Translator) error {
 	if err != nil {
 		return err
 	}
+	defer startUpdateRefresh(c, home)()
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, os.Interrupt, syscall.SIGTERM)
 	defer signal.Stop(sig)
