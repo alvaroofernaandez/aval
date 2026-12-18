@@ -36,10 +36,19 @@ func (s *Server) adoptNotifyFile() *Error {
 	if err != nil {
 		return errorf(ErrInternal, "%v", err)
 	}
-	if s.o.Notify != nil {
+	if s.o.Notify != nil && s.o.Notify.Current() != c {
 		s.o.Notify.SetConfig(c)
+		s.notifyChanged(c)
 	}
 	return nil
+}
+
+// notifyChanged tells every subscriber the settings are now c.
+func (s *Server) notifyChanged(c agentstate.Config) {
+	out := s.notifySettings(c)
+	s.mu.Lock()
+	s.publish(Event{Event: EvNotify, Notify: &out})
+	s.mu.Unlock()
 }
 
 // notifySet replaces the whole config: validated as the file is, saved, then
@@ -70,6 +79,7 @@ func (s *Server) notifySet(_ *conn, params json.RawMessage) (any, *Error) {
 	if s.o.Notify != nil {
 		s.o.Notify.SetConfig(c)
 	}
+	s.notifyChanged(c)
 	return s.notifySettings(c), nil
 }
 
