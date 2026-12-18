@@ -62,7 +62,29 @@ func patternFor(name string) *regexp.Regexp {
 // files and files over 1 MiB.
 func Scan(root string) ([]Need, error) {
 	found := map[string]Need{}
-	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+	err := walk(root, func(n Need) {
+		if _, seen := found[n.Name]; !seen {
+			found[n.Name] = n
+		}
+	})
+	needs := make([]Need, 0, len(found))
+	for _, n := range found {
+		needs = append(needs, n)
+	}
+	slices.SortFunc(needs, func(a, b Need) int { return strings.Compare(a.Name, b.Name) })
+	return needs, err
+}
+
+// Refs is every hit Scan sees, in walk order (paths sorted, then lines).
+func Refs(root string) ([]Need, error) {
+	var out []Need
+	err := walk(root, func(n Need) { out = append(out, n) })
+	return out, err
+}
+
+// walk calls hit for each variable read in each source file under root.
+func walk(root string, hit func(Need)) error {
+	return filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -83,29 +105,23 @@ func Scan(root string) ([]Need, error) {
 		}
 		rel, err := filepath.Rel(root, p)
 		if err == nil {
-			collect(found, re, string(b), filepath.ToSlash(rel))
+			collect(hit, re, string(b), filepath.ToSlash(rel))
 		}
 		return err
 	})
-	needs := make([]Need, 0, len(found))
-	for _, n := range found {
-		needs = append(needs, n)
-	}
-	slices.SortFunc(needs, func(a, b Need) int { return strings.Compare(a.Name, b.Name) })
-	return needs, err
 }
 
-// collect adds to found the first hit of each variable re finds in text, the
-// content of the file at rel. A pattern with two groups (compose) fills one.
-func collect(found map[string]Need, re *regexp.Regexp, text, rel string) {
+// collect calls hit for each variable re finds in text, the content of the
+// file at rel. A pattern with two groups (compose) fills one.
+func collect(hit func(Need), re *regexp.Regexp, text, rel string) {
 	for i, line := range strings.Split(text, "\n") {
 		for _, m := range re.FindAllStringSubmatch(line, -1) {
 			v := m[1]
 			if len(m) > 2 && v == "" {
 				v = m[2]
 			}
-			if _, seen := found[v]; !seen && ValidName(v) && !notSecret[v] {
-				found[v] = Need{v, rel, i + 1}
+			if ValidName(v) && !notSecret[v] {
+				hit(Need{v, rel, i + 1})
 			}
 		}
 	}

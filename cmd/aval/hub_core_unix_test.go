@@ -394,3 +394,49 @@ func TestHubBackupsRetriesAManifestThatFailedToRead(t *testing.T) {
 		t.Fatalf("Backups after the manifest reads = %+v, want its size", second)
 	}
 }
+
+func TestCoreSecretsLsCarriesLastUseAndCodeRefs(t *testing.T) {
+	repo, home, private := t.TempDir(), t.TempDir(), t.TempDir()
+	writeFile(t, filepath.Join(repo, ".git", "HEAD"), "ref: refs/heads/main\n")
+	writeFile(t, filepath.Join(repo, ".aval", "secrets.manifest"), "GH_TOKEN=GH_TOKEN\nNEVER_USED=NEVER_USED\n")
+	writeFile(t, filepath.Join(repo, "src", "a.ts"), "x\ny\nconst t = process.env.GH_TOKEN\nprocess.env.GH_TOKEN\n")
+	first, last := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC), time.Date(2026, 12, 2, 9, 0, 0, 0, time.UTC)
+	for _, u := range []secrets.Use{{Time: first, Command: "gh", Names: []string{"GH_TOKEN"}}, {Time: last, Command: "gh", Names: []string{"GH_TOKEN"}}} {
+		if err := secrets.AppendUse(filepath.Join(private, "secrets.log"), u); err != nil {
+			t.Fatal(err)
+		}
+	}
+	store := secrets.NewMemory()
+	_ = store.Set("GH_TOKEN", "hunter2")
+	c := hubCore(t, map[string]string{"HOME": home, "AVAL_PRIVATE_DIR": private}, store)
+
+	var got api.SecretNames
+	if err := c.Call("secrets.ls", api.CwdParams{Cwd: repo}, &got); err != nil || len(got.Entries) != 2 {
+		t.Fatalf("secrets.ls = %+v (%v)", got, err)
+	}
+	gh, never := got.Entries[0], got.Entries[1]
+	if gh.LastUsed == nil || !gh.LastUsed.Equal(last) {
+		t.Errorf("GH_TOKEN last_used = %v, want %v", gh.LastUsed, last)
+	}
+	if want := []api.SecretRef{{Path: "src/a.ts", Line: 3}, {Path: "src/a.ts", Line: 4}}; !reflect.DeepEqual(gh.Refs, want) || gh.RefsMore != 0 {
+		t.Errorf("GH_TOKEN refs = %+v (+%d), want %+v", gh.Refs, gh.RefsMore, want)
+	}
+	if never.LastUsed != nil || never.Refs != nil {
+		t.Errorf("NEVER_USED = %+v, want no last_used and no refs", never)
+	}
+}
+
+func TestCoreSecretsLsCapsCodeRefsAndCountsTheRest(t *testing.T) {
+	repo := t.TempDir()
+	writeFile(t, filepath.Join(repo, ".git", "HEAD"), "ref: refs/heads/main\n")
+	writeFile(t, filepath.Join(repo, ".aval", "secrets.manifest"), "GH_TOKEN=GH_TOKEN\n")
+	writeFile(t, filepath.Join(repo, "a.ts"), strings.Repeat("process.env.GH_TOKEN\n", 22))
+	c := hubCore(t, map[string]string{"HOME": t.TempDir(), "AVAL_PRIVATE_DIR": t.TempDir()}, secrets.NewMemory())
+	var got api.SecretNames
+	if err := c.Call("secrets.ls", api.CwdParams{Cwd: repo}, &got); err != nil || len(got.Entries) != 1 {
+		t.Fatalf("secrets.ls = %+v (%v)", got, err)
+	}
+	if e := got.Entries[0]; len(e.Refs) != 20 || e.RefsMore != 2 || e.Refs[19].Line != 20 {
+		t.Errorf("refs = %d (+%d), want 20 (+2) ending at line 20", len(e.Refs), e.RefsMore)
+	}
+}

@@ -48,7 +48,7 @@ func realSecretsDeps(langFlag string) secretsDeps {
 	dir, _ := os.Getwd()
 	home, _ := userHomeDir(os.Getenv)
 	return secretsDeps{dir: dir, home: home, store: secrets.Default(), exec: execReplace, spawn: runChild, tty: isTerminal, langFlag: langFlag,
-		log: filepath.Join(filepath.Dir(guard.AllowPath(os.Getenv, home)), "secrets.log")}
+		log: secretsLogPath(os.Getenv, home)}
 }
 
 func (d secretsDeps) tr(c cmdIO) i18n.Translator { return i18n.New(usageLang(c.env, d.langFlag)) }
@@ -490,4 +490,9 @@ func readSecretValue(stdin io.Reader) (string, error) {
 		return "", err
 	}
 	return strings.TrimRight(v, "\r\n"), nil
+}
+
+// secretsLogPath is the usage log `aval secrets exec` appends to.
+func secretsLogPath(getenv func(string) string, home string) string {
+	return filepath.Join(filepath.Dir(guard.AllowPath(getenv, home)), "secrets.log")
 }

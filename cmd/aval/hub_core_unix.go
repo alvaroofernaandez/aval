@@ -5,6 +5,7 @@ package main
 import (
 	"cmp"
 	"encoding/json"
+	"math"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -46,6 +47,8 @@ func coreHub(c cmdIO, home string, store func() secrets.Store) api.Hub {
 		},
 		SecretNames:    func() ([]string, error) { return store().List() },
 		SecretManifest: func(cwd string) ([]secrets.Entry, error) { return secrets.LoadManifest(secrets.ProjectRoot(cwd)) },
+		SecretUses:     func() ([]secrets.Use, error) { return secrets.ReadUses(secretsLogPath(c.env, home), math.MaxInt) },
+		SecretRefs:     func(cwd string) ([]secrets.Need, error) { return secrets.Refs(secrets.ProjectRoot(cwd)) },
 		RelayStatus: func(cwd string) (json.RawMessage, error) {
 			root := ""
 			if cwd != "" {
