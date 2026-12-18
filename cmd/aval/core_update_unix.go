@@ -16,7 +16,7 @@ import (
 const updateRefreshEvery = 10 * time.Minute
 
 // startUpdateRefresh keeps the cache update.check reads fresh while core
-// serves. The setting is read at each tick, so turning it off needs no
+// serves, first right away. The setting is read at each tick, so turning it off needs no
 // restart. stop ends it.
 func startUpdateRefresh(c cmdIO, home string) (stop func()) {
 	t := time.NewTicker(updateRefreshEvery)
@@ -30,20 +30,31 @@ func startUpdateRefresh(c cmdIO, home string) (stop func()) {
 		defer cancel()
 		update.CheckLatest(ctx, currentBuild().Version)
 	}
-	go refreshUpdates(t.C, done, due, check)
+	go refreshUpdates(time.Now(), t.C, done, due, check)
 	return func() { t.Stop(); close(done) }
 }
 
-// refreshUpdates runs check at each due tick until done closes.
-func refreshUpdates(ticks <-chan time.Time, done <-chan struct{}, due func(time.Time) bool, check func()) {
+// refreshUpdateGap caps core's checks whatever happens to the daily stamp,
+// which a cache dir that cannot be written never records.
+const refreshUpdateGap = 24 * time.Hour
+
+// refreshUpdates runs check at start and at each due tick until done closes,
+// at most once per refreshUpdateGap.
+func refreshUpdates(start time.Time, ticks <-chan time.Time, done <-chan struct{}, due func(time.Time) bool, check func()) {
+	var last time.Time
+	try := func(now time.Time) {
+		if (last.IsZero() || now.Sub(last) >= refreshUpdateGap) && due(now) {
+			last = now
+			check()
+		}
+	}
+	try(start)
 	for {
 		select {
 		case <-done:
 			return
 		case now := <-ticks:
-			if due(now) {
-				check()
-			}
+			try(now)
 		}
 	}
 }
