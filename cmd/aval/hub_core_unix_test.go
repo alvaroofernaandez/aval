@@ -12,10 +12,12 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/alvaroofernaandez/aval/internal/core/api"
 	"github.com/alvaroofernaandez/aval/internal/core/client"
 	"github.com/alvaroofernaandez/aval/internal/core/secrets"
+	"github.com/alvaroofernaandez/aval/internal/testenv"
 )
 
 // hubCore serves a core wired as `aval ctl serve` wires the hub, over a
@@ -179,7 +181,7 @@ func TestHubReadOnlyLeavesHomeAndRepoByteIdentical(t *testing.T) {
 	c := hubCore(t, env, store)
 	before := snapshot(t, repo, home)
 
-	for _, m := range []string{"guard.levels", "secrets.ls", "relay.status", "doctor.run", "notes.ls", "lessons.ls", "backups.ls"} {
+	for _, m := range []string{"guard.levels", "secrets.ls", "relay.status", "doctor.run", "notes.ls", "lessons.ls", "backups.ls", "update.check", "hooks.ls"} {
 		var raw json.RawMessage
 		if err := c.Call(m, api.CwdParams{Cwd: repo}, &raw); err != nil {
 			t.Errorf("%s: %v", m, err)
@@ -200,5 +202,63 @@ func TestHubReadOnlyLeavesHomeAndRepoByteIdentical(t *testing.T) {
 				t.Errorf("%s was removed", p)
 			}
 		}
+	}
+}
+
+func hookSettings(event, matcher, command string) string {
+	return `{"hooks":{"` + event + `":[{"matcher":"` + matcher + `","hooks":[{"type":"command","command":"` + command + `"}]}]}}`
+}
+
+func TestCoreHooksLsListsUserProjectAndLocalHooks(t *testing.T) {
+	repo, home, env := hubReadsFixture(t)
+	writeFile(t, filepath.Join(home, ".claude", "settings.json"), `{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"aval hook stop"}]}],"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"aval hook guard"},{"type":"command","command":"aval hook rtk"}]}]}}`)
+	writeFile(t, filepath.Join(repo, ".claude", "settings.json"), hookSettings("PostToolUse", "Edit", "gofmt -l ."))
+	writeFile(t, filepath.Join(repo, ".claude", "settings.local.json"), hookSettings("SessionStart", "", "aval notes"))
+	c := hubCore(t, env, secrets.NewMemory())
+
+	user := []api.Hook{
+		{Event: "PreToolUse", Matcher: "Bash", Command: "aval hook guard", Source: "user"},
+		{Event: "PreToolUse", Matcher: "Bash", Command: "aval hook rtk", Source: "user"},
+		{Event: "Stop", Command: "aval hook stop", Source: "user"},
+	}
+	var got []api.Hook
+	if err := c.Call("hooks.ls", api.CwdParams{Cwd: filepath.Join(repo, ".aval")}, &got); err != nil {
+		t.Fatal(err)
+	}
+	want := append(append([]api.Hook{}, user...),
+		api.Hook{Event: "PostToolUse", Matcher: "Edit", Command: "gofmt -l .", Source: "project"},
+		api.Hook{Event: "SessionStart", Command: "aval notes", Source: "local"})
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("hooks.ls in the repo = %+v\nwant %+v", got, want)
+	}
+	got = nil
+	if err := c.Call("hooks.ls", nil, &got); err != nil || !reflect.DeepEqual(got, user) {
+		t.Errorf("hooks.ls without cwd = %+v (%v), want the user hooks only", got, err)
+	}
+}
+
+func TestCoreUpdateReadsTheCacheAndHonoursTheOptOut(t *testing.T) {
+	cache := t.TempDir()
+	t.Setenv("XDG_CACHE_HOME", cache)
+	testenv.SetHome(t, cache) // macOS derives the cache dir from HOME
+	t.Setenv("AVAL_NO_UPDATE_CHECK", "")
+	dir, err := os.UserCacheDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, filepath.Join(dir, "aval", "latest-version"), "0.8.0\n")
+	writeFile(t, filepath.Join(dir, "aval", "last-update-check"), "2026-12-18T09:30:00Z")
+	hub := coreHub(cmdIO{env: envMap(withHomeVars(map[string]string{"HOME": cache})), stderr: discard{}}, cache, func() secrets.Store { return secrets.NewMemory() })
+
+	latest, checked := hub.Update("0.7.0")
+	if want := time.Date(2026, 12, 18, 9, 30, 0, 0, time.UTC); latest != "0.8.0" || !checked.Equal(want) {
+		t.Errorf("Update = %q at %v, want 0.8.0 at %v", latest, checked, want)
+	}
+	if latest, _ := hub.Update("0.8.0"); latest != "" {
+		t.Errorf("Update on the latest build = %q, want none", latest)
+	}
+	t.Setenv("AVAL_NO_UPDATE_CHECK", "1")
+	if latest, _ := hub.Update("0.7.0"); latest != "" {
+		t.Errorf("Update with AVAL_NO_UPDATE_CHECK = %q, want none", latest)
 	}
 }

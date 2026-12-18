@@ -1,0 +1,27 @@
+{
+  "doc": "update.check answers current and channel always; latest only when a newer version is cached, checked only when a check was attempted. hooks.ls answers one row per hook handler with its source; matcher is \"\" when the group has none. A client passes both through unchanged.",
+  "client": [
+    {"call": "update.check"},
+    {"call": "hooks.ls", "params": {"cwd": "/work/repo"}}
+  ],
+  "script": [
+    {"recv": {"id": "@a", "method": "hello", "params": {"version": 1}}},
+    {"send": {"id": "@a", "result": {"version": 1}}},
+    {"recv": {"id": "@b", "method": "update.check"}},
+    {"send": {"id": "@b", "result": {"current": "0.7.0", "latest": "0.8.0", "channel": "stable", "checked": "2026-12-18T09:30:00Z"}}},
+    {"recv": {"id": "@c", "method": "hooks.ls", "params": {"cwd": "/work/repo"}}},
+    {"send": {"id": "@c", "result": [
+      {"event": "PreToolUse", "matcher": "Bash", "command": "aval hook guard", "source": "user"},
+      {"event": "SessionStart", "matcher": "", "command": "aval notes", "source": "local"}
+    ]}},
+    {"close": true}
+  ],
+  "expect": [
+    {"connect": "ok"},
+    {"result": {"current": "0.7.0", "latest": "0.8.0", "channel": "stable", "checked": "2026-12-18T09:30:00Z"}},
+    {"result": [
+      {"event": "PreToolUse", "matcher": "Bash", "command": "aval hook guard", "source": "user"},
+      {"event": "SessionStart", "matcher": "", "command": "aval notes", "source": "local"}
+    ]}
+  ]
+}

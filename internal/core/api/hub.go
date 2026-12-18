@@ -30,6 +30,13 @@ type Hub struct {
 	Lessons func() []Lesson
 	// Backups is every backup run, newest first.
 	Backups func() ([]Backup, error)
+	// Update is the cached update notice for the build current: the newer
+	// version the last check saw ("" for none or when checks are off) and the
+	// time of the last check attempt (zero for none). Never the network.
+	Update func(current string) (latest string, checked time.Time)
+	// Hooks is the Claude Code hooks of the user and, with cwd, of the
+	// repository holding it, in the order user, project, local.
+	Hooks func(cwd string) []Hook
 }
 
 // CwdParams names the project a hub read is about: Cwd is an absolute
@@ -83,4 +90,22 @@ type Backup struct {
 	Legacy  bool      `json:"legacy"`
 	Reason  string    `json:"reason,omitempty"`
 	Origin  string    `json:"origin,omitempty"`
+}
+
+// UpdateCheck is the update.check result. Channel is the build's release
+// channel (stable, prerelease or dev), which the update notice follows.
+type UpdateCheck struct {
+	Current string    `json:"current"`
+	Latest  string    `json:"latest,omitempty"`
+	Channel string    `json:"channel"`
+	Checked time.Time `json:"checked,omitzero"`
+}
+
+// Hook is one hook handler Claude Code runs. Source is the settings file it
+// comes from: user, project or local.
+type Hook struct {
+	Event   string `json:"event"`
+	Matcher string `json:"matcher"`
+	Command string `json:"command"`
+	Source  string `json:"source"`
 }

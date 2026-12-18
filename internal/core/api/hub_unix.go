@@ -3,11 +3,13 @@
 package api
 
 import (
+	"cmp"
 	"encoding/json"
 	"path/filepath"
 	"slices"
 
 	"github.com/alvaroofernaandez/aval/internal/core/doctor"
+	"github.com/alvaroofernaandez/aval/internal/release"
 )
 
 // The hub's read-only methods. Each reads its source outside s.mu.
@@ -116,4 +118,26 @@ func (s *Server) backupsLs(*conn, json.RawMessage) (any, *Error) {
 		return nil, errorf(ErrInternal, "%v", err)
 	}
 	return append(out, bs...), nil
+}
+
+func (s *Server) updateCheck(*conn, json.RawMessage) (any, *Error) {
+	current := cmp.Or(s.o.Build, "dev")
+	out := UpdateCheck{Current: current, Channel: release.Channel(current)}
+	if s.o.Hub.Update != nil {
+		out.Latest, out.Checked = s.o.Hub.Update(current)
+		out.Checked = out.Checked.UTC()
+	}
+	return out, nil
+}
+
+func (s *Server) hooksLs(_ *conn, params json.RawMessage) (any, *Error) {
+	cwd, e := hubCwd(params)
+	if e != nil {
+		return nil, e
+	}
+	out := []Hook{}
+	if s.o.Hub.Hooks != nil {
+		out = append(out, s.o.Hub.Hooks(cwd)...)
+	}
+	return out, nil
 }

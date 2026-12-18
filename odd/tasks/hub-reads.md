@@ -37,10 +37,10 @@ writes. Sources are funcs on `api.Options` (the `Usage` pattern), wired in
 Facts read before T4:
 
 - The update notice has no configured channel. `aval update --channel` defaults to `stable` per call and persists nothing; the cached notice follows the build's channel, `release.Channel(version)` (`stable`, `prerelease`, `dev`; `internal/core/update/notify.go` `endpointsFor`). So `channel` reports that, not the issue's `stable|main` hypothesis.
-- `update.CachedWith(version, enabled)` reads the cache only. `update_check` comes from `settingsForCommand`, which reads config once per call: allowed, because core is not a hook.
+- `update.CachedWith(version, enabled)` reads the cache only. `update_check` comes from `resolveUI`, which reads config once per call: allowed, because core is not a hook. `settingsForCommand` does not work here, because it answers zero settings for `ctl`.
 - `agentcfg.LoadSettings(path)` already parses hook groups with their matcher. Events come out sorted, because a decoded JSON object loses key order; groups and handlers stay in file order. So "file order" holds within an event, and the sources go in the order user, project, local.
 
-- [ ] **T4** (PR 3, #454) `update.check`, `hooks.ls`, `hello.started`.
+- [x] **T4** (PR 3, #454) `update.check`, `hooks.ls`, `hello.started`.
   - RED: `go test ./internal/core/api -run 'Hub|Hello'`: `unknown method "update.check"`, and `hello` without `started`.
   - `update.LastCheck()` reads the `last-update-check` stamp; unit test with and without a stamp.
   - `cmd/aval`: `update.check` and `hooks.ls` join `TestHubReadOnlyLeavesHomeAndRepoByteIdentical`; `hooks.ls` fixture with user, project and local settings.

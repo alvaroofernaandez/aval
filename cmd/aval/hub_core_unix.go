@@ -5,14 +5,19 @@ package main
 import (
 	"encoding/json"
 	"os"
+	"path/filepath"
+	"runtime"
 	"time"
 
 	"github.com/alvaroofernaandez/aval/internal/agent/guard"
 	"github.com/alvaroofernaandez/aval/internal/agent/lessons"
+	"github.com/alvaroofernaandez/aval/internal/core/agentcfg"
 	"github.com/alvaroofernaandez/aval/internal/core/api"
 	"github.com/alvaroofernaandez/aval/internal/core/backup"
+	"github.com/alvaroofernaandez/aval/internal/core/config"
 	"github.com/alvaroofernaandez/aval/internal/core/doctor"
 	"github.com/alvaroofernaandez/aval/internal/core/secrets"
+	"github.com/alvaroofernaandez/aval/internal/core/update"
 	"github.com/alvaroofernaandez/aval/internal/relay/adapter/facts"
 )
 
@@ -62,7 +67,37 @@ func coreHub(c cmdIO, home string, store func() secrets.Store) api.Hub {
 		Notes:   hubNotes,
 		Lessons: func() []api.Lesson { return hubLessons(lessonsOptions(c.env).Dir) },
 		Backups: func() ([]api.Backup, error) { return hubBackups(home) },
+		Update: func(current string) (string, time.Time) {
+			us, _, _ := resolveUI(uiFlags{}, c.env, config.Path(c.env, home, runtime.GOOS))
+			return update.CachedWith(current, us.UpdateCheck).Latest, update.LastCheck()
+		},
+		Hooks: func(cwd string) []api.Hook { return hubHooks(home, cwd) },
 	}
+}
+
+// hubHooks reads the hooks Claude Code merges: the user's settings, then the
+// project and local settings of the repository holding cwd. A missing or
+// unreadable file adds nothing; `aval doctor` reports a broken one.
+func hubHooks(home, cwd string) []api.Hook {
+	files := [][2]string{{"user", filepath.Join(home, ".claude", "settings.json")}}
+	if root := facts.Root(cwd); cwd != "" && root != "" {
+		files = append(files,
+			[2]string{"project", filepath.Join(root, ".claude", "settings.json")},
+			[2]string{"local", filepath.Join(root, ".claude", "settings.local.json")})
+	}
+	var out []api.Hook
+	for _, f := range files {
+		cfg, err := agentcfg.LoadSettings(f[1])
+		if err != nil {
+			continue
+		}
+		for _, g := range cfg.Hooks {
+			for _, h := range g.Handlers {
+				out = append(out, api.Hook{Event: g.Event, Matcher: g.Matcher, Command: h.Command, Source: f[0]})
+			}
+		}
+	}
+	return out
 }
 
 // hubNotes reads the notes of the repository holding cwd, as `aval notes`.

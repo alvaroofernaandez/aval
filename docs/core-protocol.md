@@ -41,6 +41,7 @@ stays 1 and a client ignores the fields it does not know.
 | `build` | the core's build version (`0.6.0`), `dev` for a source build |
 | `methods` | every method the core serves, sorted, `hello` included |
 | `events` | every event the core pushes, as in [Events](#events) |
+| `started` | when the core started, RFC 3339 in UTC; the same on every connection, so a client computes the uptime |
 
 A client finds out whether the core is new enough without calling a method and reading
 `bad_request: unknown method`: the minimum core is the one whose `methods` contains what
@@ -52,7 +53,7 @@ client that sends `{"version": 1}` and reads only `version` is unaffected.
 
 | Method | Params | Result |
 | --- | --- | --- |
-| `hello` | `{"version": 1}` | `{"version": 1, "build": "0.6.0", "methods": ["agents", "hello", ...], "events": ["agent.state", ...]}`, see [Handshake](#handshake) |
+| `hello` | `{"version": 1}` | `{"version": 1, "build": "0.6.0", "started": "2026-12-18T08:00:00Z", "methods": ["agents", "hello", ...], "events": ["agent.state", ...]}`, see [Handshake](#handshake) |
 | `ls` | none | `[{"id", "command", "cwd", "state", "exit_code", "parent", "workspace"}]` |
 | `run` | `{"command": ["sh", "-c", "..."], "cwd": "/abs/dir", "parent": "t1", "workspace": "task-a", "restart": true}` | `{"id": "t1"}` |
 | `send` | `{"id": "t1", "data": "<base64>"}` | `{}`, bytes typed as they are |
@@ -92,6 +93,8 @@ client that sends `{"version": 1}` and reads only `version` is unaffected.
 | `notes.ls` | `{"cwd": "/abs/dir"}` | `[{"date", "kind", "text", "evidence"}]`, oldest first as in the file: the notes `aval notes` prints from `<repo>/.aval/notes.md` of the repository holding `cwd`; `date` is `YYYY-MM-DD`, `kind` is `next`, `gotcha` or `decision`, `evidence` is absent when the note has none; no notes file is `[]`; no `cwd`, a relative one or one in no repository is `bad_request` |
 | `lessons.ls` | none | `[{"name", "paths", "commands", "body"}]`, sorted by name: the lessons `aval lesson list` loads (`$AVAL_LESSONS_DIR`, else `~/.claude/lessons`), with the path globs and command patterns as written and the body the hook injects |
 | `backups.ls` | none | `[{"id", "time", "entries", "pinned", "failed", "pending", "legacy", "reason", "origin"}]`, newest first: the runs of `~/.aval-backup` that `aval restore --list` shows; `time` is RFC 3339; `reason` (why a run failed) and `origin` (the command that made it) are absent when empty; a store that cannot be read is `internal` |
+| `update.check` | none | `{"current", "latest", "channel", "checked"}`: `current` is the core's build (`dev` for a source build); `latest` is the newer version the last update check saw, absent when there is none, when it is not newer than `current`, with `update_check = off` or with `AVAL_NO_UPDATE_CHECK`; `channel` is the build's release channel (`stable`, `prerelease` or `dev`), the one the update notice follows; `checked` is the RFC 3339 time of the last check attempt, absent before the first; read from the cache only, never the network |
+| `hooks.ls` | `{"cwd": "/abs/dir"}`, `cwd` optional | `[{"event", "matcher", "command", "source"}]`, one per hook handler: `source` is `user` (`~/.claude/settings.json`), then `project` (`<repo>/.claude/settings.json`) and `local` (`<repo>/.claude/settings.local.json`) of the repository holding `cwd`; events sorted by name, groups and handlers in file order; `matcher` is `""` for a group without one; without `cwd` the user hooks only; a missing or unreadable file adds nothing; a relative `cwd` is `bad_request` |
 | `model` | none | `{"seq": 41, "workspaces": [{"id", "name", "tabs": [{"id", "name", "layout", "panes"}]}]}`, see [the model](#the-model) |
 | `workspace.new` | `{"id": "w2", "name": "api"}`, `id` optional | `{"id": "w2"}` |
 | `workspace.rename` | `{"id": "w2", "name": "backend"}` | `{}` |
@@ -158,10 +161,10 @@ waits until the terminal exits. Byte fields (`data`, `tail`) are base64, as Go e
 `[]byte`. A subscribed connection should make no further requests, except `review.watch` and `review.unwatch`: their replies interleave with events.
 
 `guard.levels`, `secrets.ls`, `relay.status`, `doctor.run`, `notes.ls`,
-`lessons.ls` and `backups.ls` are the hub's reads,
+`lessons.ls`, `backups.ls`, `update.check` and `hooks.ls` are the hub's reads,
 added within version 1; none writes a file. Writes stay CLI-only and are never
 protocol methods: setting a guard level, reading or setting a secret value,
-`aval doctor --fix`, adding a note or a lesson, restoring a backup and releases. A client runs the `aval` command in a terminal
+`aval doctor --fix`, adding a note or a lesson, restoring a backup, running an update check over the network or an update, and releases. A client runs the `aval` command in a terminal
 it owns for those. A core started without these sources answers each one empty.
 
 ## Diff review

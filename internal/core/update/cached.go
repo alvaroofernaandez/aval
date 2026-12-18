@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/alvaroofernaandez/aval/internal/core/manifest"
 )
@@ -90,4 +91,19 @@ func ManagedPaths(m *manifest.Manifest) []string {
 		}
 	}
 	return paths
+}
+
+// LastCheck is the time of the last update check attempt, the stamp
+// ShouldCheck writes; zero when there is none. It never writes.
+func LastCheck() time.Time {
+	cache, err := os.UserCacheDir()
+	if err != nil {
+		return time.Time{}
+	}
+	b, err := os.ReadFile(filepath.Join(cache, "aval", "last-update-check"))
+	if err != nil {
+		return time.Time{}
+	}
+	at, _ := time.Parse(time.RFC3339, strings.TrimSpace(string(b)))
+	return at
 }
