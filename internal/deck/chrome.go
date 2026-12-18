@@ -157,18 +157,25 @@ func ParseOverflow(dom string) (slides []string, known bool) {
 
 // BuildOptions configures Build.
 type BuildOptions struct {
-	Browser string // executable; FindBrowser's result
-	Run     Runner // nil means ExecRunner
-	TempDir string // where the HTML and the browser profile live; "" means os.TempDir
+	Browser string            // executable; FindBrowser's result
+	Run     Runner            // nil means ExecRunner
+	TempDir string            // where the HTML and the browser profile live; "" means os.TempDir
+	Step    func(step string) // called as each step starts: validate, render, layout, print; nil means none
 }
 
 // Build validates the deck, checks in the browser that no slide overflows its
 // margins, and prints the PDF to pdf. Nothing is written to pdf unless every
 // step passed.
 func Build(d Deck, pdf string, o BuildOptions) error {
+	step := o.Step
+	if step == nil {
+		step = func(string) {}
+	}
+	step("validate")
 	if err := d.Validate(); err != nil {
 		return err
 	}
+	step("render")
 	html, err := Render(d)
 	if err != nil {
 		return err
@@ -198,18 +205,12 @@ func Build(d Deck, pdf string, o BuildOptions) error {
 	// No --window-size: with it, headless Brave never returns from --dump-dom
 	// (measured on Brave, macOS). Slides have a fixed 1920px width and the
 	// check measures relative to each slide, so the viewport does not matter.
-	dom, err := run(o.Browser, append(append([]string{}, common...), "--dump-dom", pageURL)...)
-	if err != nil {
-		return fmt.Errorf("checking the layout: %w", err)
-	}
-	bad, known := ParseOverflow(string(dom))
-	if !known {
-		return errors.New("the layout check did not finish: the browser returned no overflow report")
-	}
-	if len(bad) > 0 {
-		return &overflowError{Slides: bad}
+	step("layout")
+	if err := checkLayout(run, o.Browser, common, pageURL); err != nil {
+		return err
 	}
 
+	step("print")
 	tmpPDF := filepath.Join(work, "deck.pdf")
 	if _, err := run(o.Browser, append(append([]string{}, common...), "--no-pdf-header-footer", "--print-to-pdf="+tmpPDF, pageURL)...); err != nil {
 		return fmt.Errorf("printing the PDF: %w", err)
@@ -222,6 +223,22 @@ func Build(d Deck, pdf string, o BuildOptions) error {
 		return err
 	}
 	return os.WriteFile(pdf, b, 0o644)
+}
+
+// checkLayout loads the page in the browser and fails when a slide overflows.
+func checkLayout(run Runner, browser string, common []string, pageURL string) error {
+	dom, err := run(browser, append(append([]string{}, common...), "--dump-dom", pageURL)...)
+	if err != nil {
+		return fmt.Errorf("checking the layout: %w", err)
+	}
+	bad, known := ParseOverflow(string(dom))
+	if !known {
+		return errors.New("the layout check did not finish: the browser returned no overflow report")
+	}
+	if len(bad) > 0 {
+		return &OverflowError{Slides: bad}
+	}
+	return nil
 }
 
 // fileURL turns an absolute path into a file URL; a Windows drive path gets
@@ -244,9 +261,10 @@ func (e *chromeEnvError) Error() string {
 	return fmt.Sprintf("AVAL_CHROME points at %s, which does not exist", e.Path)
 }
 
-// overflowError names the slides whose content runs past their margins.
-type overflowError struct{ Slides []string }
+// OverflowError names the slides (1-based numbers) whose content runs past
+// their margins.
+type OverflowError struct{ Slides []string }
 
-func (e *overflowError) Error() string {
+func (e *OverflowError) Error() string {
 	return fmt.Sprintf("slides %s overflow their margins: shorten the text or split the slide", strings.Join(e.Slides, ", "))
 }

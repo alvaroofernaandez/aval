@@ -27,7 +27,7 @@ Two chained PRs: `feat/core-decks-01` > `-02`. Worktree `.claude/worktrees/core-
 ## Tasks
 
 - [x] **T1** (PR 1) `decks.check`, `aval deck check --json` + docs
-- [ ] **T2** (PR 2) `Error.Data`, `deck.BuildOptions.Step`, `OverflowError`, `decks.build`, `deck.progress` + docs
+- [x] **T2** (PR 2) `Error.Data`, `deck.BuildOptions.Step`, `OverflowError`, `decks.build`, `deck.progress` + docs
 
 ## Out of scope
 

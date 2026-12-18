@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"os"
@@ -112,6 +113,33 @@ func (s *Server) decksCheck(_ *conn, params json.RawMessage) (any, *Error) {
 	}
 	defer f.Close()
 	return DeckCheck{Problems: append([]DeckProblem{}, s.o.DeckCheck(f)...)}, nil
+}
+
+func (s *Server) decksBuild(_ *conn, params json.RawMessage) (any, *Error) {
+	if s.o.DeckBuild == nil {
+		return nil, errorf(ErrInternal, "this core cannot build decks")
+	}
+	d, f, e := s.openDeck("decks.build", params)
+	if e != nil {
+		return nil, e
+	}
+	f.Close()
+	progress := func(step, pdf string) {
+		s.mu.Lock()
+		s.publish(Event{Event: EvDeck, Name: d.Name, Step: step, PDF: pdf})
+		s.mu.Unlock()
+	}
+	pdf := strings.TrimSuffix(d.Spec, deckSuffix) + ".pdf"
+	problems, err := s.o.DeckBuild(d.Spec, pdf, func(step string) { progress(step, "") })
+	if len(problems) > 0 {
+		data, _ := json.Marshal(DeckCheck{Problems: problems})
+		return nil, &Error{Code: ErrBadRequest.Code, Message: fmt.Sprintf("the deck %q fails its checks: %s", d.Name, problems[0].Text), Data: data}
+	}
+	if err != nil {
+		return nil, errorf(ErrInternal, "%v", err)
+	}
+	progress("done", pdf)
+	return DeckBuilt{PDF: pdf}, nil
 }
 
 // openDeck finds and opens the spec a DecksGetParams names, for method.

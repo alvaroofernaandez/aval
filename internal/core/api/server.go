@@ -49,6 +49,11 @@ type Options struct {
 	// does and returns every problem, nil for a valid spec. Nil: decks.check
 	// is internal.
 	DeckCheck func(r io.Reader) []DeckProblem
+	// DeckBuild builds the spec into pdf as `aval deck build` does, calling
+	// step as each of validate, render, layout and print starts. Problems are
+	// the spec's fault (a validation or layout failure, nothing written); an
+	// error is any other failure. Nil: decks.build is internal.
+	DeckBuild func(spec, pdf string, step func(string)) ([]DeckProblem, error)
 	// Memory searches the observations of the default memory store, newest
 	// first. An error that matches ErrBadRequest is the caller's; any other is
 	// internal. Nil: memory.search returns [].
@@ -297,6 +302,7 @@ var methods = map[string]method{
 	"decks.ls":    (*Server).decksLs,
 	"decks.get":   (*Server).decksGet,
 	"decks.check": (*Server).decksCheck,
+	"decks.build": (*Server).decksBuild,
 	"plan.ls":     (*Server).planLs,
 
 	"guard.levels":   (*Server).guardLevels,

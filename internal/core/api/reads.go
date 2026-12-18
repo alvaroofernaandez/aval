@@ -136,6 +136,11 @@ type DeckCheck struct {
 	Problems []DeckProblem `json:"problems"`
 }
 
+// DeckBuilt is the answer of decks.build: the PDF written beside the spec.
+type DeckBuilt struct {
+	PDF string `json:"pdf"`
+}
+
 // PlanDeck is the deck of a plan odd/tasks/<slug>.md, the spec
 // <slug>.deck.json: State is none without one, stale when the plan changed
 // after the spec, else ok.

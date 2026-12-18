@@ -36,8 +36,9 @@ type Response struct {
 // the sentinel with the same code, so errors.Is(err, ErrVersion) works on both
 // sides of the socket.
 type Error struct {
-	Code    string `json:"code"`
-	Message string `json:"message"`
+	Code    string          `json:"code"`
+	Message string          `json:"message"`
+	Data    json.RawMessage `json:"data,omitempty"` // what the method documents for this failure, absent otherwise
 }
 
 func (e *Error) Error() string { return fmt.Sprintf("aval core: %s: %s", e.Code, e.Message) }
