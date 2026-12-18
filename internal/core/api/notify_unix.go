@@ -4,6 +4,7 @@ package api
 
 import (
 	"encoding/json"
+	"errors"
 
 	"github.com/alvaroofernaandez/aval/internal/core/agentstate"
 )
@@ -29,8 +30,11 @@ func (s *Server) adoptNotifyFile() *Error {
 		return nil
 	}
 	c, err := s.o.NotifyLoad()
-	if err != nil {
+	if ke := (*agentstate.KeyError)(nil); errors.As(err, &ke) {
 		return errorf(ErrBadRequest, "%v", err)
+	}
+	if err != nil {
+		return errorf(ErrInternal, "%v", err)
 	}
 	if s.o.Notify != nil {
 		s.o.Notify.SetConfig(c)

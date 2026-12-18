@@ -175,3 +175,12 @@ func TestNotifyRefusesAnUnreadableFileAndKeepsIt(t *testing.T) {
 		t.Errorf("notify.set overwrote an invalid notify.toml %d times; the hand edit must be kept", saves)
 	}
 }
+
+func TestNotifyReportsAFileReadFailureAsInternal(t *testing.T) {
+	d := &agentstate.Dispatcher{Config: agentstate.DefaultConfig()}
+	c := dial(t, start(t, api.Options{Notify: d,
+		NotifyLoad: func() (agentstate.Config, error) { return agentstate.Config{}, errors.New("permission denied") }}))
+	if err := c.Call("notify.get", nil, nil); !errors.Is(err, api.ErrInternal) {
+		t.Errorf("notify.get when notify.toml cannot be read = %v, want internal", err)
+	}
+}
