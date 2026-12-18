@@ -15,11 +15,13 @@ import (
 
 // editor is the client side of a proxy: it records what the proxy sends it.
 type editor struct {
-	conn *jsonrpc.Conn
-	mu   sync.Mutex
-	seen []string // sessionId of each session/update
-	asks []json.RawMessage
-	pick string // optionId it answers a permission request with
+	conn   *jsonrpc.Conn
+	mu     sync.Mutex
+	seen   []string          // sessionId of each session/update
+	notes  []json.RawMessage // params of each session/update
+	relays []json.RawMessage // params of each _aval/relay
+	asks   []json.RawMessage
+	pick   string // optionId it answers a permission request with
 }
 
 // startProxy runs a Proxy between a fake agent and an editor.
@@ -45,7 +47,12 @@ func startProxy(t *testing.T, onPrompt func(*fakeAgent, string, string, <-chan s
 			var p struct{ SessionID string }
 			_ = json.Unmarshal(params, &p)
 			e.mu.Lock()
-			e.seen = append(e.seen, p.SessionID)
+			if method == "_aval/relay" {
+				e.relays = append(e.relays, params)
+			} else {
+				e.seen = append(e.seen, p.SessionID)
+				e.notes = append(e.notes, params)
+			}
 			e.mu.Unlock()
 		},
 		Request: func(method string, params json.RawMessage) (any, error) {
@@ -117,6 +124,32 @@ func TestProxy_StableClientSessionID(t *testing.T) {
 	}
 	if len(e.seen) != 3 {
 		t.Fatalf("the editor saw %d updates, want the 3 the agent sent", len(e.seen))
+	}
+}
+
+func TestProxy_NoticesTheRelay(t *testing.T) {
+	e, _ := startProxy(t, fillsOnce, ProxyConfig{})
+	id := e.open(t)
+	e.prompt(t, id, "migrate the parser")
+	e.prompt(t, id, "and the lexer")
+	e.prompt(t, id, "and the tests")
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if len(e.relays) != 1 {
+		t.Fatalf("the editor got %d _aval/relay notices, want 1: %s", len(e.relays), e.relays)
+	}
+	var got struct {
+		SessionID, From, To string
+		Tokens              int
+	}
+	if err := json.Unmarshal(e.relays[0], &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.SessionID != id || got.From != "s1" || got.To != "s2" || got.Tokens != 250_000 {
+		t.Fatalf("_aval/relay = %+v, want sessionId %s, from s1, to s2, tokens 250000", got, id)
+	}
+	if last := e.seen[len(e.seen)-1]; last != id {
+		t.Fatalf("the update after the relay carries %q, want %q", last, id)
 	}
 }
 

@@ -165,6 +165,15 @@ func TestConn_OmitVersion(t *testing.T) {
 	}
 }
 
+// A forwarded message keeps its bytes: <, > and & are not escaped.
+func TestConn_KeepsHTMLCharacters(t *testing.T) {
+	c, p := pair(t, Options{})
+	go func() { _ = c.Notify("note", json.RawMessage(`{"text":"<a & b>"}`)) }()
+	if got := string(p.read(t).Params); got != `{"text":"<a & b>"}` {
+		t.Fatalf("params = %s, want the characters as sent", got)
+	}
+}
+
 // A peer that sends its request and closes its side still gets the answer.
 func TestDrain_AnswersRequestsOfAPeerThatClosed(t *testing.T) {
 	release := make(chan struct{})
