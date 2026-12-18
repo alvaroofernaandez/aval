@@ -34,6 +34,8 @@ type Hub struct {
 	Lessons func() []Lesson
 	// Backups is every backup run, newest first.
 	Backups func() ([]Backup, error)
+	// Sandboxes is every dev-mode sandbox, by name.
+	Sandboxes func() ([]Sandbox, error)
 	// Update is the cached update notice for the build current: the newer
 	// version the last check saw ("" for none or when checks are off) and the
 	// time of the last check attempt (zero for none). Never the network.
@@ -115,7 +117,8 @@ type Lesson struct {
 	Body     string   `json:"body"`
 }
 
-// Backup is one run of ~/.aval-backup.
+// Backup is one run of ~/.aval-backup. Size is the bytes of its saved copies
+// and Paths the paths it touched; a legacy run, with no manifest, has neither.
 type Backup struct {
 	ID      string    `json:"id"`
 	Time    time.Time `json:"time"`
@@ -126,6 +129,15 @@ type Backup struct {
 	Legacy  bool      `json:"legacy"`
 	Reason  string    `json:"reason,omitempty"`
 	Origin  string    `json:"origin,omitempty"`
+	Size    int64     `json:"size,omitempty"`
+	Paths   []string  `json:"paths,omitempty"`
+}
+
+// Sandbox is one dev-mode sandbox; Ready is false until its first install finished.
+type Sandbox struct {
+	Name  string `json:"name"`
+	Root  string `json:"root"`
+	Ready bool   `json:"ready"`
 }
 
 // UpdateCheck is the update.check result. Channel is the build's release

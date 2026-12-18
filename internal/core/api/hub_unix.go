@@ -137,6 +137,18 @@ func (s *Server) backupsLs(*conn, json.RawMessage) (any, *Error) {
 	return append(out, bs...), nil
 }
 
+func (s *Server) devLs(*conn, json.RawMessage) (any, *Error) {
+	out := []Sandbox{}
+	if s.o.Hub.Sandboxes == nil {
+		return out, nil
+	}
+	sb, err := s.o.Hub.Sandboxes()
+	if err != nil {
+		return nil, errorf(ErrInternal, "%v", err)
+	}
+	return append(out, sb...), nil
+}
+
 func (s *Server) updateCheck(*conn, json.RawMessage) (any, *Error) {
 	current := cmp.Or(s.o.Build, "dev")
 	out := UpdateCheck{Current: current, Channel: release.Channel(current)}

@@ -37,7 +37,10 @@ func TestHubMethodsAnswerFromTheirSources(t *testing.T) {
 			return []api.Lesson{{Name: "go", Paths: []string{"**/*.go"}, Commands: []string{}, Body: "Run gofmt."}}
 		},
 		Backups: func() ([]api.Backup, error) {
-			return []api.Backup{{ID: "b1", Time: time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC), Entries: 3, Origin: "sync"}}, nil
+			return []api.Backup{{ID: "b1", Time: time.Date(2026, 12, 8, 10, 0, 0, 0, time.UTC), Entries: 3, Origin: "sync", Size: 42, Paths: []string{"/h/.zshrc"}}, {ID: "old", Legacy: true}}, nil
+		},
+		Sandboxes: func() ([]api.Sandbox, error) {
+			return []api.Sandbox{{Name: "try", Root: "/dev/try", Ready: true}}, nil
 		},
 	}}))
 
@@ -69,8 +72,12 @@ func TestHubMethodsAnswerFromTheirSources(t *testing.T) {
 		t.Errorf("lessons.ls = %s (%v), want the source's lessons", l, err)
 	}
 	var b json.RawMessage
-	if err := c.Call("backups.ls", nil, &b); err != nil || string(b) != `[{"id":"b1","time":"2026-12-08T10:00:00Z","entries":3,"pinned":false,"failed":false,"pending":false,"legacy":false,"origin":"sync"}]` {
+	if err := c.Call("backups.ls", nil, &b); err != nil || string(b) != `[{"id":"b1","time":"2026-12-08T10:00:00Z","entries":3,"pinned":false,"failed":false,"pending":false,"legacy":false,"origin":"sync","size":42,"paths":["/h/.zshrc"]},{"id":"old","time":"0001-01-01T00:00:00Z","entries":0,"pinned":false,"failed":false,"pending":false,"legacy":true}]` {
 		t.Errorf("backups.ls = %s (%v), want the source's runs", b, err)
+	}
+	var sb json.RawMessage
+	if err := c.Call("dev.ls", nil, &sb); err != nil || string(sb) != `[{"name":"try","root":"/dev/try","ready":true}]` {
+		t.Errorf("dev.ls = %s (%v), want the source's sandboxes", sb, err)
 	}
 }
 
@@ -110,6 +117,7 @@ func TestHubMethodsWithoutASourceAnswerEmpty(t *testing.T) {
 		"doctor.run":   `[]`,
 		"lessons.ls":   `[]`,
 		"backups.ls":   `[]`,
+		"dev.ls":       `[]`,
 	} {
 		var raw json.RawMessage
 		if err := c.Call(method, nil, &raw); err != nil || string(raw) != want {
