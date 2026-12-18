@@ -14,9 +14,12 @@ import (
 // PTY: stdout and stderr reach the sink as output, Write feeds stdin. aval ctl
 // serve runs terminals on PTYs; Exec is for byte-exact output, as tests want,
 // and a program that wants a terminal sees none.
-func Exec(cmd []string, cwd string, _ Size, sink Sink) (Terminal, error) {
+func Exec(cmd []string, cwd string, _ Size, env []string, sink Sink) (Terminal, error) {
 	c := exec.Command(cmd[0], cmd[1:]...)
 	c.Dir = cwd
+	if env != nil {
+		c.Env = append(os.Environ(), env...)
+	}
 	c.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	out := sinkWriter{sink}
 	c.Stdout, c.Stderr = out, out // the same writer: one Write at a time

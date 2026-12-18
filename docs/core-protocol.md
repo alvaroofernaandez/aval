@@ -58,7 +58,7 @@ client that sends `{"version": 1}` and reads only `version` is unaffected.
 | --- | --- | --- |
 | `hello` | `{"version": 1}` | `{"version": 1, "build": "0.6.0", "started": "2026-12-18T08:00:00Z", "methods": ["agents", "hello", ...], "events": ["agent.state", ...]}`, see [Handshake](#handshake) |
 | `ls` | none | `[{"id", "command", "cwd", "state", "exit_code", "parent", "workspace"}]` |
-| `run` | `{"command": ["sh", "-c", "..."], "cwd": "/abs/dir", "parent": "t1", "workspace": "task-a", "restart": true}` | `{"id": "t1"}` |
+| `run` | `{"command": ["sh", "-c", "..."], "cwd": "/abs/dir", "parent": "t1", "workspace": "task-a", "restart": true}` | `{"id": "t1"}`; the program runs with core's environment plus `AVAL_TERMINAL=t1`, its own id |
 | `send` | `{"id": "t1", "data": "<base64>"}` | `{}`, bytes typed as they are |
 | `resize` | `{"id": "t1", "cols": 120, "rows": 40}` | `{}` |
 | `wait` | `{"id": "t1", "timeout_ms": 5000}` | the `ls` entry plus `"tail": "<base64>"` |
@@ -75,8 +75,8 @@ client that sends `{"version": 1}` and reads only `version` is unaffected.
 | `review.watch` | `{"cwd": "/abs/repo"}` | `{}`; only on a subscribed connection; then `diff.changed` events, see [Diff watch](#diff-watch) |
 | `review.unwatch` | `{"cwd": "/abs/repo"}` | `{}`; ends this connection's watch of that repository |
 | `subscribe` | `{"terminals": ["t1"], "replay": true}`, empty for every terminal, `replay` optional | `{}`, then events |
-| `ui.show` | `{"id": "u1", "kind": "form", "payload": {...}}`, `id` empty for a new panel | `{"id": "u1", "rev": 1}` |
-| `ui.ls` | none | `[{"id", "kind", "rev", "payload", "answered"}]`, in creation order; `ui.shown` is not replayed, so a late client calls it after `subscribe`; panels are lost when core restarts |
+| `ui.show` | `{"id": "u1", "kind": "form", "payload": {...}, "terminal": "t3"}`, `id` empty for a new panel; `terminal` optional, the caller's `$AVAL_TERMINAL` (genui sends it) | `{"id": "u1", "rev": 1}`; the panel keeps `terminal` only when it names a live terminal |
+| `ui.ls` | none | `[{"id", "kind", "rev", "payload", "answered", "terminal"}]`, in creation order; `terminal` is absent when not known; `ui.shown` is not replayed, so a late client calls it after `subscribe`; panels are lost when core restarts |
 | `ui.answer` | `{"id": "u1", "rev": 1, "answer": {...}}` | `{}` |
 | `ui.wait` | `{"id": "u1", "rev": 1, "timeout_ms": 5000}` | `{"answer": {...}}` |
 | `agents` | none | `[{"terminal", "state", "since", "spend_usd", "kind", "msg", "tool"}]`, most urgent first; `kind`, `msg` and `tool` as in `agent.state`, absent unless the state came with them |
@@ -322,7 +322,7 @@ pane, a workspace stays. All were added within version 1.
 | `notify.changed` | `notify` | the notification settings changed: a `notify.set`, or a hand edit of `notify.toml` that a `notify.get` or `notify.set` adopted; `notify` is the `notify.get` result; sent to every subscriber, never dropped |
 | `terminal.gap` | `terminal`, `dropped` | that many outputs of the terminal were dropped here |
 | `terminal.resync` | `terminal`, `seq` | replay subscribers only: reset your emulator; the terminal.output events that follow restart at `seq` |
-| `ui.shown` | `ui` (`id`, `kind`, `rev`, `payload`) | a panel was shown or shown again; sent to every subscriber |
+| `ui.shown` | `ui` (`id`, `kind`, `rev`, `payload`, and `terminal` when known) | a panel was shown or shown again; sent to every subscriber |
 | `model.changed` | `change` (a model event, with `change.seq`) | the persistent model changed; sent to every subscriber |
 
 Events of one kind and terminal arrive in the order they happened. An `agent.state`
