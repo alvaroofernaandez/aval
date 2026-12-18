@@ -110,8 +110,9 @@ type Server struct {
 	next      int   // the number of the next terminal id
 	failed    error // the first change that could not be recorded
 	tracker   *agentstate.Tracker
-	focused   atomic.Int32 // the connections whose window has the focus
-	notifyMu  sync.Mutex   // serializes notify.set
+	focused   atomic.Int32    // the connections whose window has the focus
+	notifyMu  sync.Mutex      // serializes notify.set
+	building  map[string]bool // the deck specs a decks.build is building
 	closed    bool
 	started   time.Time // when Listen ran, reported by hello
 }

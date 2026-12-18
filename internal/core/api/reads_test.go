@@ -317,3 +317,37 @@ func TestDecksBuildFailingTheSpecIsABadRequestWithItsProblems(t *testing.T) {
 		t.Fatalf("error data = %s (%v), want problems %+v", ae.Data, err, problems)
 	}
 }
+
+func TestDecksBuildOfADeckAlreadyBuildingIsABadRequest(t *testing.T) {
+	r := repo(t)
+	writeAt(t, filepath.Join(r, "docs", "decks", "a.deck.json"), deckSpec, time.Now())
+	started, release := make(chan struct{}, 2), make(chan struct{})
+	build := func(string, string, func(string)) ([]api.DeckProblem, error) {
+		started <- struct{}{}
+		<-release
+		return nil, nil
+	}
+	sock := start(t, api.Options{DeckBuild: build})
+	c1, c2 := dial(t, sock), dial(t, sock)
+	first := make(chan error, 1)
+	go func() { first <- c1.Call("decks.build", api.DecksGetParams{Cwd: r, Name: "a"}, nil) }()
+	<-started
+
+	second := make(chan error, 1)
+	go func() { second <- c2.Call("decks.build", api.DecksGetParams{Cwd: r, Name: "a"}, nil) }()
+	var err error
+	select {
+	case err = <-second:
+	case <-started:
+	}
+	close(release)
+	if err == nil {
+		err = <-second
+	}
+	if !errors.Is(err, api.ErrBadRequest) {
+		t.Fatalf("second decks.build = %v, want bad_request", err)
+	}
+	if err := <-first; err != nil {
+		t.Fatalf("first decks.build = %v, want nil", err)
+	}
+}

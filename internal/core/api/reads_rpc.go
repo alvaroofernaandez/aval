@@ -124,6 +124,21 @@ func (s *Server) decksBuild(_ *conn, params json.RawMessage) (any, *Error) {
 		return nil, e
 	}
 	f.Close()
+	s.mu.Lock()
+	if s.building[d.Spec] {
+		s.mu.Unlock()
+		return nil, errorf(ErrBadRequest, "the deck %q is already building", d.Name)
+	}
+	if s.building == nil {
+		s.building = map[string]bool{}
+	}
+	s.building[d.Spec] = true
+	s.mu.Unlock()
+	defer func() {
+		s.mu.Lock()
+		delete(s.building, d.Spec)
+		s.mu.Unlock()
+	}()
 	progress := func(step, pdf string) {
 		s.mu.Lock()
 		s.publish(Event{Event: EvDeck, Name: d.Name, Step: step, PDF: pdf})
