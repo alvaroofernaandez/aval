@@ -120,7 +120,7 @@ type WindowUsage struct {
 // limit is never estimated.
 type WeekUsage struct {
 	Billing string       `json:"billing"` // the usage.billing setting: subscription or api
-	Days    []DayUsage   `json:"days"`    // oldest first, always 7
+	Days    []DayUsage   `json:"days"`    // oldest first: 7, or none without a source
 	Agents  []AgentUsage `json:"agents"`  // by tokens, most first
 	Limits  []WeekLimit  `json:"limits"`  // one per provider in use, by name
 }
