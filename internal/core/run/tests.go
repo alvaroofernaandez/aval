@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -36,6 +37,25 @@ func TranscriptDir(root, path string) string {
 // pipe is skipped, because a filter cuts the lines that are counted, and so is
 // a result with no package line. A folder that cannot be read records nothing.
 func LastTests(dir string, since time.Time) Tests {
+	return new(testScan).scan(dir, since)
+}
+
+// testScan is LastTests over the same folder again and again: it keeps a
+// cursor per transcript and reads only what was appended since the last scan.
+type testScan struct {
+	files map[string]*cursor
+	read  int64 // bytes read from transcripts, for tests
+}
+
+// cursor is how far one transcript was read.
+type cursor struct {
+	file os.FileInfo     // the file read, to notice a replaced one
+	off  int64           // the end of the last whole line read
+	runs map[string]bool // the ids of the Bash calls that run go test
+	last Tests
+}
+
+func (s *testScan) scan(dir string, since time.Time) Tests {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return Tests{}
@@ -54,9 +74,20 @@ func LastTests(dir string, since time.Time) Tests {
 		}
 	}
 	slices.SortStableFunc(files, func(a, b file) int { return a.mod.Compare(b.mod) })
+	if s.files == nil {
+		s.files = map[string]*cursor{}
+	}
 	var last Tests
 	for _, f := range files {
-		scanTests(f.path, &last)
+		c := s.files[f.path]
+		if c == nil {
+			c = &cursor{}
+			s.files[f.path] = c
+		}
+		s.read += c.advance(f.path)
+		if c.last != (Tests{}) {
+			last = c.last
+		}
 	}
 	return last
 }
@@ -71,37 +102,61 @@ type block struct {
 	Content   json.RawMessage          `json:"content"`
 }
 
-// scanTests reads one transcript and sets last to each test run it finds.
-func scanTests(path string, last *Tests) {
+// advance reads the whole lines of path appended since the last call and sets
+// last to each test run it finds; it returns the bytes read. A file that
+// shrank or is another file is read from the start.
+func (c *cursor) advance(path string) (n int64) {
 	f, err := os.Open(path)
 	if err != nil {
-		return
+		return 0
 	}
 	defer f.Close()
-	runs := map[string]bool{} // the ids of the Bash calls that run go test
+	info, err := f.Stat()
+	if err != nil {
+		return 0
+	}
+	if c.file == nil || !os.SameFile(c.file, info) || info.Size() < c.off {
+		*c = cursor{}
+	}
+	c.file = info
+	if c.runs == nil {
+		c.runs = map[string]bool{}
+	}
+	if _, err := f.Seek(c.off, io.SeekStart); err != nil {
+		return 0
+	}
 	br := bufio.NewReader(f)
 	for {
 		line, err := br.ReadBytes('\n')
-		if bytes.Contains(line, []byte(`"tool_`)) {
-			var l struct {
-				Message struct{ Content json.RawMessage } `json:"message"`
-			}
-			var blocks []block
-			if json.Unmarshal(line, &l) == nil && json.Unmarshal(l.Message.Content, &blocks) == nil {
-				for _, b := range blocks {
-					switch {
-					case b.Type == "tool_use" && b.Name == "Bash" && isTestRun(b.Input.Command):
-						runs[b.ID] = true
-					case b.Type == "tool_result" && runs[b.ToolUseID]:
-						if t := countTests(resultText(b.Content)); t.Total > 0 {
-							*last = t
-						}
-					}
-				}
-			}
+		n += int64(len(line))
+		if err != nil { // io.EOF included: a line without its newline is read again next time
+			return n
 		}
-		if err != nil { // io.EOF included
-			return
+		c.off += int64(len(line))
+		c.line(line)
+	}
+}
+
+// line records what one transcript line says about go test runs.
+func (c *cursor) line(line []byte) {
+	if !bytes.Contains(line, []byte(`"tool_`)) {
+		return
+	}
+	var l struct {
+		Message struct{ Content json.RawMessage } `json:"message"`
+	}
+	var blocks []block
+	if json.Unmarshal(line, &l) != nil || json.Unmarshal(l.Message.Content, &blocks) != nil {
+		return
+	}
+	for _, b := range blocks {
+		switch {
+		case b.Type == "tool_use" && b.Name == "Bash" && isTestRun(b.Input.Command):
+			c.runs[b.ID] = true
+		case b.Type == "tool_result" && c.runs[b.ToolUseID]:
+			if t := countTests(resultText(b.Content)); t.Total > 0 {
+				c.last = t
+			}
 		}
 	}
 }

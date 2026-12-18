@@ -107,3 +107,56 @@ func TestTranscriptDir(t *testing.T) {
 		}
 	}
 }
+
+func appendTranscript(t *testing.T, path, text string) {
+	t.Helper()
+	f, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	if _, err := f.WriteString(text); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// A scan reads only what was appended since the last one, and gives what
+// LastTests gives on the same transcript.
+func TestLastTestsScanReadsOnlyWhatWasAppended(t *testing.T) {
+	start := time.Date(2026, 12, 18, 10, 0, 0, 0, time.UTC)
+	dir := t.TempDir()
+	p := filepath.Join(dir, "s.jsonl")
+	writeTranscript(t, dir, "s.jsonl", start.Add(time.Minute), call(t, "1", "go test ./...", goOut))
+	var s testScan
+	check := func(step string, want Tests) {
+		t.Helper()
+		if got := s.scan(dir, start); got != want {
+			t.Errorf("%s: scan = %+v, want %+v", step, got, want)
+		}
+		if got := LastTests(dir, start); got != want {
+			t.Errorf("%s: LastTests = %+v, want %+v", step, got, want)
+		}
+	}
+	check("first", Tests{Passed: 2, Total: 3})
+	read := s.read
+
+	check("nothing new", Tests{Passed: 2, Total: 3})
+	if s.read != read {
+		t.Errorf("a scan with nothing new read %d bytes", s.read-read)
+	}
+
+	// The result of call 2 comes in two appends: its tool_use was in the part
+	// already read, and the result line is half written at first.
+	two := strings.SplitAfter(call(t, "2", "go test ./a", "ok  \texample.com/a\t0.1s\n"), "\n")
+	appendTranscript(t, p, two[0]+two[1][:10])
+	check("half a line", Tests{Passed: 2, Total: 3})
+	appendTranscript(t, p, two[1][10:])
+	check("the rest of the line", Tests{Passed: 1, Total: 1})
+	if want := read + int64(len(two[0])+10+len(two[1])); s.read != want {
+		t.Errorf("read %d bytes in all, want %d: each whole line once, the half line again", s.read, want)
+	}
+
+	// A file replaced by a shorter one is read from the start.
+	writeTranscript(t, dir, "s.jsonl", start.Add(2*time.Minute), call(t, "9", "go test ./...", goOut))
+	check("replaced", Tests{Passed: 2, Total: 3})
+}

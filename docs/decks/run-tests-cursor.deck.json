@@ -1,0 +1,28 @@
+{
+  "title": "Run tests cursor",
+  "lang": "es",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · #463", "title": "Contar los tests sin releer todo el transcript", "lede": "Cada evento del agente lee solo lo que el agente escribió desde el evento anterior.", "note": "Qué cambia: core gasta menos tiempo por evento en sesiones largas."},
+    {"layout": "cards", "eyebrow": "El problema", "title": "Cada evento relee el transcript entero", "items": [
+      {"title": "Archivos grandes", "text": "Un transcript largo puede tener decenas de MB.", "tone": "warn"},
+      {"title": "Muchos eventos", "text": "Mientras el agente trabaja, llegan eventos a menudo.", "tone": "warn"},
+      {"title": "Coste creciente", "text": "Cada evento cuesta más cuanto más larga es la sesión.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "Cómo funciona", "title": "Un marcador por archivo", "items": [
+      {"title": "Recordar hasta dónde", "text": "Por cada transcript se guarda el byte hasta el que se leyó."},
+      {"title": "Leer solo lo nuevo", "text": "El siguiente evento sigue desde ese byte, solo con líneas completas.", "tone": "good"},
+      {"title": "Empezar de nuevo si cambia", "text": "Si el archivo encoge o es otro, se lee desde el principio."}
+    ]},
+    {"layout": "timeline", "eyebrow": "Un ejemplo", "title": "Un agente que corre go test dos veces", "items": [
+      {"tag": "10:00", "title": "Primer evento", "text": "Lee el transcript entero: 6/9 paquetes pasan."},
+      {"tag": "10:01", "title": "Evento sin líneas nuevas", "text": "No lee ningún byte.", "tone": "good"},
+      {"tag": "10:05", "title": "Llega el resultado de go test", "text": "Lee solo las líneas nuevas: 9/9.", "tone": "good"}
+    ]},
+    {"layout": "table", "eyebrow": "Decisiones", "title": "Por qué se hace así", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
+      ["El marcador vive en Track, uno por ejecución", "Track ya sigue una sola ejecución", "Un estado global en Runner"],
+      ["LastTests usa el mismo lector, recién creado", "Así los dos dan lo mismo", "Dos lectores distintos"],
+      ["Una línea a medias se relee luego", "El agente puede estar escribiéndola", "Partirla y perder el resultado"]
+    ]},
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Un PR con su test en rojo primero", "lede": "El test cuenta los bytes leídos: el segundo evento debe leer cero."}
+  ]
+}
