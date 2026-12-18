@@ -3,7 +3,9 @@ package main
 import (
 	"errors"
 	"fmt"
+	"path/filepath"
 
+	"github.com/alvaroofernaandez/aval/internal/agent/guard"
 	"github.com/alvaroofernaandez/aval/internal/core/secrets"
 	"github.com/alvaroofernaandez/aval/internal/i18n"
 )
@@ -25,7 +27,8 @@ func secretsPush(args []string, c cmdIO, d secretsDeps) error {
 		return newUsage(secretsUsage)
 	}
 	root := secrets.ProjectRoot(d.dir)
-	target, ok := pushTarget(args, root)
+	targets := dokployTargetsPath(c.env, d.home)
+	target, ok := pushTarget(args, targets, root)
 	if !ok {
 		return newUsage(secretsUsage)
 	}
@@ -50,7 +53,7 @@ func secretsPush(args []string, c cmdIO, d secretsDeps) error {
 	if err != nil {
 		return pushError(c, d, app, err)
 	}
-	_ = secrets.SaveDokployTarget(root, target) // a convenience for the next push: failing to keep it loses nothing
+	_ = secrets.SaveDokployTarget(targets, root, target) // a convenience for the next push: failing to keep it loses nothing
 	for _, v := range vars {
 		fmt.Fprintln(c.stdout, v)
 	}
@@ -84,9 +87,9 @@ func pushError(c cmdIO, d secretsDeps, app string, err error) error {
 
 // pushTarget is the target of `push dokploy --url URL --app ID`, or without
 // both flags the one the project recorded; false is a usage error.
-func pushTarget(args []string, root string) (secrets.DokployTarget, bool) {
+func pushTarget(args []string, targets, root string) (secrets.DokployTarget, bool) {
 	if len(args) == 1 && args[0] == "dokploy" {
-		t, err := secrets.LoadDokployTarget(root)
+		t, err := secrets.LoadDokployTarget(targets, root)
 		return t, err == nil
 	}
 	flags := map[string]string{}
@@ -98,4 +101,9 @@ func pushTarget(args []string, root string) (secrets.DokployTarget, bool) {
 	}
 	t := secrets.DokployTarget{URL: flags["--url"], App: flags["--app"]}
 	return t, len(args) == 5 && args[0] == "dokploy" && t.URL != "" && t.App != ""
+}
+
+// dokployTargetsPath is the private file of recorded push targets, by repo root.
+func dokployTargetsPath(getenv func(string) string, home string) string {
+	return filepath.Join(filepath.Dir(guard.AllowPath(getenv, home)), "dokploy.targets")
 }

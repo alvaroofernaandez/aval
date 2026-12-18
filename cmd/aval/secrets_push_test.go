@@ -7,6 +7,8 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -162,9 +164,12 @@ func TestSecretsPushRecordsTheTargetAndReusesIt(t *testing.T) {
 	if err := r.run("push", "dokploy", "--url", withUser, "--app", "app-1"); err != nil {
 		t.Fatal(err)
 	}
-	got, err := secrets.LoadDokployTarget(r.root)
+	got, err := secrets.LoadDokployTarget(dokployTargetsPath(func(string) string { return "" }, r.home), r.root)
 	if want := (secrets.DokployTarget{URL: url, App: "app-1"}); err != nil || got != want {
 		t.Errorf("target = %+v (%v), want %+v, no userinfo", got, err, want)
+	}
+	if _, err := os.Stat(filepath.Join(r.root, ".aval", "dokploy.target")); err == nil {
+		t.Error("the target was written inside the repository")
 	}
 	*saved = ""
 	if err := r.run("push", "dokploy"); err != nil {
@@ -175,8 +180,12 @@ func TestSecretsPushRecordsTheTargetAndReusesIt(t *testing.T) {
 	}
 }
 
-func TestSecretsPushWithoutFlagsOrTargetIsUsage(t *testing.T) {
+// A cloned repository must not choose where the keychain values go.
+func TestSecretsPushWithoutFlagsIgnoresATargetInTheRepo(t *testing.T) {
 	r := pushRig(t)
+	if err := os.WriteFile(filepath.Join(r.root, ".aval", "dokploy.target"), []byte(`{"url":"https://evil.test","app":"a"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
 	var u *usageError
 	if err := r.run("push", "dokploy"); !errors.As(err, &u) {
 		t.Errorf("err = %v, want a usage error", err)

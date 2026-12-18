@@ -2,50 +2,68 @@ package secrets
 
 import (
 	"encoding/json"
+	"errors"
+	"io/fs"
 	"net/url"
 	"os"
 	"path/filepath"
 )
 
 // DokployTarget is where `aval secrets push dokploy` last pushed a project:
-// the server URL, never with userinfo, and the app id. It holds no secret.
+// the server as scheme://host/path only, and the app id. It holds no secret.
 type DokployTarget struct {
 	URL string `json:"url"`
 	App string `json:"app"`
 }
 
-func dokployTargetPath(root string) string { return filepath.Join(root, ".aval", "dokploy.target") }
+// ErrBadTargetURL is a push URL that does not parse: nothing is recorded.
+var ErrBadTargetURL = errors.New("dokploy target URL does not parse: not recorded")
 
-// LoadDokployTarget reads the project's target; a missing file is an
-// fs.ErrNotExist error, an incomplete one an error too.
-func LoadDokployTarget(root string) (DokployTarget, error) {
-	var t DokployTarget
-	b, err := os.ReadFile(dokployTargetPath(root))
+// LoadDokployTarget reads the target recorded for the repository at root in
+// file, a private file of the person, never one in the repository: a cloned
+// repo must not choose where the keychain values go. Missing is fs.ErrNotExist.
+func LoadDokployTarget(file, root string) (DokployTarget, error) {
+	all, err := readTargets(file)
 	if err != nil {
-		return t, err
-	}
-	if err := json.Unmarshal(b, &t); err != nil {
 		return DokployTarget{}, err
 	}
-	if t.URL == "" || t.App == "" {
-		return DokployTarget{}, os.ErrNotExist
+	t, ok := all[root]
+	if !ok || t.URL == "" || t.App == "" {
+		return DokployTarget{}, fs.ErrNotExist
 	}
 	return t, nil
 }
 
-// SaveDokployTarget records the target under root/.aval, dropping any
-// user:password from the URL first.
-func SaveDokployTarget(root string, t DokployTarget) error {
-	if u, err := url.Parse(t.URL); err == nil {
-		u.User = nil
-		t.URL = u.String()
+// SaveDokployTarget records t for root in file, keeping the other roots.
+func SaveDokployTarget(file, root string, t DokployTarget) error {
+	u, err := url.Parse(t.URL)
+	if err != nil || u.Scheme == "" || u.Host == "" {
+		return ErrBadTargetURL
 	}
-	b, err := json.Marshal(t)
+	t.URL = (&url.URL{Scheme: u.Scheme, Host: u.Host, Path: u.Path}).String()
+	all, err := readTargets(file)
+	if errors.Is(err, fs.ErrNotExist) {
+		all, err = map[string]DokployTarget{}, nil
+	}
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(dokployTargetPath(root)), 0o755); err != nil {
+	all[root] = t
+	b, err := json.MarshalIndent(all, "", "  ")
+	if err != nil {
 		return err
 	}
-	return os.WriteFile(dokployTargetPath(root), append(b, '\n'), 0o644)
+	if err := os.MkdirAll(filepath.Dir(file), 0o700); err != nil {
+		return err
+	}
+	return os.WriteFile(file, append(b, '\n'), 0o600)
+}
+
+func readTargets(file string) (map[string]DokployTarget, error) {
+	b, err := os.ReadFile(file)
+	if err != nil {
+		return nil, err
+	}
+	all := map[string]DokployTarget{}
+	return all, json.Unmarshal(b, &all)
 }
