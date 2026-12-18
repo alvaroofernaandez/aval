@@ -22,7 +22,7 @@ type Conn struct {
 // Dial connects to the socket at path and shakes hands. A core that speaks
 // another protocol version returns an error matching api.ErrVersion.
 func Dial(path string) (*Conn, error) {
-	c, err := net.Dial("unix", path)
+	c, err := dial(path)
 	if err != nil {
 		return nil, err
 	}

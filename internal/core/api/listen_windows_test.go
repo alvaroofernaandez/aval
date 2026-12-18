@@ -38,7 +38,7 @@ func TestListenOpensAPipeThisUserCanDial(t *testing.T) {
 	if got, _ := bufio.NewReader(c).ReadString('\n'); got != "{\"hello\":1}\n" {
 		t.Errorf("echo = %q", got)
 	}
-	sid, err := userSID()
+	sid, err := UserSID()
 	if err != nil || !strings.HasPrefix(sid, "S-1-") || pipeSDDL(sid) != "D:P(A;;GA;;;"+sid+")" {
 		t.Errorf("sid %q (%v), sddl %q", sid, err, pipeSDDL(sid))
 	}
