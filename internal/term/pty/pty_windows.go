@@ -239,9 +239,12 @@ func (p *conPty) ExitCode() int {
 	}
 }
 
+// killedCode is the exit code of a killed program: 128 plus SIGKILL, as on unix.
+const killedCode = 137
+
 // Kill ends the job, children included, even after the program itself exited.
 func (p *conPty) Kill() error {
-	return windows.TerminateJobObject(p.job, 1)
+	return windows.TerminateJobObject(p.job, killedCode)
 }
 
 // Close ends the program if it still runs and releases the console, both pipes

@@ -17,8 +17,8 @@ type Pty interface {
 	Resize(rows, cols uint16) error
 	// Wait blocks until the program exits and reaps it.
 	Wait() error
-	// Kill ends the program and every process it started; the PTY stays
-	// open until Close.
+	// Kill ends the program and every process it started while the program
+	// runs (exit code 137); the PTY stays open until Close.
 	Kill() error
 	// ExitCode is the program's exit status once Wait returned: its exit
 	// code, or 128 plus the signal that ended it; -1 when unknown.
