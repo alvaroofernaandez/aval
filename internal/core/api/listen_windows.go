@@ -11,7 +11,7 @@ import (
 // grants the current user only, and go-winio creates it with
 // PIPE_REJECT_REMOTE_CLIENTS: that replaces the unix peer uid check.
 func listen(path string) (net.Listener, error) {
-	sid, err := userSID()
+	sid, err := UserSID()
 	if err != nil {
 		return nil, err
 	}
@@ -21,8 +21,8 @@ func listen(path string) (net.Listener, error) {
 // pipeSDDL is a protected DACL with one entry: generic all for sid.
 func pipeSDDL(sid string) string { return "D:P(A;;GA;;;" + sid + ")" }
 
-// userSID is the current process user's SID, as S-1-5-...
-func userSID() (string, error) {
+// UserSID is the current process user's SID, as S-1-5-...
+func UserSID() (string, error) {
 	u, err := windows.GetCurrentProcessToken().GetTokenUser()
 	if err != nil {
 		return "", err
@@ -33,12 +33,3 @@ func userSID() (string, error) {
 // connPeerUID has no uid on Windows: the pipe's DACL already admitted only
 // this user.
 func connPeerUID(net.Conn) (int, error) { return -1, errNoPeerCred }
-
-// PipePath is the default core endpoint on Windows, one per user.
-func PipePath() (string, error) {
-	sid, err := userSID()
-	if err != nil {
-		return "", err
-	}
-	return `\\.\pipe\aval-core-` + sid, nil
-}
