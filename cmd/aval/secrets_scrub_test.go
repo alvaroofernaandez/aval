@@ -21,6 +21,11 @@ func TestMain(m *testing.M) {
 	if os.Getenv("AVAL_SCRUB_CHILD") == "" {
 		os.Exit(m.Run())
 	}
+	if os.Getenv("AVAL_SCRUB_CHILD") == "acp" { // an agent that lives until its stdin closes
+		_ = os.WriteFile(os.Getenv("AVAL_CHILD_PID"), []byte(strconv.Itoa(os.Getpid())), 0o600)
+		_, _ = io.Copy(io.Discard, os.Stdin)
+		os.Exit(0)
+	}
 	if os.Getenv("AVAL_SCRUB_CHILD") == "wait" {
 		sig := make(chan os.Signal, 1)
 		signal.Notify(sig, os.Interrupt)
