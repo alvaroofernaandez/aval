@@ -25,13 +25,13 @@ aval-desktop#5 and the hub settings.
 
 ## Tasks
 
-- [ ] **T1** `agentstate`: `Config.DND()`, `NewConfig`, `Format`, `Dispatcher.SetConfig`.
+- [x] **T1** `agentstate`: `Config.DND()`, `NewConfig`, `Format`, `Dispatcher.SetConfig`.
   - RED: round trip `ParseConfig(Format(c)) == c` (sound on/off, custom names, no DND, DND past midnight); `NewConfig` with `blocked "../x"` is a `*KeyError` with `Key "sound.blocked"`; `SetConfig` during `Transition` under `-race`.
-- [ ] **T2** `api`: `notify.get`, `notify.set`, `Options.NotifyPath`, `Options.NotifySave`.
+- [x] **T2** `api`: `notify.get`, `notify.set`, `Options.NotifyPath`, `Options.NotifySave`.
   - RED: `unknown method "notify.get"`. Set then get round trip; bad name is `bad_request` naming `sound.blocked` and `NotifySave` is not called; after set with sound on, a fake `Sounder` plays for the next `blocked`, after sound off it does not.
-- [ ] **T3** `cmd/aval`: `saveNotifyConfig` (atomic, `0600`), wired in `serveCore`.
+- [x] **T3** `cmd/aval`: `saveNotifyConfig` (atomic, `0600`), wired in `serveCore`.
   - RED: save then `loadNotifyConfig` returns the same config (restart test); a refused save leaves the file byte-identical.
-- [ ] **T4** docs: `docs/core-protocol.md` documents both methods and drops "read once at start"; `config/aval/notify.toml` header says the protocol may rewrite it and comments are not kept then.
+- [x] **T4** docs: `docs/core-protocol.md` documents both methods and drops "read once at start"; `config/aval/notify.toml` header says the protocol may rewrite it and comments are not kept then.
 
 One PR, commit per task.
 
