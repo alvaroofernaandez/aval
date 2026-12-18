@@ -9,15 +9,21 @@ An agent conversation over ACP (`aval acp`) is not on this socket; its profile i
 
 ## Transport
 
-The transport is a unix socket, not stdio; see the [2026-12-10 amendment to ADR 0008](adr/0008-process-boundary-core-memory-desktop.md#2026-12-10).
+The transport is a unix socket, or a named pipe on Windows, never stdio; see the [2026-12-10](adr/0008-process-boundary-core-memory-desktop.md#2026-12-10) and [2026-12-18](adr/0008-process-boundary-core-memory-desktop.md#2026-12-18) amendments to ADR 0008.
 
 - A unix socket, mode `0600`: `$XDG_RUNTIME_DIR/aval/core.sock` when that variable is an
   absolute path, else `core.sock` in the state dir (`$XDG_STATE_HOME/aval/core/`, by
-  default `~/.local/state/aval/core/`). Windows named pipes are not built.
-- Only the user who runs the core may connect: the server reads the peer's uid
+  default `~/.local/state/aval/core/`).
+- On Windows, a named pipe in byte mode: `\\.\pipe\aval-core-<user SID>`, one per
+  user; `--socket` takes a pipe path there.
+- Only the user who runs the core may connect. On unix the server reads the peer's uid
   (`SO_PEERCRED` on Linux, `LOCAL_PEERCRED` on macOS) and answers anyone else with the
-  `peer` error, then closes.
-- One instance per state dir: the core holds an exclusive lock on `core.lock` there.
+  `peer` error, then closes. On Windows the pipe's DACL (`D:P(A;;GA;;;<SID>)`) admits the
+  current user only and remote clients are rejected, so `peer` is never sent there; a
+  client refuses a pipe whose server process runs as another user, because the
+  predictable name could be created first by someone else.
+- One instance per state dir: the core holds an exclusive lock on `core.lock` there
+  (`flock` on unix, `LockFileEx` on Windows).
 - UTF-8 JSON, one object per line, `\n` terminated, at most 1 MiB per line.
 
 ## Messages

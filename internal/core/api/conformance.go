@@ -124,8 +124,8 @@ func runCase(o ConformanceOptions, tmp string, raw []byte) (err error) {
 	if err := os.WriteFile(caseFile, raw, 0o600); err != nil {
 		return err
 	}
-	sock := filepath.Join(tmp, "c.sock")
-	ln, err := net.Listen("unix", sock)
+	sock := conformanceEndpoint(tmp)
+	ln, err := listen(sock)
 	if err != nil {
 		return err
 	}

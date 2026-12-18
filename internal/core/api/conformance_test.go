@@ -1,5 +1,3 @@
-//go:build unix
-
 package api_test
 
 import (
@@ -7,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net"
 	"os"
 	"testing"
 
@@ -162,7 +159,7 @@ func TestConformanceClientHelper(t *testing.T) {
 // double of a client that skips the handshake version check.
 func blindDial(t *testing.T, sock string) {
 	t.Helper()
-	c, err := net.Dial("unix", sock)
+	c, err := rawDial(sock)
 	if err != nil {
 		t.Fatal(err)
 	}

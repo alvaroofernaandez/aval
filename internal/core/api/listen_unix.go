@@ -29,6 +29,9 @@ func listen(path string) (net.Listener, error) {
 	return ln, nil
 }
 
+// conformanceEndpoint is the socket a conformance case listens on, in tmp.
+func conformanceEndpoint(tmp string) string { return filepath.Join(tmp, "c.sock") }
+
 // connPeerUID is the uid at the other end of a unix socket connection.
 func connPeerUID(c net.Conn) (int, error) {
 	uc, ok := c.(*net.UnixConn)
