@@ -1,0 +1,44 @@
+{
+  "title": "Perfil de conversación ACP",
+  "lang": "es",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · #418", "title": "aval desktop podrá conversar con un agente", "lede": "Dejamos escrito qué mensajes ACP puede esperar el desktop de `aval acp` y hacemos que el proxy los respete, con tests.", "note": "Lo que cambia: el desktop deja de adivinar qué le llega."},
+    {"layout": "statement", "eyebrow": "Primero, una palabra", "title": "ACP es el idioma entre un editor y un agente", "lede": "Mensajes JSON, uno por línea: el editor pide un turno y el agente responde con texto, llamadas a herramientas y peticiones de permiso."},
+    {"layout": "cards", "eyebrow": "El problema", "title": "Hoy el desktop no tiene un contrato en que apoyarse", "items": [
+      {"title": "Nada escrito", "text": "Ningún documento dice qué mensajes llegan ni con qué campos.", "tone": "warn"},
+      {"title": "El relevo es invisible", "text": "Cuando el proxy cambia la sesión del agente solo deja una línea en stderr.", "tone": "warn"},
+      {"title": "Sin probar con un agente real", "text": "El proxy salió marcado como no verificado (ADR 0017).", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "La solución", "title": "Cuatro piezas, en dos PRs", "items": [
+      {"title": "Aviso de relevo", "text": "El proxy envía `_aval/relay` al cliente cuando cambia de sesión.", "tone": "good"},
+      {"title": "Replay de capturas", "text": "Líneas de ejemplo pasan por el proxy y llegan intactas, `_meta` incluido."},
+      {"title": "Sin procesos huérfanos", "text": "Un test comprueba que el agente muere al cerrarse stdin."},
+      {"title": "El perfil por escrito", "text": "`docs/acp-conversation.md`, cada fila marcada observada o hipótesis."}
+    ]},
+    {"layout": "timeline", "eyebrow": "Un ejemplo", "title": "Un relevo visto desde el desktop", "items": [
+      {"tag": "turno 12", "title": "El contexto pasa del umbral", "text": "El proxy marca que toca relevar antes del siguiente turno."},
+      {"tag": "turno 13", "title": "Nueva sesión del agente", "text": "El desktop recibe `_aval/relay` con from, to y tokens.", "tone": "good"},
+      {"tag": "turno 13", "title": "La conversación sigue", "text": "Las actualizaciones siguen llegando con el mismo sessionId de siempre."}
+    ]},
+    {"layout": "section", "eyebrow": "Parte dos", "title": "Por dentro: cómo se construye", "lede": "Qué toca, qué se decidió y qué queda sin verificar."},
+    {"layout": "table", "eyebrow": "Decisiones", "title": "Por qué se hace así", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
+      ["Código ahora, spike real después", "El único agente ACP instalado (gemini) no tiene credenciales", "Bloquear la issue hasta autenticar"],
+      ["Fixtures escritas a mano y marcadas", "No hay captura real; no se finge una", "Llamarlas capturas"],
+      ["Comparar JSON, no bytes", "El proxy reordena las claves de primer nivel al reescribir sessionId", "Exigir bytes idénticos"],
+      ["Extensión `_aval/relay`", "ACP reserva los nombres con `_` para extensiones; un cliente la puede ignorar", "Un campo nuevo en session/update"]
+    ]},
+    {"layout": "table", "eyebrow": "Mapa", "title": "Dónde vive cada parte", "columns": ["Parte", "Dónde"], "rows": [
+      ["Aviso de relevo", "internal/relay/adapter/acp/proxy.go"],
+      ["Replay y fixtures", "acp/replay_test.go, acp/testdata/*.jsonl"],
+      ["Vida del proceso", "cmd/aval/acp_test.go"],
+      ["Perfil", "docs/acp-conversation.md, enlaces en cli.md y core-protocol.md"],
+      ["Enmienda", "docs/adr/0017 · Amendments"]
+    ]},
+    {"layout": "checklist", "eyebrow": "Sin verificar", "title": "Lo que queda marcado como hipótesis", "items": [
+      {"title": "Formas reales de cada agente", "text": "Solo el initialize de gemini se observó.", "tone": "warn"},
+      {"title": "Anidado de sub-agentes", "text": "Se cree que va en `_meta`; nadie lo ha visto aún.", "tone": "warn"},
+      {"title": "Spike A1", "text": "Pasa a una issue nueva para cuando haya un agente autenticado."}
+    ]},
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Empezar por el aviso de relevo", "lede": "Test en rojo: un relevo forzado no envía `_aval/relay`."}
+  ]
+}
