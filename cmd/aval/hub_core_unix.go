@@ -93,7 +93,7 @@ func hubHooks(home, cwd string) []api.Hook {
 		}
 		for _, g := range cfg.Hooks {
 			for _, h := range g.Handlers {
-				out = append(out, api.Hook{Event: g.Event, Matcher: g.Matcher, Command: h.Command, Source: f[0]})
+				out = append(out, api.Hook{Event: g.Event, Matcher: g.Matcher, Type: h.Type, Command: h.Command, Source: f[0]})
 			}
 		}
 	}

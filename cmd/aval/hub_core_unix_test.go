@@ -213,21 +213,22 @@ func TestCoreHooksLsListsUserProjectAndLocalHooks(t *testing.T) {
 	repo, home, env := hubReadsFixture(t)
 	writeFile(t, filepath.Join(home, ".claude", "settings.json"), `{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"aval hook stop"}]}],"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","command":"aval hook guard"},{"type":"command","command":"aval hook rtk"}]}]}}`)
 	writeFile(t, filepath.Join(repo, ".claude", "settings.json"), hookSettings("PostToolUse", "Edit", "gofmt -l ."))
-	writeFile(t, filepath.Join(repo, ".claude", "settings.local.json"), hookSettings("SessionStart", "", "aval notes"))
+	writeFile(t, filepath.Join(repo, ".claude", "settings.local.json"), `{"hooks":{"SessionStart":[{"hooks":[{"type":"command","command":"aval notes"},{"type":"prompt","prompt":"Read the notes."}]}]}}`)
 	c := hubCore(t, env, secrets.NewMemory())
 
 	user := []api.Hook{
-		{Event: "PreToolUse", Matcher: "Bash", Command: "aval hook guard", Source: "user"},
-		{Event: "PreToolUse", Matcher: "Bash", Command: "aval hook rtk", Source: "user"},
-		{Event: "Stop", Command: "aval hook stop", Source: "user"},
+		{Event: "PreToolUse", Matcher: "Bash", Type: "command", Command: "aval hook guard", Source: "user"},
+		{Event: "PreToolUse", Matcher: "Bash", Type: "command", Command: "aval hook rtk", Source: "user"},
+		{Event: "Stop", Type: "command", Command: "aval hook stop", Source: "user"},
 	}
 	var got []api.Hook
 	if err := c.Call("hooks.ls", api.CwdParams{Cwd: filepath.Join(repo, ".aval")}, &got); err != nil {
 		t.Fatal(err)
 	}
 	want := append(append([]api.Hook{}, user...),
-		api.Hook{Event: "PostToolUse", Matcher: "Edit", Command: "gofmt -l .", Source: "project"},
-		api.Hook{Event: "SessionStart", Command: "aval notes", Source: "local"})
+		api.Hook{Event: "PostToolUse", Matcher: "Edit", Type: "command", Command: "gofmt -l .", Source: "project"},
+		api.Hook{Event: "SessionStart", Type: "command", Command: "aval notes", Source: "local"},
+		api.Hook{Event: "SessionStart", Type: "prompt", Source: "local"})
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("hooks.ls in the repo = %+v\nwant %+v", got, want)
 	}

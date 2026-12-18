@@ -11,8 +11,8 @@
     {"send": {"id": "@b", "result": {"current": "0.7.0", "latest": "0.8.0", "channel": "stable", "checked": "2026-12-18T09:30:00Z"}}},
     {"recv": {"id": "@c", "method": "hooks.ls", "params": {"cwd": "/work/repo"}}},
     {"send": {"id": "@c", "result": [
-      {"event": "PreToolUse", "matcher": "Bash", "command": "aval hook guard", "source": "user"},
-      {"event": "SessionStart", "matcher": "", "command": "aval notes", "source": "local"}
+      {"event": "PreToolUse", "matcher": "Bash", "type": "command", "command": "aval hook guard", "source": "user"},
+      {"event": "SessionStart", "matcher": "", "type": "command", "command": "aval notes", "source": "local"}
     ]}},
     {"close": true}
   ],
@@ -20,8 +20,8 @@
     {"connect": "ok"},
     {"result": {"current": "0.7.0", "latest": "0.8.0", "channel": "stable", "checked": "2026-12-18T09:30:00Z"}},
     {"result": [
-      {"event": "PreToolUse", "matcher": "Bash", "command": "aval hook guard", "source": "user"},
-      {"event": "SessionStart", "matcher": "", "command": "aval notes", "source": "local"}
+      {"event": "PreToolUse", "matcher": "Bash", "type": "command", "command": "aval hook guard", "source": "user"},
+      {"event": "SessionStart", "matcher": "", "type": "command", "command": "aval notes", "source": "local"}
     ]}
   ]
 }

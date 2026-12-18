@@ -137,11 +137,11 @@ func TestHubHooksAnswerTheSourcesHooksForCwd(t *testing.T) {
 	c := dial(t, start(t, api.Options{Hub: api.Hub{
 		Hooks: func(cwd string) []api.Hook {
 			asked = append(asked, cwd)
-			return []api.Hook{{Event: "PreToolUse", Matcher: "Bash", Command: "aval hook guard", Source: "user"}}
+			return []api.Hook{{Event: "PreToolUse", Matcher: "Bash", Type: "command", Command: "aval hook guard", Source: "user"}}
 		},
 	}}))
 	var raw json.RawMessage
-	if err := c.Call("hooks.ls", api.CwdParams{Cwd: "/repo"}, &raw); err != nil || string(raw) != `[{"event":"PreToolUse","matcher":"Bash","command":"aval hook guard","source":"user"}]` || !reflect.DeepEqual(asked, []string{"/repo"}) {
+	if err := c.Call("hooks.ls", api.CwdParams{Cwd: "/repo"}, &raw); err != nil || string(raw) != `[{"event":"PreToolUse","matcher":"Bash","type":"command","command":"aval hook guard","source":"user"}]` || !reflect.DeepEqual(asked, []string{"/repo"}) {
 		t.Errorf("hooks.ls = %s (%v) asked %q, want the source's hooks for /repo", raw, err, asked)
 	}
 	if err := c.Call("hooks.ls", api.CwdParams{Cwd: "repo"}, nil); !errors.Is(err, api.ErrBadRequest) {

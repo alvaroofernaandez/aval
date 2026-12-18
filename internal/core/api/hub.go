@@ -101,11 +101,13 @@ type UpdateCheck struct {
 	Checked time.Time `json:"checked,omitzero"`
 }
 
-// Hook is one hook handler Claude Code runs. Source is the settings file it
-// comes from: user, project or local.
+// Hook is one hook handler Claude Code runs. Type is the handler's kind as
+// written (command, prompt, ...); Command is "" for one that runs no command.
+// Source is the settings file it comes from: user, project or local.
 type Hook struct {
 	Event   string `json:"event"`
 	Matcher string `json:"matcher"`
+	Type    string `json:"type"`
 	Command string `json:"command"`
 	Source  string `json:"source"`
 }
