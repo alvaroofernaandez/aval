@@ -9,9 +9,9 @@ Two chained PRs: `feat/core-decks-01` > `-02`. Worktree `.claude/worktrees/core-
 ## Design
 
 - `internal/deck` stays a leaf. `api.Options` gets two seams wired in
-  `cmd/aval`: `DeckCheck(spec string) ([]DeckProblem, error)` and
-  `DeckBuild(spec, pdf string, step func(string)) ([]DeckProblem, error)`. A
-  non-empty problem list is the spec's fault (`bad_request`), and an error is
+  `cmd/aval`: `DeckCheck(r io.Reader) []DeckProblem` (nil for a valid spec)
+  and `DeckBuild(spec, pdf string, step func(string)) ([]DeckProblem, error)`.
+  A non-empty problem list is the spec's fault (`bad_request`), and an error is
   `internal`.
 - `api.Error` gains `Data any` (`data`, omitted when nil), additive within
   version 1.

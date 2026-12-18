@@ -94,7 +94,7 @@ func deckProblems(r io.Reader) []api.DeckProblem {
 		return nil
 	}
 	var se *deck.SpecError
-	if !errors.As(err, &se) {
+	if !errors.As(err, &se) || len(se.Problems) == 0 { // an empty SpecError still fails the spec
 		return []api.DeckProblem{{Text: err.Error()}}
 	}
 	problems := make([]api.DeckProblem, len(se.Problems))
