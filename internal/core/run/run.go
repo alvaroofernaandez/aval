@@ -146,6 +146,7 @@ func (r *Runner) Track(ctx context.Context, id string) error {
 	defer cancel()
 	var mu sync.Mutex
 	var failed error
+	var scan testScan // reads only what the transcripts gained since the last event
 	on := func(ev Event) {
 		mu.Lock()
 		defer mu.Unlock()
@@ -153,7 +154,7 @@ func (r *Runner) Track(ctx context.Context, id string) error {
 		if err == nil && cur.State.Active() {
 			was := cur
 			cur.State = next(cur.State, ev)
-			if t := r.tests(cur); t != (Tests{}) {
+			if t := r.tests(&scan, cur); t != (Tests{}) {
 				cur.Tests = t
 			}
 			if cur != was {
@@ -178,11 +179,11 @@ func (r *Runner) Track(ctx context.Context, id string) error {
 }
 
 // tests is the agent's last test run in its transcripts; zero when none.
-func (r *Runner) tests(run Run) Tests {
+func (r *Runner) tests(scan *testScan, run Run) Tests {
 	if r.Transcripts == "" || run.Path == "" {
 		return Tests{}
 	}
-	return LastTests(TranscriptDir(r.Transcripts, run.Path), run.Started)
+	return scan.scan(TranscriptDir(r.Transcripts, run.Path), run.Started)
 }
 
 func (r *Runner) notify(run Run) error {
