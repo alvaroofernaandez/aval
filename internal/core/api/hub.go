@@ -24,6 +24,9 @@ type Hub struct {
 	// RelayStatus is the object `aval relay status --json` prints from cwd;
 	// cwd "" leaves out repo and paused, which belong to a project.
 	RelayStatus func(cwd string) (json.RawMessage, error)
+	// RelayLog is the rows `aval relay log --json` prints, oldest first; with
+	// cwd, only the relays that ran in the repository holding it.
+	RelayLog func(cwd string) (json.RawMessage, error)
 	// Doctor is `aval doctor --json` without --fix or --security; its error is
 	// one the checks could not start with, such as no aval repository.
 	Doctor func() ([]doctor.Result, error)

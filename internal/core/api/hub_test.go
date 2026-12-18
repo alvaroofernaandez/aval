@@ -101,7 +101,7 @@ func TestHubReadsRefuseARelativeCwd(t *testing.T) {
 		GuardLevels: func(string) api.GuardLevels { return api.GuardLevels{} },
 		RelayStatus: func(string) (json.RawMessage, error) { return json.RawMessage(`{}`), nil },
 	}}))
-	for _, m := range []string{"guard.levels", "relay.status", "notes.ls"} {
+	for _, m := range []string{"guard.levels", "relay.status", "relay.log", "notes.ls"} {
 		if err := c.Call(m, api.CwdParams{Cwd: "repo"}, nil); !errors.Is(err, api.ErrBadRequest) {
 			t.Errorf("%s with a relative cwd: %v, want bad_request", m, err)
 		}

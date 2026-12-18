@@ -19,6 +19,7 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/core/client"
 	"github.com/alvaroofernaandez/aval/internal/core/secrets"
 	"github.com/alvaroofernaandez/aval/internal/devmode"
+	"github.com/alvaroofernaandez/aval/internal/relay/adapter/statefs"
 	"github.com/alvaroofernaandez/aval/internal/testenv"
 )
 
@@ -41,6 +42,43 @@ func hubCore(t *testing.T, env map[string]string, store secrets.Store) *client.C
 	}
 	t.Cleanup(func() { c.Close() })
 	return c
+}
+
+func TestCoreRelayLogFiltersByProjectAndAgreesWithRelayLogJSON(t *testing.T) {
+	env := map[string]string{"HOME": t.TempDir(), "XDG_STATE_HOME": t.TempDir()}
+	c := hubCore(t, env, secrets.NewMemory())
+	store, ok := relayStore(envMap(withHomeVars(env)))
+	if !ok {
+		t.Fatal("no relay store")
+	}
+	mine, other := t.TempDir(), t.TempDir()
+	at := time.Date(2026, 12, 18, 10, 0, 0, 0, time.UTC)
+	for i, repo := range []string{mine, other, mine} {
+		if err := store.AppendMetric(statefs.Metric{At: at.Add(time.Duration(i) * time.Minute), Trigger: "auto", Action: "replace", Repo: repo}); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	var all []map[string]any
+	if err := c.Call("relay.log", nil, &all); err != nil {
+		t.Fatal(err)
+	}
+	r := runIn(t, env, "", "relay", "log", "--json")
+	var cli []map[string]any
+	if err := json.Unmarshal([]byte(r.stdout), &cli); err != nil || r.code != 0 {
+		t.Fatalf("relay log --json: exit %d, %q (%v)", r.code, r.stdout, err)
+	}
+	if len(all) != 3 || !reflect.DeepEqual(all, cli) {
+		t.Errorf("relay.log = %v\nCLI      = %v", all, cli)
+	}
+
+	var scoped []map[string]any
+	if err := c.Call("relay.log", api.CwdParams{Cwd: mine}, &scoped); err != nil {
+		t.Fatal(err)
+	}
+	if len(scoped) != 2 || scoped[0]["repo"] != mine || scoped[1]["repo"] != mine {
+		t.Errorf("relay.log {cwd: mine} = %v, want the two rows of %s", scoped, mine)
+	}
 }
 
 func TestCoreRelayStatusAgreesWithRelayStatusJSON(t *testing.T) {
@@ -224,7 +262,7 @@ func TestHubReadOnlyLeavesHomeAndRepoByteIdentical(t *testing.T) {
 	c := hubCore(t, env, store)
 	before := snapshot(t, repo, home)
 
-	for _, m := range []string{"guard.levels", "secrets.ls", "relay.status", "doctor.run", "notes.ls", "lessons.ls", "backups.ls", "dev.ls", "update.check", "hooks.ls"} {
+	for _, m := range []string{"guard.levels", "secrets.ls", "relay.status", "relay.log", "doctor.run", "notes.ls", "lessons.ls", "backups.ls", "dev.ls", "update.check", "hooks.ls"} {
 		var raw json.RawMessage
 		if err := c.Call(m, api.CwdParams{Cwd: repo}, &raw); err != nil {
 			t.Errorf("%s: %v", m, err)
