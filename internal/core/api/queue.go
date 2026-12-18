@@ -17,7 +17,7 @@ const (
 	EvDiff       = "diff.changed"    // Root: the uncommitted changes of that repository changed; sent to the connections watching it
 	EvResync     = "terminal.resync" // Seq: reset the emulator; the terminal's replay starts at Seq
 	EvRun        = "run.changed"     // Run, Removed: a run was added, changed state or was removed (`aval run`); never dropped
-	EvNotify     = "notify.changed"  // Notify: the notification settings changed (notify.set or a hand edit core adopted)
+	EvNotify     = "notify.changed"  // Notify: the notification settings changed (notify.set or a hand edit core adopted); never dropped
 )
 
 // Events is the name of every event the server pushes, as hello reports them.
