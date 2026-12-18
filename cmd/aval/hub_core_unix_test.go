@@ -117,6 +117,33 @@ func TestCoreGuardLevelsReportsAProjectLevel(t *testing.T) {
 	}
 }
 
+func TestCoreGuardLevelsCarriesProtectedAllowedAndLastDeny(t *testing.T) {
+	home, private := t.TempDir(), t.TempDir()
+	writeFile(t, filepath.Join(private, "guard.policy"), "protect *.pem\n")
+	writeFile(t, filepath.Join(private, "guard.allow"), "rm -rf /tmp/x\n")
+	last := filepath.Join(private, "guard.last-deny")
+	writeFile(t, last, "secret-read\tredacted\tcat .env\n")
+	when := time.Date(2026, 12, 18, 10, 0, 0, 0, time.UTC)
+	if err := os.Chtimes(last, when, when); err != nil {
+		t.Fatal(err)
+	}
+	c := hubCore(t, map[string]string{"HOME": home, "AVAL_PRIVATE_DIR": private}, secrets.NewMemory())
+
+	var g api.GuardLevels
+	if err := c.Call("guard.levels", nil, &g); err != nil {
+		t.Fatal(err)
+	}
+	if want := []api.GuardProtected{{Glob: "*.pem", Layer: "global"}}; !reflect.DeepEqual(g.Protected, want) {
+		t.Errorf("protected = %+v, want %+v", g.Protected, want)
+	}
+	if want := []string{"rm -rf /tmp/x"}; !reflect.DeepEqual(g.Allowed, want) {
+		t.Errorf("allowed = %v, want %v", g.Allowed, want)
+	}
+	if want := (&api.GuardDeny{Time: when, Command: "cat .env", Rule: "secret-read"}); g.Last == nil || !g.Last.Time.Equal(when) || g.Last.Command != want.Command || g.Last.Rule != want.Rule || g.Last.Exact {
+		t.Errorf("last = %+v, want %+v", g.Last, want)
+	}
+}
+
 // hubReadsFixture is a repository with two notes, one lesson and one backup run.
 func hubReadsFixture(t *testing.T) (repo, home string, env map[string]string) {
 	t.Helper()

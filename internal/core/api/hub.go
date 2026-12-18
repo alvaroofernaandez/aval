@@ -13,8 +13,9 @@ import (
 // CLI-only.
 type Hub struct {
 	// GuardLevels is every guard rule's level read from the directory cwd as
-	// the hook reads it; cwd "" reads the global layers only.
-	GuardLevels func(cwd string) []GuardRule
+	// the hook reads it, with the preset, protected paths, allow-list and last
+	// deny; cwd "" reads the global layers only.
+	GuardLevels func(cwd string) GuardLevels
 	// SecretNames lists the stored secret names, never a value.
 	SecretNames func() ([]string, error)
 	// RelayStatus is the object `aval relay status --json` prints from cwd;
@@ -53,9 +54,29 @@ type GuardRule struct {
 	Layer string `json:"layer"`
 }
 
-// GuardLevels is the guard.levels result.
+// GuardLevels is the guard.levels result. Preset and Last are absent when
+// there is none; Protected and Allowed when empty or unreadable.
 type GuardLevels struct {
-	Rules []GuardRule `json:"rules"`
+	Rules     []GuardRule      `json:"rules"`
+	Preset    string           `json:"preset,omitempty"`
+	Protected []GuardProtected `json:"protected,omitempty"`
+	Allowed   []string         `json:"allowed,omitempty"`
+	Last      *GuardDeny       `json:"last,omitempty"`
+}
+
+// GuardProtected is one protect glob and the layer (global or project) that holds it.
+type GuardProtected struct {
+	Glob  string `json:"glob"`
+	Layer string `json:"layer"`
+}
+
+// GuardDeny is the last command the guard denied. Time is when it was
+// recorded; Exact is false when the command was redacted or cut.
+type GuardDeny struct {
+	Time    time.Time `json:"time"`
+	Command string    `json:"command"`
+	Rule    string    `json:"rule"`
+	Exact   bool      `json:"exact"`
 }
 
 // SecretNames is the secrets.ls result: names only, sorted.
