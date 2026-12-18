@@ -329,6 +329,7 @@ var methods = map[string]method{
 	"notes.ls":     (*Server).notesLs,
 	"lessons.ls":   (*Server).lessonsLs,
 	"backups.ls":   (*Server).backupsLs,
+	"dev.ls":       (*Server).devLs,
 	"update.check": (*Server).updateCheck,
 	"hooks.ls":     (*Server).hooksLs,
 

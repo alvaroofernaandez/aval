@@ -17,6 +17,7 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/core/api"
 	"github.com/alvaroofernaandez/aval/internal/core/client"
 	"github.com/alvaroofernaandez/aval/internal/core/secrets"
+	"github.com/alvaroofernaandez/aval/internal/devmode"
 	"github.com/alvaroofernaandez/aval/internal/testenv"
 )
 
@@ -174,8 +175,22 @@ func TestCoreNotesLessonsAndBackupsReadWhatTheCLIReads(t *testing.T) {
 		t.Errorf("lessons.ls = %s (%v)", l, err)
 	}
 	var b []api.Backup
-	if err := c.Call("backups.ls", nil, &b); err != nil || len(b) != 1 || b[0].Entries != 1 || b[0].ID == "" || b[0].Time.IsZero() {
-		t.Errorf("backups.ls = %+v (%v), want the one seeded run", b, err)
+	if err := c.Call("backups.ls", nil, &b); err != nil || len(b) != 1 || b[0].Entries != 1 || b[0].ID == "" || b[0].Time.IsZero() ||
+		b[0].Size != int64(len("before")) || !reflect.DeepEqual(b[0].Paths, []string{filepath.Join(home, "f")}) {
+		t.Errorf("backups.ls = %+v (%v), want the one seeded run with its size and path", b, err)
+	}
+}
+
+func TestCoreDevLsListsTheSandboxesAvalDevLsShows(t *testing.T) {
+	home := t.TempDir()
+	env := withHomeVars(map[string]string{"HOME": home})
+	base := devmode.BaseDir(func(k string) string { return env[k] }, home)
+	writeFile(t, devmode.Sandbox{Root: filepath.Join(base, "try")}.Marker(), "")
+	c := hubCore(t, env, secrets.NewMemory())
+
+	var sb []api.Sandbox
+	if err := c.Call("dev.ls", nil, &sb); err != nil || !reflect.DeepEqual(sb, []api.Sandbox{{Name: "try", Root: filepath.Join(base, "try")}}) {
+		t.Errorf("dev.ls = %+v (%v), want the one sandbox under %s", sb, err, base)
 	}
 }
 
@@ -208,7 +223,7 @@ func TestHubReadOnlyLeavesHomeAndRepoByteIdentical(t *testing.T) {
 	c := hubCore(t, env, store)
 	before := snapshot(t, repo, home)
 
-	for _, m := range []string{"guard.levels", "secrets.ls", "relay.status", "doctor.run", "notes.ls", "lessons.ls", "backups.ls", "update.check", "hooks.ls"} {
+	for _, m := range []string{"guard.levels", "secrets.ls", "relay.status", "doctor.run", "notes.ls", "lessons.ls", "backups.ls", "dev.ls", "update.check", "hooks.ls"} {
 		var raw json.RawMessage
 		if err := c.Call(m, api.CwdParams{Cwd: repo}, &raw); err != nil {
 			t.Errorf("%s: %v", m, err)

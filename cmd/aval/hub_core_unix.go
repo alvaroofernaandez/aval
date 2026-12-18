@@ -3,6 +3,7 @@
 package main
 
 import (
+	"cmp"
 	"encoding/json"
 	"os"
 	"path/filepath"
@@ -18,13 +19,14 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/core/doctor"
 	"github.com/alvaroofernaandez/aval/internal/core/secrets"
 	"github.com/alvaroofernaandez/aval/internal/core/update"
+	"github.com/alvaroofernaandez/aval/internal/devmode"
 	"github.com/alvaroofernaandez/aval/internal/relay/adapter/facts"
 )
 
 // coreHub is the sources of core's hub reads, the same reads the CLI makes:
 // `aval guard`, `aval secrets list`, `aval relay status --json` and
 // `aval doctor --json`, `aval notes`, `aval lesson list` and
-// `aval restore --list`. store is the keychain, taken at each call.
+// `aval restore --list` and `aval dev ls`. store is the keychain, taken at each call.
 func coreHub(c cmdIO, home string, store func() secrets.Store) api.Hub {
 	return api.Hub{
 		GuardLevels: func(cwd string) api.GuardLevels {
@@ -69,9 +71,10 @@ func coreHub(c cmdIO, home string, store func() secrets.Store) api.Hub {
 			}
 			return doctor.Run(doctorOptions(repo, home)), nil
 		},
-		Notes:   hubNotes,
-		Lessons: func() []api.Lesson { return hubLessons(lessonsOptions(c.env).Dir) },
-		Backups: func() ([]api.Backup, error) { return hubBackups(home) },
+		Notes:     hubNotes,
+		Lessons:   func() []api.Lesson { return hubLessons(lessonsOptions(c.env).Dir) },
+		Backups:   func() ([]api.Backup, error) { return hubBackups(home) },
+		Sandboxes: func() ([]api.Sandbox, error) { return hubSandboxes(c.env, home) },
 		Update: func(current string) (string, time.Time) {
 			us, _, _ := resolveUI(uiFlags{}, c.env, config.Path(c.env, home, runtime.GOOS))
 			return update.CachedWith(current, us.UpdateCheck).Latest, update.LastCheck()
@@ -128,12 +131,31 @@ func hubLessons(dir string) []api.Lesson {
 	return out
 }
 
-// hubBackups lists the backup runs under home, as `aval restore --list`.
+// hubBackups lists the backup runs under home, as `aval restore --list`,
+// with the size and paths of each run whose manifest reads.
 func hubBackups(home string) ([]api.Backup, error) {
-	runs, err := backup.NewStore(home).List()
+	store := backup.NewStore(home)
+	runs, err := store.List()
 	out := make([]api.Backup, 0, len(runs))
 	for _, r := range runs {
-		out = append(out, api.Backup{ID: r.ID, Time: r.Time, Entries: r.Entries, Pinned: r.Pinned, Failed: r.Failed, Pending: r.Pending, Legacy: r.Legacy, Reason: r.Reason, Origin: r.Origin})
+		b := api.Backup{ID: r.ID, Time: r.Time, Entries: r.Entries, Pinned: r.Pinned, Failed: r.Failed, Pending: r.Pending, Legacy: r.Legacy, Reason: r.Reason, Origin: r.Origin}
+		if entries, err := store.Load(r); err == nil {
+			b.Size = backup.SavedBytes(r, entries)
+			for _, e := range entries {
+				b.Paths = append(b.Paths, e.Path)
+			}
+		}
+		out = append(out, b)
+	}
+	return out, err
+}
+
+// hubSandboxes lists the dev-mode sandboxes, as `aval dev ls`.
+func hubSandboxes(getenv func(string) string, home string) ([]api.Sandbox, error) {
+	infos, err := devmode.List(devmode.BaseDir(getenv, cmp.Or(getenv("AVAL_DEV_REAL_HOME"), home)))
+	out := make([]api.Sandbox, 0, len(infos))
+	for _, i := range infos {
+		out = append(out, api.Sandbox{Name: i.Name, Root: i.Root, Ready: i.Ready})
 	}
 	return out, err
 }

@@ -484,3 +484,27 @@ func TestPreviewWritesNothingAndReturnsTypedActions(t *testing.T) {
 		t.Error("Preview changed the backup store")
 	}
 }
+
+func TestSavedBytesCountsEveryCopyOfARun(t *testing.T) {
+	s, home := newStore(t)
+	put(t, filepath.Join(home, ".zshrc"), "12345")
+	put(t, filepath.Join(home, ".config/tmux/a"), "123")
+	put(t, filepath.Join(home, ".config/tmux/b"), "1234")
+	rec := s.Begin()
+	for _, name := range []string{".zshrc", ".config/tmux", ".missing"} {
+		if _, err := rec.Snapshot(filepath.Join(home, name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	run, _, err := rec.Commit()
+	if err != nil {
+		t.Fatal(err)
+	}
+	entries, err := s.Load(run)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := SavedBytes(run, entries); got != 12 {
+		t.Errorf("SavedBytes = %d, want 12 (5 + 3 + 4)", got)
+	}
+}
