@@ -62,8 +62,14 @@ func relaySetEnabled(on bool, flags uiFlags, c cmdIO) error {
 	mod := filepath.Join(home, ".claude", "aval-relay")
 	window := relayPolicy(c.env).HardTokens + compactionBuffer
 	if claude {
-		if err := relayClaudeSettings(on, relayNoteOn(c.env, home), home, mod, window); err != nil {
+		note := relayNoteOn(c.env, home)
+		if err := relayClaudeSettings(on, note, home, mod, window); err != nil {
 			return err
+		}
+		if store, ok := relayStore(c.env); ok {
+			if err := store.SetNote(note); err != nil {
+				return err
+			}
 		}
 	}
 	if err := relayDialectConfig(on, home, runtime.GOOS); err != nil {

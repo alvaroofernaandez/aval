@@ -3,10 +3,12 @@ package main
 import (
 	"encoding/json"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/alvaroofernaandez/aval/internal/core/config"
 	"github.com/alvaroofernaandez/aval/internal/relay"
 	"github.com/alvaroofernaandez/aval/internal/relay/adapter/statefs"
 )
@@ -113,4 +115,49 @@ func TestRelayBoundary_NothingIsLoggedWhenItDoesNotClear(t *testing.T) {
 	if metrics, err := store.ReadMetrics(); err != nil || len(metrics) != 0 {
 		t.Fatalf("metrics %+v (%v), want none", metrics, err)
 	}
+}
+
+func TestRelayNote_TheSwitchReachesTheNextBoundaryWithoutAReEnable(t *testing.T) {
+	home := t.TempDir()
+	vars := withHomeVars(map[string]string{"HOME": home, "AVAL_RELAY": "1"})
+	for _, tc := range []struct {
+		arg    string
+		prompt bool
+	}{{"on", true}, {"off", false}} {
+		if r := runIn(t, vars, "", "relay", "note", tc.arg); r.code != 0 {
+			t.Fatalf("relay note %s: exit %d, stderr %q", tc.arg, r.code, r.stderr)
+		}
+		if a := boundary(t, vars, boundaryCommit); (a.NotePrompt != "") != tc.prompt {
+			t.Errorf("after note %s: NotePrompt %q, want prompt %v", tc.arg, a.NotePrompt, tc.prompt)
+		}
+		if st := relayStatusJSON(t, vars); st.Note != tc.arg {
+			t.Errorf("after note %s: status note %q", tc.arg, st.Note)
+		}
+		f, _, err := config.Load(config.Path(envMap(vars), home, runtime.GOOS))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if v, _ := f.Get("relay.note"); v != tc.arg {
+			t.Errorf("after note %s: config relay.note %q", tc.arg, v)
+		}
+	}
+	if r := runIn(t, vars, "", "relay", "note", "maybe"); r.code == 0 {
+		t.Error("relay note maybe: want a usage error")
+	}
+}
+
+func TestRelayStatus_NoteIsOffOnAFreshConfig(t *testing.T) {
+	if st := relayStatusJSON(t, withHomeVars(map[string]string{"HOME": t.TempDir()})); st.Note != "off" {
+		t.Errorf("note %q, want off", st.Note)
+	}
+}
+
+func relayStatusJSON(t *testing.T, vars map[string]string) relayStatus {
+	t.Helper()
+	r := runIn(t, vars, "", "relay", "status", "--json")
+	var st relayStatus
+	if r.code != 0 || json.Unmarshal([]byte(r.stdout), &st) != nil {
+		t.Fatalf("relay status --json: exit %d, %q", r.code, r.stdout)
+	}
+	return st
 }

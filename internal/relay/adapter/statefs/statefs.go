@@ -307,6 +307,32 @@ func (s Store) pausePath(root string) string {
 	return filepath.Join(s.Dir, "paused", hex.EncodeToString(sum[:8]))
 }
 
+// Note is the handoff note switch the boundary hook follows; set is false
+// until SetNote wrote it, and then it overrides the live settings.
+func (s Store) Note() (on, set bool) {
+	raw, err := os.ReadFile(filepath.Join(s.Dir, "note"))
+	if err != nil {
+		return false, false
+	}
+	switch strings.TrimSpace(string(raw)) {
+	case "on":
+		return true, true
+	case "off":
+		return false, true
+	}
+	return false, false
+}
+
+// SetNote records the handoff note switch: `aval relay enable` and
+// relay.note.set write it so the hook sees a switch without a re-enable.
+func (s Store) SetNote(on bool) error {
+	v := "off\n"
+	if on {
+		v = "on\n"
+	}
+	return writeAtomic(filepath.Join(s.Dir, "note"), []byte(v))
+}
+
 // RelayedSince reports whether any session's journal holds a relay that was
 // not voided and is no older than since. The classic SessionStart hook uses
 // it: it cannot know the mod's session id, and a mod relay just happened
