@@ -237,7 +237,7 @@ func (p *Proxy) swap(blocks []json.RawMessage, params json.RawMessage) (json.Raw
 	tokens := p.track.reading().Tokens
 	link := relay.Link{SessionID: p.agentID, Fingerprint: p.track.fingerprint(), Turn: p.track.calls}
 	p.chain = p.chain.Record(link)
-	old, key, args := p.agentID, ChainKey(p.cfg.Runtime, p.clientID), p.newArgs
+	old, client, key, args := p.agentID, p.clientID, ChainKey(p.cfg.Runtime, p.clientID), p.newArgs
 	note := fmt.Sprintf("The previous session was relayed at about %dk tokens between two turns. Continue from the state above.", tokens/1000)
 	text := capsuleText(p.cfg.Facts, p.cfg.Work, p.cfg.Policy, p.track, p.first, p.last, note)
 	p.mu.Unlock()
@@ -255,6 +255,8 @@ func (p *Proxy) swap(blocks []json.RawMessage, params json.RawMessage) (json.Raw
 	p.mu.Unlock()
 	_, _ = forward(p.agent, "session/close", mustJSON(map[string]string{"sessionId": old}))
 	p.logf("relayed at about %dk tokens: session %s replaced by %s", tokens/1000, old, got)
+	// ACP reserves names starting with _ for extensions; a client may ignore it.
+	_ = p.client.Notify("_aval/relay", map[string]any{"sessionId": client, "from": old, "to": got, "tokens": tokens})
 	lead, _ := json.Marshal(map[string]string{"type": "text", "text": text + "\n## Request\n"})
 	m := map[string]json.RawMessage{}
 	_ = json.Unmarshal(params, &m)
