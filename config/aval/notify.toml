@@ -1,6 +1,8 @@
 # aval core notifications. Copy this file to ~/.config/aval/notify.toml
 # ($XDG_CONFIG_HOME/aval/notify.toml) and edit it; `aval ctl serve` reads it
-# at start and refuses to start on an invalid key, naming it.
+# at start and refuses to start on an invalid key, naming it. A client such as
+# aval desktop may rewrite it through the protocol (notify.set): the change
+# applies at once, and the comments of this file are not kept then.
 #
 # Core notifies when an agent becomes blocked (waiting for permission) or done,
 # and only while no client window has the focus. Nothing else makes a sound.

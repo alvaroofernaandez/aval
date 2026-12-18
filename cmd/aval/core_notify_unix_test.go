@@ -203,3 +203,23 @@ func TestShippedNotifyTomlIsValidAndSilent(t *testing.T) {
 		t.Errorf("shipped config = %+v, want the default with no sound", c)
 	}
 }
+
+func TestSavedNotifyConfigLoadsBackAfterARestart(t *testing.T) {
+	dir := t.TempDir()
+	env := func(k string) string { return map[string]string{"XDG_CONFIG_HOME": dir}[k] }
+	want, err := agentstate.NewConfig(true, "Hero", "Glass", "22:00", "08:00")
+	if err != nil {
+		t.Fatal(err)
+	}
+	path := notifyConfigPath(env, "/nohome")
+	if err := saveNotifyConfig(path, want); err != nil {
+		t.Fatal(err)
+	}
+	got, err := loadNotifyConfig(env, "/nohome")
+	if err != nil || got != want {
+		t.Fatalf("loaded after save = %+v, %v; want %+v", got, err, want)
+	}
+	if fi, err := os.Stat(path); err != nil || fi.Mode().Perm() != 0o600 {
+		t.Errorf("a new notify.toml has mode %v (%v), want 0600", fi.Mode().Perm(), err)
+	}
+}
