@@ -44,7 +44,7 @@ func LastTests(dir string, since time.Time) Tests {
 // cursor per transcript and reads only what was appended since the last scan.
 type testScan struct {
 	files map[string]*cursor // one per transcript a run touched: few, and gone with the Track that holds it
-	read  int64 // bytes read from transcripts, for tests
+	read  int64              // bytes read from transcripts, for tests
 }
 
 // cursor is how far one transcript was read.
