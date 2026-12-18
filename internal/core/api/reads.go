@@ -124,6 +124,18 @@ type DeckItem struct {
 	Tone  string `json:"tone,omitempty"`
 }
 
+// DeckProblem is one broken rule of a spec: Slide is 1-based, 0 for the deck
+// as a whole.
+type DeckProblem struct {
+	Slide int    `json:"slide"`
+	Text  string `json:"text"`
+}
+
+// DeckCheck is the answer of decks.check: every problem, [] for a valid spec.
+type DeckCheck struct {
+	Problems []DeckProblem `json:"problems"`
+}
+
 // PlanDeck is the deck of a plan odd/tasks/<slug>.md, the spec
 // <slug>.deck.json: State is none without one, stale when the plan changed
 // after the spec, else ok.

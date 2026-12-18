@@ -1,0 +1,36 @@
+{
+  "title": "Deck check and build over the core",
+  "lang": "es",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · #494", "title": "La app revisa y crea decks sin abrir la terminal", "lede": "aval-desktop pedirá al core que revise un deck y genere su PDF, y verá cada paso y cada fallo con su número de diapositiva.", "note": "Desbloquea la página de Decks de desktop (#12)."},
+    {"layout": "cards", "eyebrow": "El problema", "title": "Hoy la app no puede ni revisar ni crear un deck", "items": [
+      {"title": "Errores en texto suelto", "text": "aval deck check solo imprime frases; la app no sabe a qué diapositiva ir.", "tone": "warn"},
+      {"title": "Crear es una caja negra", "text": "aval deck build tarda segundos y no dice en qué paso va.", "tone": "warn"},
+      {"title": "Dos llamadas para un fallo", "text": "Si la creación falla, la app tendría que revisar otra vez para saber dónde.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "Cómo funciona", "title": "Revisar y crear, con cada paso a la vista", "items": [
+      {"title": "Revisar", "text": "decks.check devuelve la lista de problemas, cada uno con su diapositiva."},
+      {"title": "Crear", "text": "decks.build genera el PDF junto a su spec y devuelve la ruta."},
+      {"title": "Ver el avance", "text": "deck.progress avisa: validate, render, layout, print y done.", "tone": "good"},
+      {"title": "Ir al fallo", "text": "Si falla, el error trae los mismos problemas para saltar a la diapositiva.", "tone": "good"}
+    ]},
+    {"layout": "timeline", "eyebrow": "Un ejemplo", "title": "Crear un deck desde la app", "items": [
+      {"tag": "0 s", "title": "Pulsa Crear", "text": "La app pinta los cinco pasos en gris."},
+      {"tag": "0,1 s", "title": "validate y render", "text": "Se marcan al momento."},
+      {"tag": "~3 s", "title": "layout", "text": "El navegador comprueba que nada se salga del margen."},
+      {"tag": "~6 s", "title": "print y done", "text": "done trae la ruta del PDF.", "tone": "good"}
+    ]},
+    {"layout": "section", "eyebrow": "Parte dos", "title": "Por dentro", "lede": "Dos huecos en el core, conectados a internal/deck desde cmd/aval."},
+    {"layout": "table", "eyebrow": "Decisiones", "title": "Por qué se construye así", "columns": ["Decidimos", "Porque", "En lugar de"], "rows": [
+      ["Dos huecos en api.Options", "internal/deck es una hoja; el core no la importa", "Importar deck desde el core"],
+      ["Error.data con los problemas", "Un fallo se enlaza sin otra llamada", "Volver a llamar a decks.check"],
+      ["Pasos en orden fijo", "La app dibuja la lista antes de la respuesta", "Pasos libres en texto"],
+      ["La llamada bloquea su conexión", "Las llamadas de una conexión ya van en fila", "Un trabajo en segundo plano con id"]
+    ]},
+    {"layout": "steps", "eyebrow": "El camino", "title": "Dos PRs encadenados", "items": [
+      {"title": "PR 1: revisar", "text": "Error.data, decks.check y aval deck check --json.", "tone": "good"},
+      {"title": "PR 2: crear", "text": "Paso a paso en deck.Build, decks.build y deck.progress."}
+    ]},
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Empezar por decks.check", "lede": "Primero el test que falla: un título demasiado largo devuelve su diapositiva."}
+  ]
+}

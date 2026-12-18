@@ -86,35 +86,57 @@ func (s *Server) findSpec(root, name string) (string, bool) {
 // decksGet is one deck with its slides. The name is a bare deck name, never a
 // path, so a client cannot read a file outside the deck dirs.
 func (s *Server) decksGet(_ *conn, params json.RawMessage) (any, *Error) {
-	var p DecksGetParams
-	if e := decode(params, &p); e != nil {
-		return nil, e
-	}
-	if p.Name == "" || p.Name == "." || p.Name == ".." || strings.ContainsAny(p.Name, `/\`) {
-		return nil, errorf(ErrBadRequest, "decks.get needs a deck name, not a path: %q", p.Name)
-	}
-	root, e := readRoot(p.Cwd)
+	d, f, e := s.openDeck("decks.get", params)
 	if e != nil {
 		return nil, e
-	}
-	dir, ok := s.findSpec(root, p.Name)
-	if !ok {
-		return nil, errorf(ErrNotFound, "no deck %q", p.Name)
-	}
-	d := DeckDetail{DeckInfo: deckInfo(dir, p.Name)}
-	f, err := os.Open(d.Spec)
-	if err != nil {
-		return nil, errorf(ErrInternal, "%v", err)
 	}
 	defer f.Close()
 	parse := s.o.DeckSpec
 	if parse == nil {
 		parse = decodeSlides
 	}
+	var err error
 	if d.Slides, err = parse(f); err != nil {
 		return nil, errorf(ErrBadRequest, "%v", err)
 	}
 	return d, nil
+}
+
+func (s *Server) decksCheck(_ *conn, params json.RawMessage) (any, *Error) {
+	if s.o.DeckCheck == nil {
+		return nil, errorf(ErrInternal, "this core cannot check decks")
+	}
+	_, f, e := s.openDeck("decks.check", params)
+	if e != nil {
+		return nil, e
+	}
+	defer f.Close()
+	return DeckCheck{Problems: append([]DeckProblem{}, s.o.DeckCheck(f)...)}, nil
+}
+
+// openDeck finds and opens the spec a DecksGetParams names, for method.
+func (s *Server) openDeck(method string, params json.RawMessage) (DeckDetail, *os.File, *Error) {
+	var p DecksGetParams
+	if e := decode(params, &p); e != nil {
+		return DeckDetail{}, nil, e
+	}
+	if p.Name == "" || p.Name == "." || p.Name == ".." || strings.ContainsAny(p.Name, `/\`) {
+		return DeckDetail{}, nil, errorf(ErrBadRequest, "%s needs a deck name, not a path: %q", method, p.Name)
+	}
+	root, e := readRoot(p.Cwd)
+	if e != nil {
+		return DeckDetail{}, nil, e
+	}
+	dir, ok := s.findSpec(root, p.Name)
+	if !ok {
+		return DeckDetail{}, nil, errorf(ErrNotFound, "no deck %q", p.Name)
+	}
+	d := DeckDetail{DeckInfo: deckInfo(dir, p.Name)}
+	f, err := os.Open(d.Spec)
+	if err != nil {
+		return DeckDetail{}, nil, errorf(ErrInternal, "%v", err)
+	}
+	return d, f, nil
 }
 
 // decodeSlides reads the slides of a spec without validating it.

@@ -45,6 +45,10 @@ type Options struct {
 	// validating it; its error is the spec's, a bad request. Nil: the slides
 	// are decoded without validation.
 	DeckSpec func(r io.Reader) ([]DeckSlide, error)
+	// DeckCheck reads and validates a *.deck.json spec as `aval deck check`
+	// does and returns every problem, nil for a valid spec. Nil: decks.check
+	// is internal.
+	DeckCheck func(r io.Reader) []DeckProblem
 	// Memory searches the observations of the default memory store, newest
 	// first. An error that matches ErrBadRequest is the caller's; any other is
 	// internal. Nil: memory.search returns [].
@@ -290,9 +294,10 @@ var methods = map[string]method{
 	"memory.search": (*Server).memorySearch,
 	"memory.status": (*Server).memoryStatus,
 
-	"decks.ls":  (*Server).decksLs,
-	"decks.get": (*Server).decksGet,
-	"plan.ls":   (*Server).planLs,
+	"decks.ls":    (*Server).decksLs,
+	"decks.get":   (*Server).decksGet,
+	"decks.check": (*Server).decksCheck,
+	"plan.ls":     (*Server).planLs,
 
 	"guard.levels":   (*Server).guardLevels,
 	"secrets.ls":     (*Server).secretsLs,

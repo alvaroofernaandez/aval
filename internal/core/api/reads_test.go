@@ -3,6 +3,7 @@
 package api_test
 
 import (
+	"encoding/json"
 	"errors"
 	"io"
 	"os"
@@ -197,5 +198,41 @@ func TestPlanLsReportsTheDeckStateOfEachPlan(t *testing.T) {
 	writeAt(t, plan, "- [ ] T1 a\n", base.Add(time.Hour))
 	if got := deck(); !reflect.DeepEqual(got, api.PlanDeck{State: "stale", Slides: 2}) {
 		t.Errorf("after touching the plan: %+v, want stale", got)
+	}
+}
+
+func TestDecksCheckReturnsEachProblemWithItsSlide(t *testing.T) {
+	r := repo(t)
+	writeAt(t, filepath.Join(r, "docs", "decks", "a.deck.json"), deckSpec, time.Now())
+	problems := []api.DeckProblem{{Slide: 2, Text: "slide 2: the title is too long"}}
+	check := func(io.Reader) []api.DeckProblem { return problems }
+	c := dial(t, start(t, api.Options{DeckCheck: check}))
+
+	var got api.DeckCheck
+	if err := c.Call("decks.check", api.DecksGetParams{Cwd: r, Name: "a"}, &got); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got.Problems, problems) {
+		t.Fatalf("decks.check = %+v, want %+v", got.Problems, problems)
+	}
+
+	problems = nil
+	var raw json.RawMessage
+	if err := c.Call("decks.check", api.DecksGetParams{Cwd: r, Name: "a"}, &raw); err != nil || string(raw) != `{"problems":[]}` {
+		t.Fatalf("a valid spec = %s (%v), want {\"problems\":[]}", raw, err)
+	}
+}
+
+func TestDecksCheckRefusesUnknownAndPathNames(t *testing.T) {
+	r := repo(t)
+	writeAt(t, filepath.Join(r, "docs", "decks", "a.deck.json"), deckSpec, time.Now())
+	c := dial(t, start(t, api.Options{DeckCheck: func(io.Reader) []api.DeckProblem { return nil }}))
+	if err := c.Call("decks.check", api.DecksGetParams{Cwd: r, Name: "nope"}, nil); !errors.Is(err, api.ErrNotFound) {
+		t.Errorf("unknown name = %v, want not_found", err)
+	}
+	for _, name := range []string{"", "../a", "docs/a", "."} {
+		if err := c.Call("decks.check", api.DecksGetParams{Cwd: r, Name: name}, nil); !errors.Is(err, api.ErrBadRequest) {
+			t.Errorf("name %q = %v, want bad_request", name, err)
+		}
 	}
 }
