@@ -145,3 +145,19 @@ func (f failingTransport) RoundTrip(r *http.Request) (*http.Response, error) {
 	f.t.Errorf("Cached made an HTTP request to %s", r.URL)
 	return nil, http.ErrNotSupported
 }
+
+func TestLastCheckIsTheStampShouldCheckWrites(t *testing.T) {
+	dir := cacheEnv(t)
+	if got := LastCheck(); !got.IsZero() {
+		t.Errorf("LastCheck with no stamp = %v, want zero", got)
+	}
+	now := time.Date(2026, 12, 18, 9, 30, 0, 0, time.UTC)
+	ShouldCheck(now)
+	before := tree(t, dir)
+	if got := LastCheck(); !got.Equal(now) {
+		t.Errorf("LastCheck = %v, want %v", got, now)
+	}
+	if after := tree(t, dir); !reflect.DeepEqual(after, before) {
+		t.Errorf("LastCheck changed the cache: %v, want %v", after, before)
+	}
+}

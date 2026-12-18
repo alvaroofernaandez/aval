@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"time"
 )
 
 // Version is the protocol version this build speaks. A client says it in its
@@ -64,10 +65,11 @@ func errorf(code *Error, format string, args ...any) *Error {
 
 // Hello is the params and the result of the hello method.
 type Hello struct {
-	Version int      `json:"version"`
-	Build   string   `json:"build,omitempty"`   // result only: the core's build, "dev" for a source build
-	Methods []string `json:"methods,omitempty"` // result only: every method the core serves, sorted
-	Events  []string `json:"events,omitempty"`  // result only: every event the core pushes
+	Version int       `json:"version"`
+	Build   string    `json:"build,omitempty"`   // result only: the core's build, "dev" for a source build
+	Methods []string  `json:"methods,omitempty"` // result only: every method the core serves, sorted
+	Events  []string  `json:"events,omitempty"`  // result only: every event the core pushes
+	Started time.Time `json:"started,omitzero"`  // result only: when the core started
 }
 
 // TerminalInfo is one terminal in the ls result.

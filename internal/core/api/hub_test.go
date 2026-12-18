@@ -116,3 +116,64 @@ func TestHubMethodsWithoutASourceAnswerEmpty(t *testing.T) {
 		}
 	}
 }
+
+func TestHubUpdateCheckReportsTheBuildAndTheCachedNotice(t *testing.T) {
+	checked := time.Date(2026, 12, 18, 9, 30, 0, 0, time.UTC)
+	var asked string
+	c := dial(t, start(t, api.Options{Build: "0.7.0", Hub: api.Hub{
+		Update: func(current string) (string, time.Time) {
+			asked = current
+			return "0.8.0", checked
+		},
+	}}))
+	var raw json.RawMessage
+	if err := c.Call("update.check", nil, &raw); err != nil || string(raw) != `{"current":"0.7.0","latest":"0.8.0","channel":"stable","checked":"2026-12-18T09:30:00Z"}` || asked != "0.7.0" {
+		t.Errorf("update.check = %s (%v) asked %q, want the build, the cached latest and the stamp", raw, err, asked)
+	}
+}
+
+func TestHubHooksAnswerTheSourcesHooksForCwd(t *testing.T) {
+	var asked []string
+	c := dial(t, start(t, api.Options{Hub: api.Hub{
+		Hooks: func(cwd string) []api.Hook {
+			asked = append(asked, cwd)
+			return []api.Hook{{Event: "PreToolUse", Matcher: "Bash", Type: "command", Command: "aval hook guard", Source: "user"}}
+		},
+	}}))
+	var raw json.RawMessage
+	if err := c.Call("hooks.ls", api.CwdParams{Cwd: "/repo"}, &raw); err != nil || string(raw) != `[{"event":"PreToolUse","matcher":"Bash","type":"command","command":"aval hook guard","source":"user"}]` || !reflect.DeepEqual(asked, []string{"/repo"}) {
+		t.Errorf("hooks.ls = %s (%v) asked %q, want the source's hooks for /repo", raw, err, asked)
+	}
+	if err := c.Call("hooks.ls", api.CwdParams{Cwd: "repo"}, nil); !errors.Is(err, api.ErrBadRequest) {
+		t.Errorf("hooks.ls with a relative cwd: %v, want bad_request", err)
+	}
+}
+
+func TestHubUpdateAndHooksWithoutASourceAnswerEmpty(t *testing.T) {
+	c := dial(t, start(t, api.Options{}))
+	for method, want := range map[string]string{
+		"update.check": `{"current":"dev","channel":"dev"}`,
+		"hooks.ls":     `[]`,
+	} {
+		var raw json.RawMessage
+		if err := c.Call(method, nil, &raw); err != nil || string(raw) != want {
+			t.Errorf("%s = %s (%v), want %s", method, raw, err, want)
+		}
+	}
+}
+
+func TestHelloCarriesTheStartTimeOfTheCore(t *testing.T) {
+	before := time.Now().Truncate(time.Second)
+	sock := start(t, api.Options{})
+	after := time.Now()
+	var first, second api.Hello
+	if err := dial(t, sock).Call("hello", api.Hello{Version: api.Version}, &first); err != nil {
+		t.Fatal(err)
+	}
+	if err := dial(t, sock).Call("hello", api.Hello{Version: api.Version}, &second); err != nil {
+		t.Fatal(err)
+	}
+	if first.Started.Before(before) || first.Started.After(after) || !first.Started.Equal(second.Started) {
+		t.Errorf("hello.started = %v then %v, want one time between %v and %v", first.Started, second.Started, before, after)
+	}
+}

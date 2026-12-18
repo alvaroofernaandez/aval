@@ -2,30 +2,28 @@
   "title": "Hub reads",
   "lang": "es",
   "slides": [
-    {"layout": "cover", "eyebrow": "plan · #415", "title": "El hub de desktop lee aval sin interpretar texto", "lede": "Core responde las preguntas de solo lectura del hub: guard, secretos, relay, salud, notas, lecciones y copias.", "note": "Nada se escribe: lo que cambia algo sigue en la CLI."},
-    {"layout": "statement", "eyebrow": "La palabra clave", "title": "Un método de core es una pregunta con respuesta fija", "lede": "Desktop pregunta por el socket y recibe JSON con una forma que no cambia, en vez de leer lo que la CLI imprime para personas."},
-    {"layout": "cards", "eyebrow": "El problema", "title": "Hoy el hub tendría que leer texto pensado para personas", "items": [
-      {"title": "Texto que cambia", "text": "aval guard list o aval notes imprimen texto traducido y con formato.", "tone": "warn"},
-      {"title": "Sin método", "text": "Ninguna de estas preguntas existe en el protocolo.", "tone": "warn"},
-      {"title": "Resumen sin datos", "text": "La página Resumen (#46) necesita la salud del sistema.", "tone": "warn"}
+    {"layout": "cover", "eyebrow": "plan · #454", "title": "El Resumen del hub muestra versión, hooks y tiempo encendido sin leer texto", "lede": "Core responde tres preguntas más: si hay versión nueva, qué hooks hay y desde cuándo está en marcha.", "note": "Tercer PR del plan hub-reads; #415 ya está cerrado con los dos primeros."},
+    {"layout": "cards", "eyebrow": "El problema", "title": "Tres tarjetas del Resumen aún dependen de la CLI", "items": [
+      {"title": "Versión nueva", "text": "Desktop ejecuta aval update --check y siempre pregunta por stable.", "tone": "warn"},
+      {"title": "Hooks", "text": "No hay forma de contarlos sin leer los settings a mano.", "tone": "warn"},
+      {"title": "Tiempo encendido", "text": "hello no dice cuándo arrancó core.", "tone": "warn"}
     ]},
-    {"layout": "steps", "eyebrow": "Cómo funciona", "title": "Siete preguntas nuevas, ninguna escribe", "items": [
-      {"title": "guard.levels", "text": "El nivel de cada regla y la capa que lo fija."},
-      {"title": "secrets.ls", "text": "Solo los nombres, nunca un valor.", "tone": "good"},
-      {"title": "relay.status y doctor.run", "text": "Lo mismo que --json de la CLI."},
-      {"title": "notes.ls, lessons.ls, backups.ls", "text": "Segundo PR."}
+    {"layout": "steps", "eyebrow": "Cómo funciona", "title": "Tres respuestas, ninguna escribe ni sale a la red", "items": [
+      {"title": "update.check", "text": "Lee la última comprobación guardada: versión actual, la nueva si la hay, canal y hora.", "tone": "good"},
+      {"title": "hooks.ls", "text": "Los hooks de usuario, proyecto y local, cada uno con su origen."},
+      {"title": "hello.started", "text": "La hora de arranque de core; desktop calcula el tiempo encendido."}
     ]},
     {"layout": "table", "eyebrow": "Decisiones", "title": "Por qué así", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
-      ["Fuentes como funciones en Options", "api no puede importar internal/agent", "Leer los paquetes desde core"],
-      ["doctor.run sin --fix ni --security", "Solo lectura; Resumen pide la base", "Parámetros que nadie pidió"],
-      ["Sin método version", "hello ya devuelve build", "Un método duplicado"],
-      ["Dos PR encadenados", "La issue pide partir pasado 400 líneas", "Un PR grande"]
+      ["canal = canal de la build (stable, prerelease, dev)", "aval no guarda un canal; el aviso sigue a la build", "stable o main, la hipótesis de la issue"],
+      ["Solo la caché, nunca la red", "Abrir el hub no toca la red", "Una comprobación nueva en cada lectura"],
+      ["Eventos en orden alfabético", "Un objeto JSON decodificado pierde el orden", "Prometer el orden del fichero"],
+      ["Reusar agentcfg.LoadSettings", "Ya lee matcher y comandos", "Otro parser de settings"]
     ]},
     {"layout": "checklist", "eyebrow": "Garantías", "title": "Lo que los tests fijan", "items": [
-      {"title": "Ningún secreto sale", "text": "La respuesta no contiene el valor guardado."},
-      {"title": "Igual que la CLI", "text": "relay.status coincide con aval relay status --json."},
-      {"title": "Nada se modifica", "text": "Los ficheros del HOME de prueba quedan idénticos (PR 2)."}
+      {"title": "Nada se modifica", "text": "update.check y hooks.ls entran en el test de HOME idéntico."},
+      {"title": "Sin aviso si está apagado", "text": "Con AVAL_NO_UPDATE_CHECK no hay latest."},
+      {"title": "started estable", "text": "Dos conexiones al mismo core reciben la misma hora."}
     ]},
-    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Primero, el test que falla con método desconocido", "lede": "Fuera de alcance: escrituras, eventos de cambio y la lista de permitidos de guard."}
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Primero, el test que falla con update.check desconocido", "lede": "Fuera de alcance: actualizar, comprobar en red y eventos de cambio."}
   ]
 }

@@ -97,6 +97,7 @@ type Server struct {
 	tracker   *agentstate.Tracker
 	focused   atomic.Int32 // the connections whose window has the focus
 	closed    bool
+	started   time.Time // when Listen ran, reported by hello
 }
 
 // Listen locks o.StateDir, loads and restores the model and listens on
@@ -114,6 +115,7 @@ func Listen(o Options) (*Server, error) {
 		return nil, err
 	}
 	s := &Server{o: o, lock: lock, conns: map[*conn]bool{}, subs: map[*conn]*subscriber{}, live: map[model.ID]*live{}, streams: map[model.ID]*stream{}, replayMax: cmp.Or(o.ReplayMax, DefaultReplayMax), panels: map[string]*panel{}, tracker: agentstate.NewTracker()}
+	s.started = s.now().UTC()
 	if o.Notify != nil {
 		o.Notify.Focused = func() bool { return s.focused.Load() > 0 }
 	}
@@ -318,6 +320,8 @@ var methods = map[string]method{
 	"notes.ls":     (*Server).notesLs,
 	"lessons.ls":   (*Server).lessonsLs,
 	"backups.ls":   (*Server).backupsLs,
+	"update.check": (*Server).updateCheck,
+	"hooks.ls":     (*Server).hooksLs,
 }
 
 // handle serves one connection: a hello with this Version first, then any
@@ -391,7 +395,7 @@ func (s *Server) hello(params json.RawMessage) (any, *Error) {
 	names := slices.Sorted(maps.Keys(methods))
 	names = slices.Insert(names, 0, "hello")
 	slices.Sort(names)
-	return Hello{Version: Version, Build: cmp.Or(s.o.Build, "dev"), Methods: names, Events: Events()}, nil
+	return Hello{Version: Version, Build: cmp.Or(s.o.Build, "dev"), Methods: names, Events: Events(), Started: s.started}, nil
 }
 
 // errNoPeerCred is an OS whose peer credentials syscall does not reach: the
