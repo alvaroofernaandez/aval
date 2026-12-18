@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"path/filepath"
 	"slices"
+	"time"
 
 	"github.com/alvaroofernaandez/aval/internal/core/doctor"
 	"github.com/alvaroofernaandez/aval/internal/core/secrets"
@@ -63,12 +64,60 @@ func (s *Server) secretsLs(_ *conn, params json.RawMessage) (any, *Error) {
 		return out, nil
 	}
 	// An unreadable manifest leaves the entries out, never the names.
-	if es, err := s.o.Hub.SecretManifest(cwd); err == nil {
-		for _, st := range secrets.States(es, out.Names) {
-			out.Entries = append(out.Entries, SecretEntry(st))
+	es, err := s.o.Hub.SecretManifest(cwd)
+	if err != nil {
+		return out, nil
+	}
+	used, refs := s.secretUses(), s.secretRefs(cwd)
+	for _, st := range secrets.States(es, out.Names) {
+		e := SecretEntry{Name: st.Name, Var: st.Var, Env: st.Env, State: st.State, Reason: st.Reason}
+		if t, ok := used[st.Name]; ok {
+			e.LastUsed = &t
 		}
+		e.Refs = refs[cmp.Or(st.Var, st.Name)]
+		if len(e.Refs) > maxSecretRefs {
+			e.Refs, e.RefsMore = e.Refs[:maxSecretRefs], len(e.Refs)-maxSecretRefs
+		}
+		out.Entries = append(out.Entries, e)
 	}
 	return out, nil
+}
+
+// maxSecretRefs caps the code references of one secrets.ls entry.
+const maxSecretRefs = 20
+
+// secretUses is each secret's newest use; an unreadable log is no uses.
+func (s *Server) secretUses() map[string]time.Time {
+	out := map[string]time.Time{}
+	if s.o.Hub.SecretUses == nil {
+		return out
+	}
+	us, _ := s.o.Hub.SecretUses()
+	for _, u := range us {
+		for _, n := range u.Names {
+			if u.Time.After(out[n]) {
+				out[n] = u.Time.UTC()
+			}
+		}
+	}
+	return out
+}
+
+// secretRefs is each variable's lines in the repository holding cwd; an
+// unreadable tree is no refs.
+func (s *Server) secretRefs(cwd string) map[string][]SecretRef {
+	out := map[string][]SecretRef{}
+	if s.o.Hub.SecretRefs == nil {
+		return out
+	}
+	ns, _ := s.o.Hub.SecretRefs(cwd)
+	for _, n := range ns {
+		r := SecretRef{Path: n.Path, Line: n.Line}
+		if !slices.Contains(out[n.Name], r) { // a line reading the variable twice is one ref
+			out[n.Name] = append(out[n.Name], r)
+		}
+	}
+	return out
 }
 
 func (s *Server) relayStatus(_ *conn, params json.RawMessage) (any, *Error) {

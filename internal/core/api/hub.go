@@ -21,6 +21,11 @@ type Hub struct {
 	SecretNames func() ([]string, error)
 	// SecretManifest is the secrets manifest of the repository holding cwd.
 	SecretManifest func(cwd string) ([]secrets.Entry, error)
+	// SecretUses is the `aval secrets exec` usage log, oldest first.
+	SecretUses func() ([]secrets.Use, error)
+	// SecretRefs is every line of the repository holding cwd that reads a
+	// variable, paths relative to its root.
+	SecretRefs func(cwd string) ([]secrets.Need, error)
 	// RelayStatus is the object `aval relay status --json` prints from cwd;
 	// cwd "" leaves out repo and paused, which belong to a project.
 	RelayStatus func(cwd string) (json.RawMessage, error)
@@ -104,6 +109,19 @@ type SecretEntry struct {
 	Env    string `json:"env,omitempty"`
 	State  string `json:"state"`
 	Reason string `json:"reason,omitempty"`
+	// LastUsed is the newest `aval secrets exec` that injected it.
+	LastUsed *time.Time `json:"last_used,omitempty"`
+	// Refs are where the repository's code reads its variable, at most
+	// maxSecretRefs; RefsMore counts the ones left out.
+	Refs     []SecretRef `json:"refs,omitempty"`
+	RefsMore int         `json:"refs_more,omitempty"`
+}
+
+// SecretRef is one line of the repository that reads a secret's variable:
+// Path is slash-separated and relative to the repository root, Line 1-based.
+type SecretRef struct {
+	Path string `json:"path"`
+	Line int    `json:"line"`
 }
 
 // Note is one line of a repository's .aval/notes.md.
