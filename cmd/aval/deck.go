@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -11,13 +12,15 @@ import (
 	"strings"
 	"time"
 
+	"github.com/alvaroofernaandez/aval/internal/core/api"
 	"github.com/alvaroofernaandez/aval/internal/deck"
 )
 
 const deckUsage = `usage:
   aval deck build <spec.json> -o <out.pdf> [--plan <odd/tasks/plan.md>] [--open]
-  aval deck check <spec.json>     validate the spec (layouts, required fields, text limits)
-  aval deck example               print a complete spec that uses every layout
+  aval deck check <spec.json> [--json]  validate the spec (layouts, required fields, text limits);
+                                        --json prints {"problems": [{"slide", "text"}]}, exit 1 on any
+  aval deck example                     print a complete spec that uses every layout
 
 layouts:
 `
@@ -48,6 +51,9 @@ func runDeck(args []string, out io.Writer, d deckDeps) error {
 		fmt.Fprint(out, deck.Example())
 		return nil
 	case "check":
+		if len(args) == 3 && args[2] == "--json" {
+			return deckCheckJSON(args[1], out)
+		}
 		if len(args) != 2 {
 			return usageErr()
 		}
@@ -60,6 +66,42 @@ func runDeck(args []string, out io.Writer, d deckDeps) error {
 		return deckBuild(args[1:], out, d)
 	}
 	return usageErr()
+}
+
+// deckCheckJSON prints every problem of the spec at path as decks.check
+// answers it, and exits 1 when there is one.
+func deckCheckJSON(path string, out io.Writer) error {
+	f, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	problems := append([]api.DeckProblem{}, deckProblems(f)...)
+	if err := json.NewEncoder(out).Encode(api.DeckCheck{Problems: problems}); err != nil {
+		return err
+	}
+	if len(problems) > 0 {
+		return exitCode(1)
+	}
+	return nil
+}
+
+// deckProblems reads and validates a spec as `aval deck check` does: a spec
+// that does not parse is one problem of the whole deck (slide 0).
+func deckProblems(r io.Reader) []api.DeckProblem {
+	_, err := deck.Parse(r)
+	if err == nil {
+		return nil
+	}
+	var se *deck.SpecError
+	if !errors.As(err, &se) {
+		return []api.DeckProblem{{Text: err.Error()}}
+	}
+	problems := make([]api.DeckProblem, len(se.Problems))
+	for i, p := range se.Problems {
+		problems[i] = api.DeckProblem{Slide: p.Slide, Text: p.Text}
+	}
+	return problems
 }
 
 func readSpec(path string) (deck.Deck, error) {

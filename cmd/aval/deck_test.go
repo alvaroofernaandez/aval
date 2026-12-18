@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/alvaroofernaandez/aval/internal/core/api"
 	"github.com/alvaroofernaandez/aval/internal/deck"
 )
 
@@ -147,5 +148,36 @@ func TestRunDeckBuildPlanUnlocksTheGate(t *testing.T) {
 	}
 	if g := gate(); g != "" {
 		t.Errorf("after build --plan the gate must allow, got %s", g)
+	}
+}
+
+func TestRunDeckCheckJSON(t *testing.T) {
+	dir := t.TempDir()
+	good, bad, broken := filepath.Join(dir, "good.json"), filepath.Join(dir, "bad.json"), filepath.Join(dir, "broken.json")
+	writeFile(t, good, tinySpec)
+	writeFile(t, bad, `{"title":"x","slides":[{"layout":"cover","title":"c"},{"layout":"cards","title":"t"}]}`)
+	writeFile(t, broken, `{"title":`)
+	var opened string
+	var out bytes.Buffer
+	if err := runDeck([]string{"check", good, "--json"}, &out, fakeDeckDeps(&opened)); err != nil || out.String() != "{\"problems\":[]}\n" {
+		t.Fatalf("good = %q (%v), want {\"problems\":[]}", out.String(), err)
+	}
+
+	out.Reset()
+	var code exitCode
+	if err := runDeck([]string{"check", bad, "--json"}, &out, fakeDeckDeps(&opened)); !errors.As(err, &code) || code != 1 {
+		t.Fatalf("bad: err = %v, want exit 1", err)
+	}
+	var got struct{ Problems []api.DeckProblem }
+	if err := json.Unmarshal(out.Bytes(), &got); err != nil || len(got.Problems) == 0 || got.Problems[0].Slide != 2 {
+		t.Fatalf("bad = %s (%v), want a problem on slide 2", out.String(), err)
+	}
+
+	out.Reset()
+	if err := runDeck([]string{"check", broken, "--json"}, &out, fakeDeckDeps(&opened)); !errors.As(err, &code) || code != 1 {
+		t.Fatalf("broken: err = %v, want exit 1", err)
+	}
+	if err := json.Unmarshal(out.Bytes(), &got); err != nil || len(got.Problems) != 1 || got.Problems[0].Slide != 0 {
+		t.Fatalf("broken = %s (%v), want one deck-wide problem", out.String(), err)
 	}
 }
