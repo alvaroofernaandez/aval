@@ -49,6 +49,13 @@ type RunInfo struct {
 	Terminal string    `json:"terminal"`
 	State    string    `json:"state"`
 	Started  time.Time `json:"started"`
+	Tests    RunTests  `json:"tests,omitzero"` // the agent's last go test, in packages; absent before one
+}
+
+// RunTests is how many Go packages of the agent's last test run passed.
+type RunTests struct {
+	Passed int `json:"passed"`
+	Total  int `json:"total"`
 }
 
 // The limit of a memory.search result: the default when the request has none

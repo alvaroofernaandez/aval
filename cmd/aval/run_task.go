@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"path/filepath"
 	"strings"
 	"text/tabwriter"
 
@@ -43,12 +44,17 @@ func runTask(args []string, c cmdIO) error {
 		*sock = api.SocketPath(c.env, dir)
 	}
 	cores := coreAgents{*sock}
+	transcripts := "" // no home: the run records no test counts, it still runs
+	if home, err := userHomeDir(c.env); err == nil {
+		transcripts = filepath.Join(home, ".claude", "projects")
+	}
 	r := &corerun.Runner{
-		Store:     corerun.Store{Dir: coreRunsDir(c.env)},
-		Worktrees: corerun.Git{Dir: wd},
-		Agents:    cores,
-		Notifier:  desktopNotifier{c},
-		Agent:     strings.Fields(*agent),
+		Transcripts: transcripts,
+		Store:       corerun.Store{Dir: coreRunsDir(c.env)},
+		Worktrees:   corerun.Git{Dir: wd},
+		Agents:      cores,
+		Notifier:    desktopNotifier{c},
+		Agent:       strings.Fields(*agent),
 	}
 	switch {
 	case *list:

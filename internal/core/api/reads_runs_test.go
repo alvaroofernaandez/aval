@@ -265,3 +265,39 @@ func TestAnEndedRunKeepsItsCommitWithoutLookingAtGitAgain(t *testing.T) {
 		t.Fatalf("run.changed %+v for an ended run (commit was %s)", e, commit)
 	}
 }
+
+func TestRunsCarryTheirTestCountsOnlyOnceRecorded(t *testing.T) {
+	store := runStore(t)
+	t0 := time.Date(2026, 12, 1, 8, 0, 0, 0, time.UTC)
+	tested, untested := newRun("a", corerun.Running, t0), newRun("b", corerun.Running, t0.Add(time.Hour))
+	tested.Tests = corerun.Tests{Passed: 6, Total: 9}
+	for _, r := range []corerun.Run{tested, untested} {
+		if err := store.Claim(r); err != nil {
+			t.Fatal(err)
+		}
+	}
+	sock := start(t, api.Options{RunsDir: store.Dir})
+	var got []map[string]json.RawMessage
+	if err := dial(t, sock).Call("runs.ls", nil, &got); err != nil || len(got) != 2 {
+		t.Fatalf("runs.ls = %v (%v)", got, err)
+	}
+	if string(got[0]["tests"]) != `{"passed":6,"total":9}` {
+		t.Errorf("tests of a run with a test run = %s, want 6 of 9", got[0]["tests"])
+	}
+	if raw, ok := got[1]["tests"]; ok {
+		t.Errorf("tests of a run with none = %s, want no field", raw)
+	}
+
+	w := dialWire(t, sock)
+	if err := w.call("subscribe", api.SubscribeParams{}); err != nil {
+		t.Fatal(err)
+	}
+	untested.Tests = corerun.Tests{Passed: 1, Total: 1}
+	if err := store.Save(untested); err != nil {
+		t.Fatal(err)
+	}
+	e, ok := nextRun(w, 3*time.Second)
+	if !ok || e.Run == nil || e.Run.ID != "b" || e.Run.Tests != (api.RunTests{Passed: 1, Total: 1}) {
+		t.Fatalf("run.changed = %+v (%v), want b with 1 of 1", e.Run, ok)
+	}
+}

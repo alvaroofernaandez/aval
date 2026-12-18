@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+	"time"
 )
 
 func TestStartAgainAfterDone(t *testing.T) {
@@ -140,5 +141,26 @@ func TestCleanAndNoSideEffectsOnARealRepo(t *testing.T) {
 	}
 	if after := gitIn(t, repo, "rev-list", "--all", "--count"); after != before {
 		t.Fatalf("commits %s -> %s", before, after)
+	}
+}
+
+func TestTrackRecordsTheAgentsLastTestRun(t *testing.T) {
+	r, ag, _, path := setup(t)
+	r.Transcripts = t.TempDir()
+	run, err := r.Start(path, "T1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := TranscriptDir(r.Transcripts, run.Path)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writeTranscript(t, dir, "s.jsonl", time.Now(), call(t, "1", "go test ./...", goOut))
+	ag.events = []Event{{State: "working"}, {State: "idle"}}
+	if err := r.Track(context.Background(), run.ID); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := r.Store.Load(run.ID); got.Tests != (Tests{Passed: 2, Total: 3}) {
+		t.Fatalf("tests = %+v, want 2 of 3", got.Tests)
 	}
 }
