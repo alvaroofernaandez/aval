@@ -4,6 +4,9 @@ The wire protocol of `aval core`, for clients written outside this repository (t
 desktop app in Rust among them). The Go types are in `internal/core/api`; this page is
 the short reference. Protocol version: **1**.
 
+An agent conversation over ACP (`aval acp`) is not on this socket; its profile is
+[acp-conversation.md](acp-conversation.md).
+
 ## Transport
 
 The transport is a unix socket, not stdio; see the [2026-12-10 amendment to ADR 0008](adr/0008-process-boundary-core-memory-desktop.md#2026-12-10).

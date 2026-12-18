@@ -1338,7 +1338,8 @@ aval relay doctor    # mod loaded, window matches, slow SessionStart hooks; exit
     its own chain, `acp-<runtime>-<first session>`, with the same brakes as above.
   - `aval acp -- <agent command...>` is a proxy for an editor: the editor keeps one session
     id and the agent's session is replaced between two turns, with the capsule in front of the
-    next request. Unverified against a real editor (spike A1 not run).
+    next request, and the editor gets an `_aval/relay` notification. What a client can rely on is
+    in [acp-conversation.md](acp-conversation.md); no real agent has run a turn through it yet.
 - Codex: `aval relay appserver [--sock <path>] [--thread <id>] [--text <capsule>] [--compact]`
   is a second client of a `codex app-server --listen unix://<path>`. With `--thread` it acts on
   the thread a `codex --remote` TUI owns: `--text` injects the capsule as a user message
