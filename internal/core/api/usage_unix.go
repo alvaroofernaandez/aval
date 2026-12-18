@@ -31,3 +31,19 @@ func (s *Server) usageWindow(*conn, json.RawMessage) (any, *Error) {
 	}
 	return append(out, rows...), nil
 }
+
+// usageWeek is the 7-day view of usage. Like usage it reads transcripts and
+// never holds s.mu. Lists are never null.
+func (s *Server) usageWeek(*conn, json.RawMessage) (any, *Error) {
+	var w WeekUsage
+	if s.o.UsageWeek != nil {
+		var err error
+		if w, err = s.o.UsageWeek(); err != nil {
+			return nil, errorf(ErrInternal, "%v", err)
+		}
+	}
+	w.Days = append([]DayUsage{}, w.Days...)
+	w.Agents = append([]AgentUsage{}, w.Agents...)
+	w.Limits = append([]WeekLimit{}, w.Limits...)
+	return w, nil
+}

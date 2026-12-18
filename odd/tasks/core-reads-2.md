@@ -13,7 +13,7 @@ read-only. Sources outside `core/*` are injected through `api.Options`
   `deck {state, slides?}` (mtime). Branch `feat/core-reads-05-deck-get`.
 - [x] **S2 run items** (#437): run items carry title and commit; test counts wait for a source (#451).
   Branch `feat/core-reads-06-run-items`.
-- [ ] **S3 usage.week** (#438): the 7-day usage series. Branch
+- [x] **S3 usage.week** (#438): the 7-day usage series. Branch
   `feat/core-reads-07-usage-week`.
 
 Every slice: TDD (RED = `unknown method` or a missing field, on an

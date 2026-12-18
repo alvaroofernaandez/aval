@@ -40,6 +40,9 @@ type Options struct {
 	// UsageWindow is the open 5-hour block of each provider in use. Nil: the
 	// usage.window method returns [].
 	UsageWindow func() ([]WindowUsage, error)
+	// UsageWeek is the 7-day view: days, agents and weekly limits. Nil: the
+	// usage.week method returns empty lists.
+	UsageWeek func() (WeekUsage, error)
 	// DeckDirs are the directories that may hold *.deck.json for the repository
 	// at root. Nil: only <root>/docs/decks.
 	DeckDirs func(root string) []string
@@ -295,6 +298,7 @@ var methods = map[string]method{
 	"agents":       (*Server).agents,
 	"usage":        (*Server).usage,
 	"usage.window": (*Server).usageWindow,
+	"usage.week":   (*Server).usageWeek,
 	"focus":        (*Server).focus,
 
 	"runs.ls": (*Server).runsLs,
