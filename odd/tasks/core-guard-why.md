@@ -22,7 +22,7 @@ One PR: `feat/core-guard-why`. Worktree `.claude/worktrees/guard-why`.
 ## Tasks
 
 - [x] **T1** `guard.why`: the Hub seam, the handler, the wiring and the protocol row
-- [ ] **T2** `pushed` on `DokployTarget`, stamped by `secrets push`, plus the `secrets.ls` row
+- [x] **T2** `pushed` on `DokployTarget`, stamped by `secrets push`, plus the `secrets.ls` row
 
 ## Out of scope
 

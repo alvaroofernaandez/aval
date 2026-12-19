@@ -450,14 +450,15 @@ func TestCoreSecretsLsCarriesTheDokployTarget(t *testing.T) {
 	if err := c.Call("secrets.ls", api.CwdParams{Cwd: repo}, &got); err != nil || got.Dokploy != nil {
 		t.Fatalf("no target: dokploy = %+v (%v), want absent", got.Dokploy, err)
 	}
-	if err := secrets.SaveDokployTarget(filepath.Join(private, "dokploy.targets"), secrets.ProjectRoot(repo), secrets.DokployTarget{URL: "https://bob:pw@d.example", App: "app-1"}); err != nil {
+	pushed := time.Date(2026, 12, 18, 12, 40, 0, 0, time.UTC)
+	if err := secrets.SaveDokployTarget(filepath.Join(private, "dokploy.targets"), secrets.ProjectRoot(repo), secrets.DokployTarget{URL: "https://bob:pw@d.example", App: "app-1", Pushed: &pushed}); err != nil {
 		t.Fatal(err)
 	}
 	if err := c.Call("secrets.ls", api.CwdParams{Cwd: repo}, &got); err != nil {
 		t.Fatal(err)
 	}
-	if want := (secrets.DokployTarget{URL: "https://d.example", App: "app-1"}); got.Dokploy == nil || *got.Dokploy != want {
-		t.Errorf("dokploy = %+v, want %+v", got.Dokploy, want)
+	if got.Dokploy == nil || got.Dokploy.URL != "https://d.example" || got.Dokploy.App != "app-1" || got.Dokploy.Pushed == nil || !got.Dokploy.Pushed.Equal(pushed) {
+		t.Errorf("dokploy = %+v, want https://d.example app-1 pushed %v", got.Dokploy, pushed)
 	}
 }
 
