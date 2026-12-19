@@ -1,0 +1,31 @@
+{
+  "title": "guard.why and the last Dokploy push",
+  "lang": "es",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · #497", "title": "La app explica cada bloqueo y sabe cuándo se enviaron los secretos", "lede": "aval-desktop podrá preguntar al core si un comando pasa, se pregunta o se bloquea, y cuándo se enviaron los secretos a Dokploy por última vez.", "note": "Desbloquea el #47 de desktop."},
+    {"layout": "statement", "eyebrow": "Primero, una palabra", "title": "El guard es el portero de los comandos", "lede": "Antes de que un agente ejecute un comando, el guard lo deja pasar, pregunta a la persona o lo bloquea, según sus reglas."},
+    {"layout": "cards", "eyebrow": "El problema", "title": "Hoy la app no puede explicar al portero", "items": [
+      {"title": "Sin respuesta directa", "text": "Solo aval guard why en la terminal dice qué regla decide un comando.", "tone": "warn"},
+      {"title": "Envíos sin fecha", "text": "La app ve a qué servidor se enviaron los secretos, pero no cuándo.", "tone": "warn"},
+      {"title": "Lanzar aval cuesta", "text": "Abrir un proceso por cada pregunta es lento y frágil.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "Cómo funciona", "title": "Dos lecturas nuevas, nada que configurar", "items": [
+      {"title": "Preguntar por un comando", "text": "guard.why recibe el comando y la carpeta."},
+      {"title": "Recibir el veredicto", "text": "Pasa, pregunta o bloquea, con la regla y quién la fijó.", "tone": "good"},
+      {"title": "Enviar secretos", "text": "aval secrets push dokploy apunta la hora si el envío sale bien."},
+      {"title": "Leer la hora", "text": "secrets.ls la devuelve como pushed.", "tone": "good"}
+    ]},
+    {"layout": "timeline", "eyebrow": "Un ejemplo", "title": "Una tarde en la página de seguridad", "items": [
+      {"tag": "16:00", "title": "Prueba rm -rf /", "text": "Bloqueado por la regla rm-rf, fijada por el proyecto.", "tone": "warn"},
+      {"tag": "16:01", "title": "Prueba ls", "text": "Pasa: ninguna regla lo toca.", "tone": "good"},
+      {"tag": "16:05", "title": "Abre Secretos", "text": "Último envío a Dokploy: hoy a las 12:40."}
+    ]},
+    {"layout": "section", "eyebrow": "Parte dos", "title": "Por dentro: cómo se construye", "lede": "Se reutiliza lo que ya decide; el core solo lo expone."},
+    {"layout": "table", "eyebrow": "Decisiones", "title": "Por qué se hace así", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
+      ["Reutilizar guard.Explain", "Ya decide igual que el hook", "Una segunda lógica en el core"],
+      ["Sellar la hora tras un envío correcto", "Un envío fallido no cuenta", "Apuntarla al empezar"],
+      ["Guardar solo el último envío", "Desktop solo pide ese", "Un historial de envíos"]
+    ]},
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Primero guard.why, después pushed", "lede": "Un PR con las dos tareas, cada una con su test primero."}
+  ]
+}

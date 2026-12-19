@@ -236,3 +236,22 @@ func TestRelayNoteSetSwitchesTheSourceAndAnswersTheNote(t *testing.T) {
 		t.Errorf("relay.note.set with no source: %v, want internal", err)
 	}
 }
+
+func TestGuardWhyAnswersFromItsSourceAndRefusesBadParams(t *testing.T) {
+	var asked [2]string
+	c := dial(t, start(t, api.Options{Hub: api.Hub{
+		GuardWhy: func(cwd, command string) api.GuardWhy {
+			asked = [2]string{cwd, command}
+			return api.GuardWhy{Decision: "deny", Rule: "env-dump", Level: "deny", Layer: "built-in"}
+		},
+	}}))
+	var got api.GuardWhy
+	if err := c.Call("guard.why", api.GuardWhyParams{Cwd: "/repo", Command: "env"}, &got); err != nil || got.Decision != "deny" || asked != [2]string{"/repo", "env"} {
+		t.Errorf("guard.why = %+v (%v) asked %q, want deny for /repo env", got, err, asked)
+	}
+	for _, p := range []api.GuardWhyParams{{Command: ""}, {Cwd: "rel", Command: "ls"}} {
+		if err := c.Call("guard.why", p, nil); !errors.Is(err, api.ErrBadRequest) {
+			t.Errorf("guard.why(%+v) = %v, want bad_request", p, err)
+		}
+	}
+}

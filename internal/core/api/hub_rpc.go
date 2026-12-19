@@ -43,6 +43,23 @@ func (s *Server) guardLevels(_ *conn, params json.RawMessage) (any, *Error) {
 	return out, nil
 }
 
+func (s *Server) guardWhy(_ *conn, params json.RawMessage) (any, *Error) {
+	if s.o.Hub.GuardWhy == nil {
+		return nil, errorf(ErrInternal, "this core cannot explain the guard")
+	}
+	var p GuardWhyParams
+	if e := decode(params, &p); e != nil {
+		return nil, e
+	}
+	if p.Command == "" {
+		return nil, errorf(ErrBadRequest, "guard.why needs a command")
+	}
+	if p.Cwd != "" && !filepath.IsAbs(p.Cwd) {
+		return nil, errorf(ErrBadRequest, "cwd %q is not absolute", p.Cwd)
+	}
+	return s.o.Hub.GuardWhy(p.Cwd, p.Command), nil
+}
+
 func (s *Server) secretsLs(_ *conn, params json.RawMessage) (any, *Error) {
 	cwd, e := hubCwd(params)
 	if e != nil {

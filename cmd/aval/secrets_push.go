@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"time"
 
 	"github.com/alvaroofernaandez/aval/internal/agent/guard"
 	"github.com/alvaroofernaandez/aval/internal/core/secrets"
@@ -53,6 +54,8 @@ func secretsPush(args []string, c cmdIO, d secretsDeps) error {
 	if err != nil {
 		return pushError(c, d, app, err)
 	}
+	now := time.Now().UTC()
+	target.Pushed = &now
 	_ = secrets.SaveDokployTarget(targets, root, target) // a convenience for the next push: failing to keep it loses nothing
 	for _, v := range vars {
 		fmt.Fprintln(c.stdout, v)

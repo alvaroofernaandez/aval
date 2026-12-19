@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/alvaroofernaandez/aval/internal/core/secrets"
 )
@@ -161,12 +162,16 @@ func TestSecretsPushRecordsTheTargetAndReusesIt(t *testing.T) {
 	url, saved, _ := dokployFake(t, false)
 	r := pushRig(t)
 	withUser := strings.Replace(url, "://", "://bob:hunter2@", 1)
+	before := time.Now()
 	if err := r.run("push", "dokploy", "--url", withUser, "--app", "app-1"); err != nil {
 		t.Fatal(err)
 	}
 	got, err := secrets.LoadDokployTarget(dokployTargetsPath(func(string) string { return "" }, r.home), r.root)
-	if want := (secrets.DokployTarget{URL: url, App: "app-1"}); err != nil || got != want {
-		t.Errorf("target = %+v (%v), want %+v, no userinfo", got, err, want)
+	if err != nil || got.URL != url || got.App != "app-1" {
+		t.Errorf("target = %+v (%v), want %s app-1, no userinfo", got, err, url)
+	}
+	if got.Pushed == nil || got.Pushed.Before(before.Truncate(time.Second)) || got.Pushed.After(time.Now()) || got.Pushed.Location() != time.UTC {
+		t.Errorf("pushed = %v, want a UTC time between %v and now", got.Pushed, before)
 	}
 	if _, err := os.Stat(filepath.Join(r.root, ".aval", "dokploy.target")); err == nil {
 		t.Error("the target was written inside the repository")
@@ -177,6 +182,24 @@ func TestSecretsPushRecordsTheTargetAndReusesIt(t *testing.T) {
 	}
 	if *saved != "KEEP=1\nAPI="+sentinel {
 		t.Errorf("push without flags saved %q, want the recorded target used", *saved)
+	}
+}
+
+func TestSecretsPushFailingKeepsTheLastPush(t *testing.T) {
+	url, _, _ := dokployFake(t, false)
+	bad, _, _ := dokployFake(t, true)
+	r := pushRig(t)
+	if err := r.run("push", "dokploy", "--url", url, "--app", "app-1"); err != nil {
+		t.Fatal(err)
+	}
+	file := dokployTargetsPath(func(string) string { return "" }, r.home)
+	first, _ := secrets.LoadDokployTarget(file, r.root)
+	if err := r.run("push", "dokploy", "--url", bad, "--app", "app-1"); err == nil {
+		t.Fatal("push to the failing server succeeded")
+	}
+	got, err := secrets.LoadDokployTarget(file, r.root)
+	if err != nil || got.URL != url || first.Pushed == nil || got.Pushed == nil || !got.Pushed.Equal(*first.Pushed) {
+		t.Errorf("after a failed push target = %+v (%v), want %+v", got, err, first)
 	}
 }
 

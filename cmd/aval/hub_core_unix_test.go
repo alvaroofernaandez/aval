@@ -450,13 +450,40 @@ func TestCoreSecretsLsCarriesTheDokployTarget(t *testing.T) {
 	if err := c.Call("secrets.ls", api.CwdParams{Cwd: repo}, &got); err != nil || got.Dokploy != nil {
 		t.Fatalf("no target: dokploy = %+v (%v), want absent", got.Dokploy, err)
 	}
-	if err := secrets.SaveDokployTarget(filepath.Join(private, "dokploy.targets"), secrets.ProjectRoot(repo), secrets.DokployTarget{URL: "https://bob:pw@d.example", App: "app-1"}); err != nil {
+	pushed := time.Date(2026, 12, 18, 12, 40, 0, 0, time.UTC)
+	if err := secrets.SaveDokployTarget(filepath.Join(private, "dokploy.targets"), secrets.ProjectRoot(repo), secrets.DokployTarget{URL: "https://bob:pw@d.example", App: "app-1", Pushed: &pushed}); err != nil {
 		t.Fatal(err)
 	}
 	if err := c.Call("secrets.ls", api.CwdParams{Cwd: repo}, &got); err != nil {
 		t.Fatal(err)
 	}
-	if want := (secrets.DokployTarget{URL: "https://d.example", App: "app-1"}); got.Dokploy == nil || *got.Dokploy != want {
-		t.Errorf("dokploy = %+v, want %+v", got.Dokploy, want)
+	if got.Dokploy == nil || got.Dokploy.URL != "https://d.example" || got.Dokploy.App != "app-1" || got.Dokploy.Pushed == nil || !got.Dokploy.Pushed.Equal(pushed) {
+		t.Errorf("dokploy = %+v, want https://d.example app-1 pushed %v", got.Dokploy, pushed)
+	}
+}
+
+func TestCoreGuardWhyGivesTheHookVerdict(t *testing.T) {
+	home, private, repo := t.TempDir(), t.TempDir(), t.TempDir()
+	writeFile(t, filepath.Join(repo, ".git", "HEAD"), "ref: refs/heads/main\n")
+	writeFile(t, filepath.Join(repo, ".aval", "guard.policy"), "level secrets-push deny\n")
+	writeFile(t, filepath.Join(private, "guard.allow"), "aval secrets push dokploy --app a\n")
+	c := hubCore(t, map[string]string{"HOME": home, "AVAL_PRIVATE_DIR": private}, secrets.NewMemory())
+
+	for _, tc := range []struct {
+		cwd, command string
+		want         api.GuardWhy
+	}{
+		{repo, "aval secrets push dokploy", api.GuardWhy{Decision: "deny", Rule: "secrets-push", Level: "deny", Layer: "project"}},
+		{"", "aval secrets push dokploy", api.GuardWhy{Decision: "ask", Rule: "secrets-push", Level: "ask", Layer: "built-in"}},
+		{"", "aval secrets push dokploy --app a", api.GuardWhy{Decision: "allow", Rule: "secrets-push", Level: "ask", Layer: "built-in", Allowed: true}},
+	} {
+		var got api.GuardWhy
+		if err := c.Call("guard.why", api.GuardWhyParams{Cwd: tc.cwd, Command: tc.command}, &got); err != nil || got != tc.want {
+			t.Errorf("guard.why(%q, %q) = %+v (%v), want %+v", tc.cwd, tc.command, got, err, tc.want)
+		}
+	}
+	var raw json.RawMessage
+	if err := c.Call("guard.why", api.GuardWhyParams{Command: "ls"}, &raw); err != nil || string(raw) != `{"decision":"allow"}` {
+		t.Errorf("guard.why(ls) = %s (%v), want {\"decision\":\"allow\"}", raw, err)
 	}
 }
