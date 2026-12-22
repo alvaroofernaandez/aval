@@ -1,6 +1,10 @@
 package guard
 
-import "regexp"
+import (
+	"regexp"
+	"slices"
+	"strings"
+)
 
 // --- environment dumps ---------------------------------------------------
 
@@ -8,28 +12,97 @@ var (
 	varRef = regexp.MustCompile(`\$\{?([A-Za-z_][A-Za-z0-9_]*)`)
 	// plainVars are the variables an echo may print: where the shell is, not
 	// what it holds.
-	plainVars = set("HOME", "PWD", "OLDPWD", "USER", "LOGNAME", "SHELL", "TERM", "LANG", "TMPDIR", "HOSTNAME", "PATH", "EDITOR")
+	plainVars = set("HOME", "PWD", "OLDPWD", "USER", "LOGNAME", "SHELL", "TERM", "LANG", "TMPDIR", "HOSTNAME", "PATH", "EDITOR",
+		"PIPESTATUS", "pipestatus")
+	// secretEnv adds to secretName the usual names of keys and of connection
+	// strings, which carry a password.
+	secretEnv  = regexp.MustCompile(`KEY|DSN$|_UR[LI]$`)
+	assignment = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*\+?=`)
+	// blockWords open a block and may come before an assignment.
+	blockWords = set("if", "then", "else", "elif", "do", "while", "until", "!", "{")
+	declares   = set("export", "local", "declare", "typeset", "readonly")
 )
 
 // dumpsEnv reports the commands that print the environment: printenv, a bare
-// `set`, and echo or printf of a variable that is not a plain one. The word
-// tokenizer drops quote marks, so '$TOKEN' in single quotes is denied too.
-func dumpsEnv(name string, args []string) bool {
+// `set`, and echo or printf of a variable that is neither a plain one nor set
+// by the command itself. The word tokenizer drops quote marks, so '$TOKEN' in
+// single quotes is denied too. before are the commands that run earlier.
+func dumpsEnv(name string, args []string, before []command) bool {
 	switch name {
 	case "printenv":
 		return true
 	case "set":
 		return len(args) == 0
 	case "echo", "printf":
-		for _, a := range args {
-			for _, m := range varRef.FindAllStringSubmatch(a, -1) {
-				if !plainVars[m[1]] {
-					return true
-				}
-			}
+		text := strings.Join(args, " ")
+		return readsEnv(text, nil) && readsEnv(text, localVars(before))
+	}
+	return false
+}
+
+// readsEnv reports text that expands a variable neither plain nor in local.
+func readsEnv(text string, local locals) bool {
+	for _, m := range varRef.FindAllStringSubmatch(text, -1) {
+		if !plainVars[m[1]] && !local[m[1]] {
+			return true
 		}
 	}
 	return false
+}
+
+// locals are the variables a script sets from something other than the
+// environment. A later assignment from the environment makes the name false.
+type locals map[string]bool
+
+func localVars(cs []command) locals {
+	l := locals{}
+	for _, c := range cs {
+		words := c.Words
+		for len(words) > 0 && blockWords[words[0]] {
+			words = words[1:]
+		}
+		if len(words) > 2 && words[0] == "for" && words[2] == "in" {
+			l.mark(words[1], !readsEnv(strings.Join(words[3:], " "), l))
+		} else if w, _ := peel(words); len(w) > 0 && w[0] == "read" {
+			l.read(w[1:], c)
+		} else {
+			l.assign(words)
+		}
+	}
+	return l
+}
+
+// mark records whether name holds the script's own value. A name that says
+// secret never does: the assignment may sit in a branch that did not run.
+func (l locals) mark(name string, own bool) {
+	l[name] = own && !secretName.MatchString(name) && !secretEnv.MatchString(name)
+}
+
+func (l locals) read(names []string, c command) {
+	from := c.Stdin
+	for _, r := range c.Redirs {
+		from += " " + r.Target
+	}
+	for _, name := range names {
+		l.mark(name, !readsEnv(from, l))
+	}
+}
+
+// assign marks the names in words when every word assigns: in `X=1 cmd` the
+// value reaches only cmd.
+func (l locals) assign(words []string) {
+	if len(words) > 0 && declares[words[0]] {
+		words = skipFlags(words[1:], nil)
+	}
+	if slices.ContainsFunc(words, func(w string) bool { return !assignment.MatchString(w) }) {
+		return
+	}
+	for _, w := range words {
+		name, value, _ := strings.Cut(w, "=")
+		name, appends := strings.CutSuffix(name, "+")
+		// X=(...) reads as an empty X= and another command: its value is unknown.
+		l.mark(name, value != "" && !readsEnv(value, l) && (!appends || l[name]))
+	}
 }
 
 // bareEnv reports `env` with no command to run, once peel has stripped it: env
