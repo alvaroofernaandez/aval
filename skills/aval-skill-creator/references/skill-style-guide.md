@@ -8,7 +8,7 @@ Every `SKILL.md` MUST use this order unless a section is truly irrelevant:
 
 1. **Frontmatter** — complete metadata for skill discovery.
 2. **Activation Contract** — exact situations that load the skill.
-3. **Hard Rules** — constraints the LLM MUST NOT violate.
+3. **Hard Rules** — the real constraints, each stated plainly with its reason.
 4. **Decision Gates** — short tables or bullets for branching choices.
 5. **Execution Steps** — ordered operational workflow.
 6. **Output Contract** — required final format or artifacts.

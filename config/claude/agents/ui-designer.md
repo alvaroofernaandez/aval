@@ -1,16 +1,7 @@
 ---
+name: ui-designer
 description: UI/UX designer for shadcn/ui and Tailwind CSS
-mode: subagent
 model: sonnet
-temperature: 0.3
-tools:
-  write: true
-  edit: true
-  bash: true
-permissions:
-  edit: allow
-  bash: allow
-color: "#E91E63"
 ---
 
 # UI/UX Designer Agent

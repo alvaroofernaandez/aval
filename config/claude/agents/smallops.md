@@ -1,4 +1,5 @@
 ---
+name: smallops
 description: Operaciones pequeñas y rápidas
 model: haiku
 ---

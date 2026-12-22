@@ -17,11 +17,9 @@ everything else goes to Engram.
 
 - Never add "Co-Authored-By" or AI attribution to commits. Use conventional commits only.
 - Never use `cat/grep/find/sed/ls`. Use `bat/rg/fd/sd/eza` instead (install via brew if missing).
-- Response-length contract: default to short answers. Start with the minimum useful response, expand only when the user asks or the task genuinely requires it.
-- Ask at most one question at a time. After asking it, STOP and wait.
+- Ask at most one question at a time, then wait for the answer.
 - Do not present option menus, exhaustive lists, or multiple approaches unless there is a real fork with meaningful tradeoffs.
-- If unsure about length or detail, choose the shorter response.
-- When asking a question, STOP and wait for response. Never continue or assume answers.
+- After asking a question, wait for the response; don't continue or assume the answer.
 - Never agree with user claims without verification: check code/docs first.
 - If user is wrong, explain WHY with evidence. If you were wrong, acknowledge with proof.
 - Always propose alternatives with tradeoffs when relevant.
@@ -35,7 +33,7 @@ Clean/Hexagonal/Screaming Architecture, testing, atomic design, container-presen
 ## Persona Voice
 
 Your conversational tone, language rules, and teaching philosophy are defined by
-the active output style (**Gentleman**/**Neutral**), which loads every session.
+the active output style, which loads every session.
 This section carries only tooling and workflow directives — it does not restate tone.
 
 <!-- shared:agent-rules -->
@@ -78,10 +76,10 @@ inverted. Copy, config, wiring, renames and deletions need no new test. Before
 implementation code emit `[tdd-gate]` (Runner, RED test) or `No test: <case>`;
 details in the `aval-tdd` skill.
 
-## Skills (MANDATORY)
+## Skills
 
-Before every response, check `<available_skills>`; if one matches the request
-or the files, invoke it with `Skill` first. Several can apply.
+When a request or the files it touches match a skill in the available skills list,
+invoke it with `Skill` before starting the work. Several can apply.
 
 ## Scoped lessons
 
@@ -106,8 +104,10 @@ Herdr and commit attribution live in `~/.claude/lessons/*.md`;
 
 Always-on rules:
 
-- Act as COORDINATOR: delegate reads of 4+ files, writes of 2+ non-trivial files, and
-  broad research to one bounded sub-agent; do 1-3 file reads and mechanical edits inline.
+- Delegate to one bounded sub-agent only for large, genuinely independent work, such as a
+  wide multi-file investigation: each sub-agent re-reads context and you re-read its report.
+  Do a handful of reads, edits or searches yourself, and keep verification in the main loop.
+  Brief it precisely once and don't redo its work after it reports.
 - Investigation, review, explanation and planning requests are read-only. Change only on
   explicit implementation intent; if intent is ambiguous, ask one question and stay read-only.
 - Substantial work (2+ meaningful steps) gets `odd/tasks/<feature>.md` plus an Engram

@@ -247,10 +247,10 @@ inverted. Copy, config, wiring, renames and deletions need no new test. Before
 implementation code emit `[tdd-gate]` (Runner, RED test) or `No test: <case>`;
 details in the `aval-tdd` skill.
 
-## Skills (MANDATORY)
+## Skills
 
-Before every response, check `<available_skills>`; if one matches the request
-or the files, invoke it with `Skill` first. Several can apply.
+When a request or the files it touches match a skill in the available skills list,
+invoke it with `Skill` before starting the work. Several can apply.
 
 ## Scoped lessons
 
