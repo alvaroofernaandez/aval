@@ -1,0 +1,38 @@
+{
+  "title": "El guard distingue texto de órdenes",
+  "lang": "es",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · guard-heredocs", "title": "Escribir sobre una orden no es ejecutarla", "lede": "El guard dejará de bloquear textos que solo mencionan una orden peligrosa y bloqueará un caso real que hoy se le escapa.", "note": "Dos mejoras a la vez: menos falsas alarmas y un hueco cerrado."},
+    {"layout": "statement", "eyebrow": "Primero, una palabra", "title": "Un heredoc es un texto pegado dentro de una orden", "lede": "Sirve para escribir un documento o para dar instrucciones a un programa. Lo que importa es quién lo recibe."},
+    {"layout": "cards", "eyebrow": "El problema", "title": "Hoy el guard se equivoca en los dos sentidos", "items": [
+      {"title": "Bloquea documentos", "text": "Un texto que menciona un borrado se trata como si borrara.", "tone": "warn"},
+      {"title": "Ocurre a menudo", "text": "Causa 39 de los 60 bloqueos que quedan en la regla env-dump.", "tone": "warn"},
+      {"title": "Deja un hueco", "text": "Un borrado total enviado a bash sin comillas en la marca pasa.", "tone": "warn"}
+    ]},
+    {"layout": "compare", "eyebrow": "La idea", "title": "Mirar quién recibe el texto", "items": [
+      {"tag": "hoy", "title": "Decide por las comillas", "text": "Con comillas en la marca, todo parece una orden. Sin ellas, nada lo parece.", "tone": "muted"},
+      {"tag": "con este plan", "title": "Decide por el destinatario", "text": "Si lo recibe un lector, es texto. Si lo recibe algo que ejecuta, se analiza.", "tone": "good"}
+    ]},
+    {"layout": "tree", "eyebrow": "Cómo decide", "title": "Tres preguntas, y ante la duda se analiza", "items": [
+      {"title": "¿Lo ejecuta una shell, directa o indirectamente?", "tag": "Analizar", "tone": "warn"},
+      {"title": "¿Lo recibe un lector conocido, como cat o git?", "tag": "Es texto: pasa", "tone": "good"},
+      {"title": "¿Marca con comillas y destinatario desconocido?", "tag": "Analizar", "tone": "warn"}
+    ]},
+    {"layout": "table", "eyebrow": "Decisiones", "title": "Por qué se hace así", "columns": ["Decidimos", "Porque", "En lugar de"], "rows": [
+      ["Lista de lectores conocidos", "Un programa nuevo queda analizado", "Lista de programas peligrosos"],
+      ["Analizar el script propio", "Escribirlo y ejecutarlo a la vez es ejecutarlo", "Dejarlo pasar"],
+      ["Un solo commit", "Media solución abriría un hueco", "Dos entregas separadas"]
+    ]},
+    {"layout": "checklist", "eyebrow": "Seguridad", "title": "Lo que debe seguir bloqueado", "items": [
+      {"title": "Texto enviado a una shell", "text": "También por ssh, docker o una tubería."},
+      {"title": "Texto evaluado", "text": "Con eval, source o bash -c."},
+      {"title": "Fichero escrito y ejecutado", "text": "Cuando ocurre en la misma orden."}
+    ]},
+    {"layout": "steps", "eyebrow": "El camino", "title": "Tres pasos, con prueba al final", "items": [
+      {"title": "Leer bien la marca", "text": "Reconocer el heredoc aunque lleve comillas."},
+      {"title": "Mirar el destinatario", "text": "Decidir si el texto se ejecuta."},
+      {"title": "Comparar con el pasado", "text": "Repetir órdenes reales con la versión vieja y la nueva.", "tone": "good"}
+    ]},
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Escribir primero las pruebas que fallan", "lede": "Queda fuera lo que un texto sin comillas expande antes de leerse, y un script ejecutado en otra orden posterior."}
+  ]
+}
