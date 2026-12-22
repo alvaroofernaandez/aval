@@ -16,6 +16,7 @@ package guard
 import (
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -32,6 +33,9 @@ type Context struct {
 	Level func(rule string) string
 	// Protected reports a path the policy adds to the secret-read rule.
 	Protected func(abs string) bool
+	// outer are the commands that ran before the heredoc being analysed as a
+	// script, so env-dump knows the variables they set.
+	outer []command
 }
 
 func (c Context) skip(rule string) bool { return c.Level != nil && c.Level(rule) == LevelAllow }
@@ -95,7 +99,7 @@ var rules = []struct {
 	{ruleSecret, func(s scene) bool { return readsKeychain(s.name, s.args) }},
 	{ruleGuard, func(s scene) bool { return s.name == "aval" && editsGuard(s.args) }},
 	{ruleSecretsProd, func(s scene) bool { return s.name == "aval" && execsProd(s.args) }},
-	{ruleEnv, func(s scene) bool { return dumpsEnv(s.name, s.args, s.cs[:s.i]) }},
+	{ruleEnv, func(s scene) bool { return dumpsEnv(s.name, s.args, slices.Concat(s.c.outer, s.cs[:s.i])) }},
 	{ruleSecret, func(s scene) bool { return scriptReadsSecret(s.name, s.args, s.c) }},
 	{ruleSecret, func(s scene) bool { return s.name == "aval" && printsAvalSecret(s.args) }},
 	{ruleSecretsPush, func(s scene) bool { return pushesSecret(s.name, s.args, s.c) }},
@@ -107,6 +111,9 @@ func checkCommand(cs []command, i int, c Context, depth int, lenient bool) (Find
 		if r.Op == "<" && secretPath(r.Target, c) && !c.skip(ruleSecret) {
 			return Finding{ruleSecret, text}, true
 		}
+	}
+	if f, ok := checkStdin(cs, i, c, depth); ok {
+		return f, true
 	}
 	words, env := peel(cs[i].Words)
 	if len(words) == 0 {
@@ -127,6 +134,14 @@ func checkCommand(cs []command, i int, c Context, depth int, lenient bool) (Find
 		}
 	}
 	return Finding{}, false
+}
+
+func checkStdin(cs []command, i int, c Context, depth int) (Finding, bool) {
+	if !scriptOnStdin(cs, i) {
+		return Finding{}, false
+	}
+	c.outer = slices.Concat(c.outer, cs[:i])
+	return check(cs[i].Stdin, c, depth+1)
 }
 
 const (
