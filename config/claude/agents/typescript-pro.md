@@ -1,16 +1,7 @@
 ---
+name: typescript-pro
 description: TypeScript expert for strict mode and advanced types
-mode: subagent
 model: sonnet
-temperature: 0.1
-tools:
-  write: true
-  edit: true
-  bash: true
-permissions:
-  edit: allow
-  bash: allow
-color: "#3178C6"
 ---
 
 # TypeScript Pro Agent

@@ -1,7 +1,7 @@
 ---
-description: Progress of the current plan in at most 6 lines (done, in progress, left, blockers)
+description: Short progress report on the current plan (done, in progress, left, blockers)
 ---
-Report the progress of the work in this session in at most 6 lines, in the
+Report the progress of the work in this session, one short line per item, in the
 user's language:
 
 1. Done (with the measured result, if any)

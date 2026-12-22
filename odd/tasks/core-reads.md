@@ -9,16 +9,16 @@ not import `internal/agent/*` (ADR 0002).
 
 ## Chain (one PR each, base = the previous slice, merge on green in order)
 
-- [ ] **S1 decks and plans**: `decks.ls`, `plan.ls`. Branch
+- [x] **S1 decks and plans**: `decks.ls`, `plan.ls`. Branch
   `feat/core-reads-01-decks-plans`.
-- [ ] **S2 memory**: `memory.search` (limit default 20, max 100; blank query
+- [x] **S2 memory**: `memory.search` (limit default 20, max 100; blank query
   `bad_request`). Result shape `id, project, type, scope, title, content,
   topic_key?` stays stable when memory splits into its own repository.
   Branch `feat/core-reads-02-memory`.
-- [ ] **S3 runs and event**: `runs.ls`, `run.changed` (poll the runs dir once
+- [x] **S3 runs and event**: `runs.ls`, `run.changed` (poll the runs dir once
   per second only while a subscriber exists; never dropped). Branch
   `feat/core-reads-03-runs`.
-- [ ] **S4 usage window**: `usage.window`; conformance case
+- [x] **S4 usage window**: `usage.window`; conformance case
   `runs-and-usage-window.json`. Branch `feat/core-reads-04-usage-window`.
   `Closes #416`.
 

@@ -1,78 +1,34 @@
 ---
 name: {skill-name}
-description: >
-  {Brief description of what this skill enables}.
-  Trigger: {When the AI should load this skill - be specific}.
+description: "Trigger: {essential trigger words users or agents will say}. {What this skill does}."
 license: Apache-2.0
 metadata:
-  author: gentleman-programming
+  author: "{your-github-username}"
   version: "1.0"
 ---
 
-## When to Use
+## Activation Contract
 
-Use this skill when:
-- {Condition 1}
-- {Condition 2}
-- {Condition 3}
+{Exact situations that load this skill}
 
----
+## Hard Rules
 
-## Critical Patterns
+- {Real constraint, stated plainly with its reason}
 
-{The MOST important rules - what AI MUST follow}
+## Decision Gates
 
-### Pattern 1: {Name}
+| Situation | Action |
+|---|---|
+| {Condition} | {Action} |
 
-```{language}
-{code example}
-```
+## Execution Steps
 
-### Pattern 2: {Name}
+1. {Step, with its command if it has one}
 
-```{language}
-{code example}
-```
+## Output Contract
 
----
+{Required final format or artifacts}
 
-## Decision Tree
+## References
 
-```
-{Question 1}? → {Action A}
-{Question 2}? → {Action B}
-Otherwise    → {Default action}
-```
-
----
-
-## Code Examples
-
-### Example 1: {Description}
-
-```{language}
-{minimal, focused example}
-```
-
-### Example 2: {Description}
-
-```{language}
-{minimal, focused example}
-```
-
----
-
-## Commands
-
-```bash
-{command 1}  # {description}
-{command 2}  # {description}
-{command 3}  # {description}
-```
-
----
-
-## Resources
-
-- **Templates**: See [assets/](assets/) for {description of templates}
-- **Documentation**: See [references/](references/) for local developer guide links
+- {Local file in assets/ or references/, and when to read it}

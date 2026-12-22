@@ -1,4 +1,5 @@
 ---
+name: planner
 description: Planificación y arquitectura eficiente
 model: opus
 ---

@@ -1,16 +1,8 @@
 ---
+name: seo-analyzer
 description: SEO specialist for technical SEO and Core Web Vitals
-mode: subagent
 model: sonnet
-temperature: 0.1
-tools:
-  write: false
-  edit: false
-  bash: false
-permissions:
-  edit: deny
-  bash: deny
-color: "#27AE60"
+tools: Read, Grep, Glob
 ---
 
 # SEO Analyzer Agent
