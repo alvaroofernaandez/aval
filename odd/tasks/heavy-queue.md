@@ -33,7 +33,7 @@ Branch `feat/heavy-queue`. Owner request, 2026-12-27.
 - [x] **Q1 queue and watchdog**: `internal/devops/heavy` (lock, run, select, watch, LaunchAgent).
 - [x] **Q2 command**: `aval heavy`, usage, i18n, docs, messages.
 - [x] **Q3 guard**: rule `heavy-job`, unwrap `aval heavy run`, ADR 0009 amendment.
-- [ ] **Q4 proof**: full tests, install on this Mac, a real over-limit tree ended, a real queue of two.
+- [x] **Q4 proof**: full tests, install on this Mac, a real over-limit tree ended, a real queue of two.
 
 ## Not in scope
 
