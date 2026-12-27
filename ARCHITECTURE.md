@@ -92,6 +92,7 @@ Layers, from the top: `cmd/aval` may import anything; `ui/cli` sits on `ui`, `ui
 | `internal/agent/usage` | leaf | Reads Claude Code and Pi transcripts into tokens, cost and the 5 h and 7 d windows (`aval usage`). |
 | `internal/design/shot` | leaf | Renders a page in an installed Chromium browser over DevTools and audits the layout. |
 | `internal/devops/dockerclean` | leaf | Reclaims Docker space on Kiri, never touching volumes. |
+| `internal/devops/heavy` | leaf | Runs heavy jobs one at a time and ends the largest build or test tree when memory runs low. |
 | `internal/devops/kiri` | leaf | Makes Docker ready on Kiri, idempotently. |
 | `internal/devops/reaper` | leaf | Ends orphaned test processes. |
 | `internal/docs/pdfreport` | leaf | Scaffolds a print-grade A4 PDF project. |

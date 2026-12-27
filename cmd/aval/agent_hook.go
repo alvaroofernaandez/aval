@@ -26,6 +26,7 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/core/doctor"
 	"github.com/alvaroofernaandez/aval/internal/core/secrets"
 	"github.com/alvaroofernaandez/aval/internal/deck"
+	"github.com/alvaroofernaandez/aval/internal/devops/heavy"
 )
 
 // runHook is `aval hook <name>`: agent-hook entry points that must be fast and
@@ -108,7 +109,7 @@ func gateHook(in io.Reader, out io.Writer, getenv func(string) string, home func
 // The allow-list is read only after a rule matched (ADR 0009).
 func runGuard(in io.Reader, out io.Writer, getenv func(string) string) {
 	home, _ := userHomeDir(getenv)
-	guard.Run(in, out, guard.RunOptions{Home: home, Getenv: getenv, ReadFile: os.ReadFile, Exists: exists, WriteFile: writePrivate})
+	guard.Run(in, out, guard.RunOptions{Home: home, HeavyAgent: heavy.AgentPath(home), Getenv: getenv, ReadFile: os.ReadFile, Exists: exists, WriteFile: writePrivate})
 }
 
 // writePrivate replaces a private file, creating its folder: the guard's

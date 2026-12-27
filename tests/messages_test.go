@@ -375,6 +375,8 @@ Agent tooling
                             add NAME [--paths GLOB] [--commands REGEX] [--body-file F] [--payload F] [--force] | test NAME --payload F | list
   aval memory             agent memory behind one port: save, search, context, summary, export and import
                             <save|search|context|summary|export|import> ...
+  aval heavy              run builds and test suites one at a time, watching memory
+                            run [--] <command...> | status | watch [--once] [--dry-run] | install
   aval deck               turn a plan into a PDF slide deck, rendered locally
                             <build|check|example> ...
   aval pdf                scaffold PDF report projects and their brand assets
@@ -507,6 +509,8 @@ Herramientas de agentes
                             add NAME [--paths GLOB] [--commands REGEX] [--body-file F] [--payload F] [--force] | test NAME --payload F | list
   aval memory             memoria del agente tras un solo puerto: guardar, buscar, contexto, resumen, exportar e importar
                             <save|search|context|summary|export|import> ...
+  aval heavy              ejecuta compilaciones y suites de una en una, vigilando la memoria
+                            run [--] <command...> | status | watch [--once] [--dry-run] | install
   aval deck               convierte un plan en una presentación PDF, generada en local
                             <build|check|example> ...
   aval pdf                crea proyectos de informes PDF y sus recursos de marca
