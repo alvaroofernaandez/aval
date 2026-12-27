@@ -12,17 +12,17 @@ import (
 var presetGolden = map[string]map[string]string{
 	"strict": {
 		"rm-outside-roots": "deny", "git-force-push": "deny", "sql-destructive": "deny",
-		"docker-prune": "deny", "kubectl-delete": "deny", "pipe-to-shell": "deny",
+		"docker-prune": "deny", "heavy-job": "deny", "kubectl-delete": "deny", "pipe-to-shell": "deny",
 		"secret-read": "deny", "env-dump": "deny", "guard-write": "deny", "secrets-push": "deny", "secrets-prod": "ask",
 	},
 	"balanced": {
 		"rm-outside-roots": "deny", "git-force-push": "deny", "sql-destructive": "deny",
-		"docker-prune": "ask", "kubectl-delete": "ask", "pipe-to-shell": "ask",
+		"docker-prune": "ask", "heavy-job": "deny", "kubectl-delete": "ask", "pipe-to-shell": "ask",
 		"secret-read": "deny", "env-dump": "deny", "guard-write": "deny", "secrets-push": "ask", "secrets-prod": "ask",
 	},
 	"relaxed": {
 		"rm-outside-roots": "ask", "git-force-push": "ask", "sql-destructive": "ask",
-		"docker-prune": "allow", "kubectl-delete": "ask", "pipe-to-shell": "ask",
+		"docker-prune": "allow", "heavy-job": "deny", "kubectl-delete": "ask", "pipe-to-shell": "ask",
 		"secret-read": "deny", "env-dump": "deny", "guard-write": "deny", "secrets-push": "ask", "secrets-prod": "ask",
 	},
 }

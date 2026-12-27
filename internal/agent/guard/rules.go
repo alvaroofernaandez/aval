@@ -33,6 +33,9 @@ type Context struct {
 	Level func(rule string) string
 	// Protected reports a path the policy adds to the secret-read rule.
 	Protected func(abs string) bool
+	// Heavy reports whether heavy jobs must go through the queue. It is called
+	// only for a heavy command; nil means the rule never applies.
+	Heavy func() bool
 	// outer are the commands that ran before the heredoc being analysed as a
 	// script, so env-dump knows the variables they set.
 	outer []command
@@ -103,6 +106,7 @@ var rules = []struct {
 	{ruleSecret, func(s scene) bool { return scriptReadsSecret(s.name, s.args, s.c) }},
 	{ruleSecret, func(s scene) bool { return s.name == "aval" && printsAvalSecret(s.args) }},
 	{ruleSecretsPush, func(s scene) bool { return pushesSecret(s.name, s.args, s.c) }},
+	{ruleHeavy, func(s scene) bool { return s.c.Heavy != nil && heavyJob(s.name, s.args) && s.c.Heavy() }},
 }
 
 func checkCommand(cs []command, i int, c Context, depth int, lenient bool) (Finding, bool) {
@@ -119,13 +123,11 @@ func checkCommand(cs []command, i int, c Context, depth int, lenient bool) (Find
 	if len(words) == 0 {
 		return Finding{ruleEnv, text}, bareEnv(cs[i].Words) && !c.skip(ruleEnv)
 	}
-	if script, ok := inlineScript(words, lenient); ok {
-		if downloadsInto(script) && !c.skip(rulePipe) {
-			return Finding{rulePipe, text}, true
-		}
-		if f, ok := check(script, c, depth+1); ok {
-			return f, true
-		}
+	if env[queueEnv] != "" {
+		c.Heavy = nil
+	}
+	if f, ok := checkInner(words, text, c, depth, lenient); ok {
+		return f, true
 	}
 	s := scene{name: base(words[0]), args: words[1:], env: env, cs: cs, i: i, c: c, words: words}
 	for _, r := range rules {
@@ -134,14 +136,6 @@ func checkCommand(cs []command, i int, c Context, depth int, lenient bool) (Find
 		}
 	}
 	return Finding{}, false
-}
-
-func checkStdin(cs []command, i int, c Context, depth int) (Finding, bool) {
-	if !scriptOnStdin(cs, i) {
-		return Finding{}, false
-	}
-	c.outer = slices.Concat(c.outer, cs[:i])
-	return check(cs[i].Stdin, c, depth+1)
 }
 
 const (

@@ -3,6 +3,7 @@ package guard
 import (
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -45,7 +46,7 @@ func base(w string) string {
 
 // peel strips what runs a command without changing what it is: environment
 // assignments, keywords and the wrappers sudo, env, nohup, command, time,
-// nice, timeout and xargs. It returns the real command and the environment
+// nice, timeout, xargs and `aval heavy run`. It returns the real command and the environment
 // assignments it saw.
 func peel(words []string) (rest []string, env map[string]string) {
 	env = map[string]string{}
@@ -55,6 +56,11 @@ func peel(words []string) (rest []string, env map[string]string) {
 			k, v, _ := strings.Cut(w, "=")
 			env[k] = v
 			words = words[1:]
+			continue
+		}
+		if in, ok := queued(words); ok {
+			env[queueEnv] = "1"
+			words = in
 			continue
 		}
 		name := base(w)
@@ -153,3 +159,28 @@ func isAbs(p string) bool {
 }
 
 func clean(p string) string { return path.Clean(strings.ReplaceAll(p, `\`, "/")) }
+
+func checkStdin(cs []command, i int, c Context, depth int) (Finding, bool) {
+	if !scriptOnStdin(cs, i) {
+		return Finding{}, false
+	}
+	c.outer = slices.Concat(c.outer, cs[:i])
+	return check(cs[i].Stdin, c, depth+1)
+}
+
+// checkInner checks the command another one starts: the script of a shell, or
+// what a Herdr terminal runs.
+func checkInner(words []string, text string, c Context, depth int, lenient bool) (Finding, bool) {
+	if script, ok := inlineScript(words, lenient); ok {
+		if downloadsInto(script) && !c.skip(rulePipe) {
+			return Finding{rulePipe, text}, true
+		}
+		if f, ok := check(script, c, depth+1); ok {
+			return f, true
+		}
+	}
+	if inner, hc, ok := inTerminal(words, c); ok {
+		return checkCommand([]command{{Words: inner}}, 0, hc, depth+1, lenient)
+	}
+	return Finding{}, false
+}
