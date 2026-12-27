@@ -20,7 +20,17 @@
       "Read(~/.aws/**)",
       "Read(~/.claude/.credentials.json)",
       "Read(~/.ssh/**)",
-      "Workflow"
+      "Workflow",
+      "Read(//**/.env)",
+      "Read(//**/.env.local)",
+      "Read(//**/.env.*.local)",
+      "Read(//**/.env.production)",
+      "Read(//**/.env.prod)",
+      "Read(//**/.env.development)",
+      "Read(//**/.env.dev)",
+      "Read(//**/.env.staging)",
+      "Read(//**/.env.test)",
+      "Read(!**/.env.example)"
     ],
     "ask": [
       "Edit(.env.*)",
@@ -64,7 +74,13 @@
     "video-shotcraft": "name-only",
     "transitions-dev": "name-only",
     "cognitive-doc-design": "name-only",
-    "clerk-cli": "name-only"
+    "clerk-cli": "name-only",
+    "changelog": "off",
+    "deps": "off",
+    "gentests": "off",
+    "migrate": "off",
+    "pr-feedback": "off",
+    "standup": "off"
   },
   "hooks": {
     "PostToolUse": [
@@ -228,10 +244,10 @@
     "flightseatmap@synced": false,
     "variflight@synced": false,
     "alvaro-toolkit@synced": false,
-    "quick-peek@better-claude": true,
-    "image-preview@better-claude": true,
-    "sub-meter@better-claude": true,
-    "context-meter@better-claude": true,
+    "quick-peek@better-claude": false,
+    "image-preview@better-claude": false,
+    "sub-meter@better-claude": false,
+    "context-meter@better-claude": false,
     "alvaro-dev-references@synced": false,
     "pyright-lsp@claude-plugins-official": true,
     "gopls-lsp@claude-plugins-official": true
@@ -270,7 +286,6 @@
   },
   "outputStyle": "Neutral",
   "language": "Español",
-  "effortLevel": "high",
   "modelSettings": {
     "claude-opus-5-5": {
       "effortLevel": "medium"
@@ -280,6 +295,9 @@
     },
     "claude-fable-5-2": {
       "effortLevel": "xhigh"
+    },
+    "claude-opus-5-6": {
+      "effortLevel": "medium"
     }
   },
   "autoUpdatesChannel": "latest",
@@ -287,7 +305,6 @@
   "skipDangerousModePermissionPrompt": true,
   "theme": "custom:soft-dark",
   "skipAutoPermissionPrompt": true,
-  "effort": "medium",
   "attribution": {
     "commit": "",
     "pr": ""
