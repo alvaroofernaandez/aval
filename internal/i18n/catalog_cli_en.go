@@ -162,6 +162,7 @@ var englishCLI = catalog{
 	"cli.usage.cmd.tmux":             {other: "tmux, Ghostty and zsh helpers"},
 	"cli.usage.cmd.macos":            {other: "macOS defaults and LaunchAgents"},
 	"cli.usage.cmd.reap":             {other: "end orphaned test processes"},
+	"cli.usage.cmd.heavy":            {other: "run builds and test suites one at a time, watching memory"},
 	"cli.usage.cmd.kiri":             {other: "make Docker ready on Kiri"},
 	"cli.usage.cmd.docker":           {other: "safe Docker prunes on the kiri context"},
 	"cli.usage.cmd.deck":             {other: "turn a plan into a PDF slide deck, rendered locally"},

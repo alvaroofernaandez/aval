@@ -9,7 +9,7 @@ Run `aval <command> --help` for the same text in the terminal.
 - Setup: [install](#aval-install), [profiles](#aval-profiles), [update](#aval-update), [sync](#aval-sync), [init](#aval-init), [config](#aval-config), [dev](#aval-dev)
 - Health: [doctor](#aval-doctor), [budget](#aval-budget), [bench](#aval-bench), [usage](#aval-usage), [insights](#aval-insights), [history](#aval-history), [deps](#aval-deps), [bugreport](#aval-bugreport), [lint](#aval-lint), [eval](#aval-eval), [context](#aval-context), [version](#aval-version), [help](#aval-help)
 - Undo: [restore](#aval-restore), [generations](#aval-generations), [uninstall](#aval-uninstall)
-- Agent tooling: [rules](#aval-rules), [agents](#aval-agents), [skills](#aval-skills), [mcp](#aval-mcp), [shot](#aval-shot), [review](#aval-review), [job](#aval-job), [run](#aval-run), [guard](#aval-guard), [notes](#aval-notes), [standup](#aval-standup), [lesson](#aval-lesson), [memory](#aval-memory), [deck](#aval-deck), [pdf](#aval-pdf), [release](#aval-release)
+- Agent tooling: [rules](#aval-rules), [agents](#aval-agents), [skills](#aval-skills), [mcp](#aval-mcp), [shot](#aval-shot), [review](#aval-review), [job](#aval-job), [run](#aval-run), [guard](#aval-guard), [notes](#aval-notes), [standup](#aval-standup), [lesson](#aval-lesson), [memory](#aval-memory), [heavy](#aval-heavy), [deck](#aval-deck), [pdf](#aval-pdf), [release](#aval-release)
 - Plumbing: [hook](#aval-hook), [statusline](#aval-statusline), [relay](#aval-relay), [acp](#aval-acp), [secrets](#aval-secrets), [ctl](#aval-ctl), [tmux](#aval-tmux), [macos](#aval-macos), [reap-orphan-tests](#aval-reap-orphan-tests), [kiri](#aval-kiri), [docker](#aval-docker)
 - Global flags: [flags](#global-flags)
 
@@ -313,6 +313,14 @@ usage: aval lesson add NAME [--paths GLOB] [--commands REGEX] [--body-file F] [-
 aval memory: agent memory behind one port: save, search, context, summary, export and import
 
 usage: aval memory <save|search|context|summary|export|import> ...
+```
+
+### aval heavy
+
+```text
+aval heavy: run builds and test suites one at a time, watching memory
+
+usage: aval heavy run [--] <command...> | status | watch [--once] [--dry-run] | install
 ```
 
 ### aval deck

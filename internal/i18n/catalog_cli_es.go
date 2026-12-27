@@ -162,6 +162,7 @@ var spanishCLI = catalog{
 	"cli.usage.cmd.tmux":             {other: "utilidades de tmux, Ghostty y zsh"},
 	"cli.usage.cmd.macos":            {other: "ajustes de macOS y LaunchAgents"},
 	"cli.usage.cmd.reap":             {other: "termina los procesos de pruebas huérfanos"},
+	"cli.usage.cmd.heavy":            {other: "ejecuta compilaciones y suites de una en una, vigilando la memoria"},
 	"cli.usage.cmd.kiri":             {other: "deja Docker listo en Kiri"},
 	"cli.usage.cmd.docker":           {other: "limpiezas seguras de Docker en el contexto kiri"},
 	"cli.usage.cmd.deck":             {other: "convierte un plan en una presentación PDF, generada en local"},

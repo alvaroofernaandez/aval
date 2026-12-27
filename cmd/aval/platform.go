@@ -11,6 +11,7 @@ var unixOnly = map[string]string{
 	"tmux":              "it drives tmux, which has no native Windows build",
 	"macos":             "it configures macOS (defaults, LaunchAgents, the screenshot clipboard)",
 	"reap-orphan-tests": "it reaps Unix process groups and is scheduled by a macOS LaunchAgent",
+	"heavy":             "it locks files and signals process groups the Unix way",
 	"kiri":              "Kiri is a macOS Docker runtime",
 	"docker":            "it manages the Kiri Docker runtime, which is macOS only",
 }
