@@ -7,13 +7,16 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"time"
 )
 
 // DokployTarget is where `aval secrets push dokploy` last pushed a project:
-// the server as scheme://host/path only, and the app id. It holds no secret.
+// the server as scheme://host/path only, the app id and when, in UTC. It
+// holds no secret. Pushed is nil for a target recorded before it was kept.
 type DokployTarget struct {
-	URL string `json:"url"`
-	App string `json:"app"`
+	URL    string     `json:"url"`
+	App    string     `json:"app"`
+	Pushed *time.Time `json:"pushed,omitempty"`
 }
 
 // ErrBadTargetURL is a push URL that does not parse: nothing is recorded.

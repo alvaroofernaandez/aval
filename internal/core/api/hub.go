@@ -17,6 +17,9 @@ type Hub struct {
 	// the hook reads it, with the preset, protected paths, allow-list and last
 	// deny; cwd "" reads the global layers only.
 	GuardLevels func(cwd string) GuardLevels
+	// GuardWhy is how the guard hook decides command from cwd; cwd "" reads
+	// the global layers only.
+	GuardWhy func(cwd, command string) GuardWhy
 	// SecretNames lists the stored secret names, never a value.
 	SecretNames func() ([]string, error)
 	// SecretManifest is the secrets manifest of the repository holding cwd.
@@ -198,4 +201,21 @@ type Hook struct {
 	Type    string `json:"type"`
 	Command string `json:"command"`
 	Source  string `json:"source"`
+}
+
+// GuardWhyParams ask how the guard hook decides Command from Cwd; Cwd is optional.
+type GuardWhyParams struct {
+	Cwd     string `json:"cwd,omitempty"`
+	Command string `json:"command"`
+}
+
+// GuardWhy is the guard.why result: Decision is the hook's verdict (allow,
+// ask or deny); the rest are absent when no rule matches. Allowed is true
+// when the allow-list let the command pass the rule named.
+type GuardWhy struct {
+	Decision string `json:"decision"`
+	Rule     string `json:"rule,omitempty"`
+	Level    string `json:"level,omitempty"`
+	Layer    string `json:"layer,omitempty"`
+	Allowed  bool   `json:"allowed,omitempty"`
 }
