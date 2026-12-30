@@ -8,7 +8,7 @@ require (
 	github.com/charmbracelet/lipgloss v1.1.1
 	github.com/charmbracelet/x/term v0.2.2
 	github.com/creack/pty v1.1.24
-	github.com/mattn/go-runewidth v0.0.33
+	github.com/mattn/go-runewidth v0.0.34
 	github.com/muesli/termenv v0.16.0
 	golang.org/x/sys v0.51.0
 	modernc.org/sqlite v1.64.0
