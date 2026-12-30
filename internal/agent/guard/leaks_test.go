@@ -34,6 +34,46 @@ func TestEnvDumpRule(t *testing.T) {
 	})
 }
 
+// A variable the command itself set earlier holds nothing of the environment,
+// unless its value came from there or its name says it is a secret.
+func TestEnvDumpLocalVariables(t *testing.T) {
+	runCases(t, []ruleCase{
+		{`for f in a b; do echo "== $f"; done`, ""},
+		{`for f in $(ls src); do cat x; echo "$f"; done`, ""},
+		{`n=3; echo $n`, ""},
+		{`cd src && n=$(ls | wc -l) && echo "files: ${n}"`, ""},
+		{`d=$HOME/x; f="$d/y"; echo "$f"`, ""},
+		{`export OUT=dist; echo $OUT`, ""},
+		{`ls | while IFS= read -r a b; do echo "$a $b"; done`, ""},
+		{`if true; then n=1; fi; printf '%s\n' "$n"`, ""},
+		{`n=1; x=$(echo "$n")`, ""},
+		{`make | tail -1; echo "${PIPESTATUS[0]} ${pipestatus[1]}"`, ""},
+
+		// The value comes from the environment.
+		{`x=$DB_URI; echo $x`, rEnv},
+		{`x=$DB_URI; y=$x; echo $y`, rEnv},
+		{`x=1; x=$DB_URI; echo $x`, rEnv},
+		{`x=1; x+=$DB_URI; echo $x`, rEnv},
+		{`x=$DB_URI; x+=a; echo $x`, rEnv},
+		{`DB+=a; echo $DB`, rEnv},
+		{`x=1; x=($DB_URI); echo ${x[0]}`, rEnv},
+		{`x=${x:-1}; echo $x`, rEnv},
+		{`for v in $DB_URI; do echo $v; done`, rEnv},
+		{`read v <<< "$DB_URI"; echo $v`, rEnv},
+		{`export DB; echo $DB`, rEnv},
+		// The assignment does not reach the echo.
+		{`echo $DB; DB=x`, rEnv},
+		{`DB=x echo $DB`, rEnv},
+		{`DB=x make; echo $DB`, rEnv},
+		// One local variable does not cover another.
+		{`n=1; echo $n $DB`, rEnv},
+		// The name says secret: a branch may have skipped the assignment.
+		{`test -n "$CI" || GITHUB_TOKEN=none; echo $GITHUB_TOKEN`, rEnv},
+		{`test -n "$CI" || DATABASE_URL=none; echo $DATABASE_URL`, rEnv},
+		{`STRIPE_KEY=x; echo $STRIPE_KEY`, rEnv},
+	})
+}
+
 func TestMoreReadersOfProtectedFiles(t *testing.T) {
 	runCases(t, []ruleCase{
 		{`python3 -c "print(open('.env').read())"`, rSecret},

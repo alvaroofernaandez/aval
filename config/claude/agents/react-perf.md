@@ -1,16 +1,7 @@
 ---
+name: react-perf
 description: React performance optimization specialist
-mode: subagent
 model: sonnet
-temperature: 0.1
-tools:
-  write: true
-  edit: true
-  bash: true
-permissions:
-  edit: allow
-  bash: allow
-color: "#F39C12"
 ---
 
 # React Performance Optimization Agent

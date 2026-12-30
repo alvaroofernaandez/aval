@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/alvaroofernaandez/aval/internal/agent/guard"
+	"github.com/alvaroofernaandez/aval/internal/devops/heavy"
 	"github.com/alvaroofernaandez/aval/internal/i18n"
 	"github.com/charmbracelet/x/term"
 )
@@ -143,7 +144,7 @@ func allowLast(c cmdIO, tr i18n.Translator, home, allow string, done *string) fu
 // folder. It only reads, so it needs no terminal.
 func guardWhy(cmd string, c cmdIO, tr i18n.Translator, home string) error {
 	cwd, _ := os.Getwd()
-	o := guard.RunOptions{Home: home, Getenv: c.env, ReadFile: os.ReadFile, Exists: exists}
+	o := guard.RunOptions{Home: home, HeavyAgent: heavy.AgentPath(home), Getenv: c.env, ReadFile: os.ReadFile, Exists: exists}
 	e, ok := guard.Explain(cmd, cwd, o)
 	if !ok {
 		_, err := fmt.Fprintln(c.stdout, tr.T("cli.guard.why.none", nil))

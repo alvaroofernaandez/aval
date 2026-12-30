@@ -9,12 +9,14 @@ import (
 type redirect struct{ Op, Target string }
 
 // command is one simple command of a script. Redirections are kept apart from
-// Words; Stdin is the body of a heredoc attached to it.
+// Words; Stdin is the text of the heredocs and here-strings attached to it.
 type command struct {
 	Words    []string
 	PipeNext bool
 	Redirs   []redirect
 	Stdin    string
+	Literal  bool // a heredoc delimiter was quoted: <<'E'
+	Host     int  // 1 + the index of the command whose substitution holds this one, 0 for none
 }
 
 var errUnbalanced = errors.New("guard: unbalanced quote or substitution")
@@ -27,6 +29,11 @@ type heredoc struct {
 	cmd   int // index in out, resolved when the line ends
 }
 
+type substitution struct {
+	script string
+	cmd    int // index in out of the command that holds it, -1 until it ends
+}
+
 type lexer struct {
 	s       []rune
 	i       int
@@ -36,10 +43,11 @@ type lexer struct {
 	w       []rune
 	have    bool // a word is being built (an empty "" still counts)
 	quoted  bool
+	quoteAt int    // where in w the first quote opened
 	op      string // a redirect operator waiting for its target
 	opHere  heredoc
 	pend    []heredoc
-	subs    []string
+	subs    []substitution
 }
 
 // parse splits a shell script into simple commands. Substitutions ($(...),
@@ -63,6 +71,9 @@ func (p *lexer) run() error {
 	}
 	p.endWord()
 	p.endCmd(false)
+	if n := len(p.out); n > 0 {
+		p.out[n-1].PipeNext = false // `a |` with nothing after it: the substitutions that follow do not read the pipe
+	}
 	p.readHeredocs()
 	return p.flushSubs()
 }
@@ -170,7 +181,7 @@ func (p *lexer) escape() {
 		p.i += 2
 		return
 	}
-	p.quoted = true
+	p.quote()
 	if p.lenient || p.i+1 >= len(p.s) {
 		p.i++
 		return
@@ -180,12 +191,20 @@ func (p *lexer) escape() {
 	p.i += 2
 }
 
+// quote notes where the word being built is first quoted.
+func (p *lexer) quote() {
+	if !p.quoted {
+		p.quoted, p.quoteAt = true, len(p.w)
+	}
+}
+
 func (p *lexer) singleQuote() error {
 	p.i++
+	p.quote()
 	if p.lenient {
 		return nil
 	}
-	p.quoted, p.have = true, true
+	p.have = true
 	for p.i < len(p.s) && p.s[p.i] != '\'' {
 		p.w = append(p.w, p.s[p.i])
 		p.i++
@@ -199,10 +218,11 @@ func (p *lexer) singleQuote() error {
 
 func (p *lexer) doubleQuote() error {
 	p.i++
+	p.quote()
 	if p.lenient {
 		return nil
 	}
-	p.quoted, p.have = true, true
+	p.have = true
 	for p.i < len(p.s) && p.s[p.i] != '"' {
 		switch r := p.s[p.i]; {
 		case r == '\\' && p.i+1 < len(p.s):
@@ -308,7 +328,7 @@ func (p *lexer) substitute(open string, inner []rune, next int) error {
 	}
 	p.w = append(p.w, []rune(open+string(inner)+closer)...)
 	p.have = true
-	p.subs = append(p.subs, string(inner))
+	p.subs = append(p.subs, substitution{string(inner), -1})
 	p.i = next
 	return nil
 }
@@ -317,9 +337,16 @@ func (p *lexer) flushSubs() error {
 	for len(p.subs) > 0 {
 		sub := p.subs[0]
 		p.subs = p.subs[1:]
-		cs, err := parse(sub, false)
+		cs, err := parse(sub.script, false)
 		if err != nil {
 			return err
+		}
+		for i := range cs {
+			if cs[i].Host > 0 {
+				cs[i].Host += len(p.out)
+			} else {
+				cs[i].Host = sub.cmd + 1
+			}
 		}
 		p.out = append(p.out, cs...)
 	}
@@ -355,43 +382,47 @@ func closeParen(s []rune, from int) (int, bool) {
 }
 
 func (p *lexer) endWord() {
-	if !p.have {
-		return
-	}
-	w, quoted := string(p.w), p.quoted
+	w, have, quoted := string(p.w), p.have, p.quoted
 	p.w, p.have, p.quoted = p.w[:0], false, false
-	if p.op != "" {
-		p.target(w)
+	if !have {
 		return
 	}
-	if !quoted && !strings.HasPrefix(w, "<(") && !strings.HasPrefix(w, ">(") {
-		if m := redirectWord.FindStringSubmatch(w); m != nil {
-			p.redirectOp(m[1], m[2])
+	if p.op != "" {
+		p.target(w, quoted)
+		return
+	}
+	if !strings.HasPrefix(w, "<(") && !strings.HasPrefix(w, ">(") {
+		// A quoted operator is a plain word; a quote after it is its target's.
+		m := redirectWord.FindStringSubmatch(w)
+		if m != nil && (!quoted || p.lenient || len([]rune(w))-len([]rune(m[2])) <= p.quoteAt) {
+			p.redirectOp(m[1], m[2], quoted)
 			return
 		}
 	}
 	p.cur.Words = append(p.cur.Words, w)
 }
 
-func (p *lexer) redirectOp(op, rest string) {
+func (p *lexer) redirectOp(op, rest string, quoted bool) {
 	if (op == ">&" || op == "<&") && (rest == "-" || rest != "" && strings.Trim(rest, "0123456789") == "") {
 		return // fd duplication: 2>&1
 	}
 	p.op = op
-	if rest != "" {
-		p.target(rest)
+	if rest != "" || quoted {
+		p.target(rest, quoted)
 	}
 }
 
-func (p *lexer) target(t string) {
+func (p *lexer) target(t string, quoted bool) {
 	op := p.op
 	p.op = ""
 	switch op {
 	case "<<", "<<-":
 		p.pend = append(p.pend, heredoc{delim: t, strip: op == "<<-", cmd: -1})
 		p.cur.Redirs = append(p.cur.Redirs, redirect{"<<", t})
+		p.cur.Literal = p.cur.Literal || quoted
 		return
 	case "<<<":
+		p.cur.Stdin += t + "\n"
 	case "<", "<&", "<>":
 		op = "<"
 	default:
@@ -409,6 +440,11 @@ func (p *lexer) endCmd(pipe bool) {
 	for i := range p.pend {
 		if p.pend[i].cmd < 0 {
 			p.pend[i].cmd = len(p.out) - 1
+		}
+	}
+	for i := range p.subs {
+		if p.subs[i].cmd < 0 {
+			p.subs[i].cmd = len(p.out) - 1
 		}
 	}
 	p.cur = command{}

@@ -1,4 +1,5 @@
 ---
+name: implementer
 description: Implementación limpia y pragmática
 model: sonnet
 ---

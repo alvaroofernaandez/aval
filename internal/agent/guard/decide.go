@@ -33,6 +33,7 @@ var ruleText = map[string]string{
 	ruleEnv:         "printing the environment: printenv, env, set, or echo of a variable",
 	ruleSecretsPush: "sending a secret file or value to a remote service",
 	ruleSecretsProd: "running a command with the prod secrets: aval secrets exec --env prod",
+	ruleHeavy:       "a full test suite, a build or a Gradle task outside the machine's queue",
 	ruleGuard:       "changing the guard policy or allow-list with aval guard protect, level, allow or preset",
 }
 
@@ -93,6 +94,11 @@ func askReason(rule, cmd string) string {
 
 func reason(rule, cmd string) string {
 	text := shown(cmd)
+	if rule == ruleHeavy {
+		return "aval guard blocked this command (" + rule + ": " + ruleText[rule] + "). Command: " + text +
+			". Several agents share this machine's memory: run it as `aval heavy run -- <command>`, which waits for its turn." +
+			" It can take a while, so start it in the background. One test file on its own needs no queue."
+	}
 	return "aval guard blocked this command (" + rule + ": " + ruleText[rule] + "). Command: " + text +
 		". If you really mean it, add the full command as one line to " + allowFile + " (a private file, never committed)."
 }

@@ -1,0 +1,23 @@
+{"title":"Un trabajo pesado cada vez","lang":"es","slides":[
+{"layout":"cover","eyebrow":"plan · cola de trabajos pesados","title":"El Mac no vuelve a caerse por los agentes","lede":"Los trabajos pesados hacen cola y un vigilante corta el que se pase de memoria.","note":"Hoy macOS ha cerrado la sesión gráfica dos veces por falta de memoria."},
+{"layout":"cards","eyebrow":"El problema","title":"Tres agentes juntos agotaron 16 GB","items":[
+{"title":"Tests sin límite","text":"10 procesos de unos 2 GB cada uno.","tone":"warn"},
+{"title":"Todo a la vez","text":"Android ocupaba unos 7 GB y un servidor de desarrollo unos 3 GB.","tone":"warn"},
+{"title":"Nadie vigilaba","text":"La limpieza actual pasa cada 5 minutos; la segunda caída tardó más o menos eso.","tone":"warn"}]},
+{"layout":"steps","eyebrow":"La solución","title":"Tres barreras, de la primera a la última","items":[
+{"title":"Aviso","text":"Si un agente lanza algo pesado sin cola, se le indica el comando correcto."},
+{"title":"Cola","text":"Solo se ejecuta un trabajo pesado cada vez, con poca prioridad."},
+{"title":"Vigilante","text":"Cada 3 segundos mide la memoria y corta el trabajo más grande si se pasa.","tone":"good"}]},
+{"layout":"timeline","eyebrow":"Un ejemplo","title":"Dos agentes quieren probar a la vez","items":[
+{"tag":"21:00","title":"Panel lanza sus tests","text":"Entra en la cola y empieza."},
+{"tag":"21:01","title":"Tabiyoi lanza Android","text":"Espera su turno y ve quién está delante."},
+{"tag":"21:06","title":"Panel termina","text":"Tabiyoi empieza solo.","tone":"good"}]},
+{"layout":"checklist","eyebrow":"Seguridad","title":"Lo que el vigilante nunca toca","items":[
+{"title":"Brave y el resto de aplicaciones","text":"Solo corta herramientas de tests y compilación conocidas."},
+{"title":"Los agentes y Herdr","text":"Pierden el trabajo pesado, no la sesión."},
+{"title":"Otros equipos","text":"Sin instalarlo, aval se comporta como antes."}]},
+{"layout":"table","eyebrow":"Decisiones","title":"Por qué se hace así","columns":["Decidimos","Porque","En vez de"],"rows":[
+["Medir la memoria real","Los trabajos pesados se esconden dentro de scripts","Mirar solo el texto del comando"],
+["Un trabajo cada vez","Dos juntos ya agotaron la memoria","Repartir núcleos entre agentes"],
+["Cortar al pasar de unos 7 GB","Queda más de la mitad del Mac para lo demás","Esperar a que falte memoria"]]},
+{"layout":"closing","eyebrow":"Siguiente paso","title":"Construir la cola y el vigilante","lede":"Después se instala aquí y se avisa a los tres agentes."}]}

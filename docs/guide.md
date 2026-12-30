@@ -343,6 +343,7 @@ Full reference. `aval help` prints the usage, and so does a bare `aval` without 
 | `aval deck build <spec.json> -o <out.pdf> [--plan <plan.md>] [--open]` · `check` · `example` | Plan deck: a JSON spec rendered as a dark aval-brand PDF with the local Chrome, Brave, Edge or Chromium (`AVAL_CHROME` overrides); `--plan` unlocks the `plan-gate` hook | no |
 | `aval pdf init <dir>` · `aval pdf assets [dir]` | PDF report project · `assets/brand.css` | no |
 | `aval reap-orphan-tests [--min-age s] [--dry-run]` | Terminates orphaned test processes (launched by a LaunchAgent) | no |
+| `aval heavy run [--] <cmd>` · `status` · `watch` · `install` | One heavy job at a time, and a watchdog that ends the largest build or test tree when memory runs low ([below](#heavy-jobs-one-at-a-time)) | no |
 | `aval dev [shell\|run\|diff\|project\|ls\|reset\|rm]` | Tries aval in a sandbox without touching your machine ([dev mode](devmode.md)) | yes |
 | `aval dev check [--fast] [--only NAME] [--list] [--keep-going]` | Runs the quality steps CI runs (gofmt, vet, tests, npm tests, actionlint, gitleaks) and prints one verdict ([dev mode](devmode.md#aval-dev-check-what-ci-runs-locally)) | no |
 
@@ -647,7 +648,10 @@ OpenCode has no such hook: it reads the lessons by hand.
 `.env.sample`, `.env.template` and `.env.dist` pass), and printing a keychain password (`security
 find-generic-password` or `find-internet-password` with `-w`/`-g`, `secret-tool lookup`/`search`). It works on words, not raw text, so flag order and
 wrappers (`sh -c`, `bash -c`, `eval`, `env`, `sudo`, `nohup`, `xargs`, `time`, `command`) do not evade it, up
-to four levels deep. The deny names the rule and the command. Text that does not parse is read loosely and
+to four levels deep. A heredoc is read by who receives it: analysed as a script when a shell runs it (directly, through
+a pipe or a substitution, or as a file the same command writes and runs), and plain text when a known reader such as
+`cat`, `python3` or `git` takes it. With a quoted delimiter (`<<'EOF'`), any other receiver counts as a shell. The deny
+names the rule and the command. Text that does not parse is read loosely and
 denied only if a rule still matches; an internal error lets the command through. Limits: a bare
 `git push --force` (no branch) and an `rm` target built from an unknown `$VAR` pass, because the guard runs
 nothing to find out. To allow one command, add it as a full line (whitespace is normalised; `#` comments) to
@@ -663,7 +667,7 @@ the folder with `.git`; it can only tighten, so a clone cannot switch a rule off
 ```
 # deny | ask | allow, per rule id: rm-outside-roots git-force-push sql-destructive
 # docker-prune kubectl-delete pipe-to-shell secret-read env-dump secrets-push
-# secrets-prod
+# secrets-prod heavy-job
 level docker-prune ask
 # extra paths for secret-read: a folder protects what is below it; no slash = base name
 protect ~/.kube
@@ -688,6 +692,10 @@ Set it to `deny` or `allow` like any rule; a repo policy can tighten it but not 
 flag before the `--`, also behind `sh -c`, `env` or a global flag, so running a command with the prod secrets asks you
 first. A repo policy can raise it to `deny` but not relax it; only the private policy can.
 
+*Heavy jobs.* The rule `heavy-job` denies a full test suite, a build or a Gradle task outside the queue and
+answers with the command to use. It applies only while the memory watchdog is installed: see
+[Heavy jobs, one at a time](#heavy-jobs-one-at-a-time).
+
 *Presets.* `aval guard preset strict|balanced|relaxed`, from a terminal only (the guard denies it from an
 agent's Bash), rewrites the `level` line of every rule in the private `guard.policy` and keeps its comments
 and `protect` lines. A project `.aval/guard.policy` still only tightens whatever the preset sets.
@@ -697,7 +705,7 @@ and `protect` lines. A project `.aval/guard.policy` still only tightens whatever
 | `rm-outside-roots`, `git-force-push`, `sql-destructive` | deny | deny | ask |
 | `docker-prune` | deny | ask | allow |
 | `kubectl-delete`, `pipe-to-shell` | deny | ask | ask |
-| `secret-read`, `env-dump`, `guard-write` | deny | deny | deny |
+| `secret-read`, `env-dump`, `guard-write`, `heavy-job` | deny | deny | deny |
 | `secrets-push` | deny | ask | ask |
 | `secrets-prod` | ask | ask | ask |
 
@@ -1559,6 +1567,25 @@ declared the file clean searched for `token` **as a standalone word** before `:`
   would detect it and mark the repo as dirty forever.
 
 </details>
+
+### Heavy jobs, one at a time
+
+Several agents that build and test at once can use up the memory of a laptop, and macOS then ends the whole
+graphical session. Three parts prevent it:
+
+- `aval heavy run -- <command>` waits for its turn (one job at a time per user), runs the command at low
+  priority and returns its exit code. It sets `VITEST_MAX_WORKERS=2` and `TURBO_CONCURRENCY=1` unless you set
+  them, and turns the Gradle daemon off. jest reads no variable and turbo's strict mode hides them from its
+  tasks, so put `maxWorkers` in the repository's own config. The job gets no standard input.
+- `aval heavy install` starts the watchdog, the LaunchAgent `dev.aval.heavy-watch`. Every 3 seconds it adds up
+  the build and test processes; over 40 % of the RAM, or with less than 20 % of memory available, it ends the
+  heaviest tree with SIGKILL. It ends only known build and test tools (jest, vitest, turbo, Next, Gradle, Go,
+  Cargo...), dev servers included; browsers, agents, terminals and containers never match.
+- The guard rule `heavy-job` sends agents to the queue. One test file and dev servers need no queue. A
+  heavy command inside a script is not seen by the guard; the watchdog still counts it.
+
+`aval heavy status` shows who holds the queue, the memory and the last tree that was ended. To remove it:
+`launchctl bootout gui/$(id -u)/dev.aval.heavy-watch`, then delete the plist in `~/Library/LaunchAgents`.
 
 ### 🚫 Deliberately outside the repository
 

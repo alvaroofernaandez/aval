@@ -1,16 +1,8 @@
 ---
+name: code-reviewer
 description: Senior code reviewer for enterprise Next.js/React projects
-mode: subagent
 model: sonnet
-temperature: 0.1
-tools:
-  write: false
-  edit: false
-  bash: false
-permissions:
-  edit: deny
-  bash: deny
-color: "#FF6B6B"
+tools: Read, Grep, Glob
 ---
 
 # Code Reviewer Agent

@@ -17,6 +17,9 @@ type RunOptions struct {
 	// Exists reports whether a path exists (a stat, never an exec). Nil means
 	// no project policy is looked for.
 	Exists func(string) bool
+	// HeavyAgent is the LaunchAgent of the memory watchdog. Heavy jobs must use
+	// the queue only while it exists; empty means never.
+	HeavyAgent string
 	// WriteFile stores the last denied command (see recordDeny). Nil records nothing.
 	WriteFile func(path string, data []byte) error
 }
@@ -74,6 +77,7 @@ func newContext(cwd string, o RunOptions) (Context, *policyLoader) {
 	pl := &policyLoader{o: o, cwd: cwd}
 	return Context{Cwd: cwd, Home: o.Home, Tmp: tmpRoots(o), Real: realPath,
 		Level:     func(rule string) string { return pl.get().level(rule) },
+		Heavy:     func() bool { return o.HeavyAgent != "" && o.Exists != nil && o.Exists(o.HeavyAgent) },
 		Protected: func(abs string) bool { return pl.get().paths.protects(abs) },
 	}, pl
 }

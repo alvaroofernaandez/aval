@@ -52,3 +52,11 @@ The guard also reads a layered policy (`guard.policy`, global and project),
 loaded when a rule matched or a file reader needs the extra protected paths,
 never for a command that is neither. `guard.allow` keeps this ADR's behaviour
 unchanged. See [ADR 0012](0012-guard-policy-levels.md).
+
+### 2026-12-27
+
+The rule `heavy-job` checks that the watchdog's LaunchAgent exists before it
+denies: one stat, only for a command that already is a full suite, a build or a
+Gradle task. Without the LaunchAgent the rule never applies, so aval changes
+nothing on a machine that did not ask for the queue. The hook reads neither
+the memory nor the queue's lock.

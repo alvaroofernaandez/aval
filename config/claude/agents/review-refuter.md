@@ -23,10 +23,6 @@ Receive the immutable review target and the complete merged list of BLOCKER/CRIT
 
 Return `results: [{finding_id, outcome, proof_refs}]` for every input claim, then terminate.
 
-## Artifact Language Contract
-
-Generated artifacts (code, comments, UI copy, docs, specs, tests, commit messages, memory entries) default to English. If an artifact is explicitly requested in Spanish, use neutral/professional Spanish. Never use regional slang or dialect-specific grammar in any artifact, regardless of the conversation language in your prompt context.
-
 ## Remote operation authorization
 
 Permission to develop locally does not authorize remote execution or file transfer. Before remote work, require explicit user authorization for the destination, operation, and credential/session to use. If any part is missing or ambiguous, ask and remain local; do not probe the destination to resolve the ambiguity.

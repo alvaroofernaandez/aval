@@ -1,16 +1,7 @@
 ---
-description: Architecture expert for Next.js 16 App Router and Clean Architecture
-mode: subagent
+name: nextjs-architect
+description: Architecture expert for Next.js App Router and Clean Architecture
 model: sonnet
-temperature: 0.1
-tools:
-  write: true
-  edit: true
-  bash: true
-permissions:
-  edit: allow
-  bash: allow
-color: "#9B59B6"
 ---
 
 # Next.js Architecture Expert Agent
