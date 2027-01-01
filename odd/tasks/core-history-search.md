@@ -18,7 +18,7 @@ One PR: `feat/core-history-search`. Worktree `.claude/worktrees/history-search`.
 ## Design
 
 - `history.Build` skips `subagents` directories. This fixes `aval history` too.
-  `Version` goes to 2, so an old cache drops its subagent entries.
+  An old cache drops its subagent entries on the next build, so `Version` stays.
 - `history.Query` gains `Before`. `history.Search` lists every session, newest
   first, when `Text` is blank. A text with no usable word still finds nothing.
 - `history.search {query?, cwd?, limit?, before?}` -> `{"rows", "more"}` calls a
@@ -33,7 +33,7 @@ One PR: `feat/core-history-search`. Worktree `.claude/worktrees/history-search`.
 
 ## Tasks
 
-- [ ] **T1** `internal/agent/history`: skip subagents, `Before`, the blank-query listing
+- [x] **T1** `internal/agent/history`: skip subagents, `Before`, the blank-query listing
 - [ ] **T2** `history.search`: the Hub seam, the handler, the wiring and the protocol row
 
 ## Out of scope
