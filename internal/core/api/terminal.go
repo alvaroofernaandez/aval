@@ -41,7 +41,8 @@ var (
 )
 
 // ErrHasChildren is a kill of a terminal that has live sub-agents, without
-// KillParams.Children; its message lists their ids.
+// KillParams.Children, or a task.rm of a worktree where terminals run; its
+// message lists their ids.
 var ErrHasChildren = &Error{Code: "has_children", Message: "the terminal has live children"}
 
 // RunParams start Command in Cwd, in the background. Parent is the terminal

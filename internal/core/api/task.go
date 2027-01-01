@@ -24,6 +24,12 @@ type TaskRmParams struct {
 	Name string `json:"name"`
 }
 
+// TaskRmRefused is the error data of a task.rm refused with ErrHasChildren: the
+// terminals that run in the worktree.
+type TaskRmRefused struct {
+	Terminals []string `json:"terminals"`
+}
+
 // TaskInfo is a task: its worktree, branch, port and the workspace its agents
 // run in (run's workspace).
 type TaskInfo struct {

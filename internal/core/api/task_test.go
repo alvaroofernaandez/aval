@@ -3,10 +3,12 @@
 package api_test
 
 import (
+	"encoding/json"
 	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"github.com/alvaroofernaandez/aval/internal/core/api"
@@ -104,5 +106,49 @@ func TestAgentsRunInTheTaskWorkspace(t *testing.T) {
 	}
 	if got := ls(t, c); len(got) != 1 || got[0].Workspace != a.Workspace || got[0].Cwd != a.Path {
 		t.Errorf("ls = %+v, want one terminal in %s at %s", got, a.Workspace, a.Path)
+	}
+}
+
+func TestTaskRmRefusesWhileATerminalRunsInTheWorktree(t *testing.T) {
+	var fs fakes
+	c := dial(t, start(t, api.Options{Spawn: fs.spawn}))
+	r := repo(t)
+	a, b := newTask(t, c, r, "login"), newTask(t, c, r, "login-api")
+	link := filepath.Join(t.TempDir(), "link")
+	if err := os.Symlink(a.Path, link); err != nil {
+		t.Fatal(err)
+	}
+	var ids []string
+	for _, cwd := range []string{a.Path, filepath.Join(a.Path, "src"), link, b.Path, r} {
+		var got api.RunResult
+		if err := c.Call("run", api.RunParams{Command: []string{"sh"}, Cwd: cwd}, &got); err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, got.ID)
+	}
+
+	rm := api.TaskRmParams{Cwd: r, Name: "login"}
+	var ae *api.Error
+	if err := c.Call("task.rm", rm, nil); !errors.Is(err, api.ErrHasChildren) || !errors.As(err, &ae) {
+		t.Fatalf("task.rm with running terminals: %v, want ErrHasChildren", err)
+	}
+	var data api.TaskRmRefused
+	if err := json.Unmarshal(ae.Data, &data); err != nil || !slices.Equal(data.Terminals, ids[:3]) {
+		t.Errorf("data = %s (%v), want the terminals %v", ae.Data, err, ids[:3])
+	}
+	if _, err := os.Stat(a.Path); err != nil {
+		t.Errorf("the refused worktree: %v, want it kept", err)
+	}
+
+	for _, id := range ids[:3] {
+		if err := c.Call("kill", api.KillParams{ID: id}, nil); err != nil {
+			t.Fatal(err)
+		}
+		if err := c.Call("wait", api.WaitParams{ID: id}, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := c.Call("task.rm", rm, nil); err != nil {
+		t.Errorf("task.rm once they exited: %v", err)
 	}
 }

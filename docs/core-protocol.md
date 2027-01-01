@@ -170,9 +170,11 @@ on branch `<name>` made from `base` (HEAD when empty), copies the repo's ignored
 files except `.env.example`, and writes a `PORT=` line to its `.env.local` unless it
 already has one. The port is 3100 to 3599, no two tasks of a repo share one, and it
 stays the same because it is stored in `.env.local`. `workspace` is `task-<name>`: pass
-it to `run` to start an agent in the task. `task.rm` refuses a worktree with
-uncommitted changes (`dirty`), removes it otherwise, and deletes the branch only when
-it is merged (`branch_kept` is true when it was left). An unknown task is `not_found`;
+it to `run` to start an agent in the task. `task.rm` refuses a worktree where terminals
+run (`has_children`, with their ids in the error's `data`, for example
+`{"terminals": ["t1", "t2"]}`) and one with uncommitted changes (`dirty`), removes it
+otherwise, and deletes the branch only when it is merged (`branch_kept` is
+true when it was left). An unknown task is `not_found`;
 a bad name, an unknown `base` or a `cwd` that is not a repo is `bad_request`.
 
 `state` is `created`, `alive`, `restoring` or `exited`. `wait` without `timeout_ms`
@@ -425,14 +427,14 @@ within version 1: a subscriber without `replay` is served exactly as above.
 | `agent_busy` | `review.send` to an agent that is `working` or `blocked` |
 | `ambiguous` | `review.send` with several agents and none named |
 | `dirty` | `task.rm` of a worktree with uncommitted changes |
-| `has_children` | `kill` of a terminal with live sub-agents and no `children` |
+| `has_children` | `kill` of a terminal with live sub-agents and no `children`; `task.rm` of a worktree where terminals run |
 | `not_running` | `send` to a terminal that has exited |
 | `timeout` | `wait` or `ui.wait` ran out of `timeout_ms` |
 | `stale` | `ui.answer` or `ui.wait` on a revision the panel has left |
 | `spawn` | the command could not start (the terminal is recorded `exited` with 127) |
 | `internal` | anything else; the message says what |
 
-An error may carry `data` where its method documents one (`decks.build`); a client that does not know it ignores it.
+An error may carry `data` where its method documents one (`decks.build`, `task.rm`); a client that does not know it ignores it.
 
 ## Conformance
 
