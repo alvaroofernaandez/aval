@@ -319,6 +319,7 @@ var methods = map[string]method{
 	"dev.ls":         (*Server).devLs,
 	"update.check":   (*Server).updateCheck,
 	"hooks.ls":       (*Server).hooksLs,
+	"history.search": (*Server).historySearch,
 
 	"notify.get": (*Server).notifyGet,
 	"notify.set": (*Server).notifySet,

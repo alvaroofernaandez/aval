@@ -272,3 +272,27 @@ func (s *Server) hooksLs(_ *conn, params json.RawMessage) (any, *Error) {
 	}
 	return out, nil
 }
+
+func (s *Server) historySearch(_ *conn, params json.RawMessage) (any, *Error) {
+	var p HistoryParams
+	if len(params) > 0 {
+		if e := decode(params, &p); e != nil {
+			return nil, e
+		}
+	}
+	if p.Cwd != "" && !filepath.IsAbs(p.Cwd) {
+		return nil, errorf(ErrBadRequest, "cwd %q is not absolute", p.Cwd)
+	}
+	if p.Limit < 0 || p.Limit > HistoryLimitMax {
+		return nil, errorf(ErrBadRequest, "history.search needs a limit of 1 to %d", HistoryLimitMax)
+	}
+	p.Limit = cmp.Or(p.Limit, HistoryLimit)
+	var out History
+	if s.o.Hub.History != nil {
+		out = s.o.Hub.History(p)
+	}
+	if out.Rows == nil {
+		out.Rows = []HistoryRow{}
+	}
+	return out, nil
+}

@@ -52,7 +52,8 @@ type Stats struct {
 
 // Build brings prev up to date with roots, reading only the files that are
 // new or whose modification time or size changed. A file it cannot read is
-// left out and tried again on the next build. redact, when not nil, masks
+// left out and tried again on the next build. Subagent transcripts are no
+// sessions and are left out. redact, when not nil, masks
 // credentials in every prompt before the excerpt and the terms are kept.
 func Build(prev Index, roots []Root, redact func(string) string) (Index, Stats) {
 	old := map[string]Session{}
@@ -65,6 +66,9 @@ func Build(prev Index, roots []Root, redact func(string) string) (Index, Stats) 
 	var st Stats
 	for _, r := range roots {
 		_ = fs.WalkDir(r.FS, ".", func(p string, d fs.DirEntry, err error) error {
+			if err == nil && d.IsDir() && d.Name() == "subagents" {
+				return fs.SkipDir // Claude Code cannot resume a subagent
+			}
 			if err != nil || d.IsDir() || !strings.HasSuffix(p, ".jsonl") {
 				return nil
 			}

@@ -13,6 +13,7 @@ type Query struct {
 	Text    string
 	Project string    // substring of the project directory or of the cwd
 	Since   time.Time // sessions last active before this are left out
+	Before  time.Time // when set, only sessions last active earlier
 	Limit   int       // 0 means DefaultLimit
 }
 
@@ -43,10 +44,12 @@ const (
 const promptBonus = 2
 
 // Search ranks the sessions of idx against q: every word of the query must
-// match, best score first, then newest.
+// match, best score first, then newest. A blank text lists every session,
+// newest first.
 func Search(idx Index, q Query) []Result {
 	words := tokens(q.Text)
-	if len(words) == 0 {
+	list := strings.TrimSpace(q.Text) == ""
+	if len(words) == 0 && !list {
 		return nil
 	}
 	var out []Result
@@ -55,7 +58,7 @@ func Search(idx Index, q Query) []Result {
 		if !passes(s, q) {
 			continue
 		}
-		if score := sessionScore(s, words); score > 0 {
+		if score := sessionScore(s, words); score > 0 || list {
 			out = append(out, result(s, score))
 		}
 	}
@@ -77,6 +80,9 @@ func Search(idx Index, q Query) []Result {
 
 func passes(s *Session, q Query) bool {
 	if !q.Since.IsZero() && s.Last.Before(q.Since) {
+		return false
+	}
+	if !q.Before.IsZero() && !s.Last.Before(q.Before) {
 		return false
 	}
 	return q.Project == "" || strings.Contains(s.Project, q.Project) || strings.Contains(s.Cwd, q.Project)

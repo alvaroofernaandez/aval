@@ -831,6 +831,7 @@ sessions of all projects, over the same Claude Code transcripts as `aval insight
 word of the query must match a word the person typed in the session: exact, prefix, inside a word, one typo (a wrong,
 missing or extra letter, or two swapped) or in order; the first prompt weighs more, then the newest session wins a tie.
 Each result prints the project, the date, the first prompt and `cd <dir> && claude --resume <id>`; aval only prints it.
+Subagent transcripts are left out, because Claude Code cannot resume them.
 The index lives in `~/.cache/aval/history.idx` (`$XDG_CACHE_HOME/aval/` when set), mode 0600, and holds the first prompt
 and the words of each session's prompts, never the responses; credential shapes (the relay redactor: AWS, GitHub, Slack,
 GitLab and Anthropic-style keys, bearer tokens, private keys) are masked before anything is stored. It is rebuilt only for files whose modification time or size
