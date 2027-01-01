@@ -161,8 +161,9 @@ func TestHubHooksAnswerTheSourcesHooksForCwd(t *testing.T) {
 func TestHubUpdateAndHooksWithoutASourceAnswerEmpty(t *testing.T) {
 	c := dial(t, start(t, api.Options{}))
 	for method, want := range map[string]string{
-		"update.check": `{"current":"dev","channel":"dev"}`,
-		"hooks.ls":     `[]`,
+		"update.check":   `{"current":"dev","channel":"dev"}`,
+		"hooks.ls":       `[]`,
+		"history.search": `{"rows":[],"more":false}`,
 	} {
 		var raw json.RawMessage
 		if err := c.Call(method, nil, &raw); err != nil || string(raw) != want {
@@ -252,6 +253,34 @@ func TestGuardWhyAnswersFromItsSourceAndRefusesBadParams(t *testing.T) {
 	for _, p := range []api.GuardWhyParams{{Command: ""}, {Cwd: "rel", Command: "ls"}} {
 		if err := c.Call("guard.why", p, nil); !errors.Is(err, api.ErrBadRequest) {
 			t.Errorf("guard.why(%+v) = %v, want bad_request", p, err)
+		}
+	}
+}
+
+func TestHistorySearchAnswersFromItsSourceAndRefusesBadParams(t *testing.T) {
+	var asked api.HistoryParams
+	last := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	c := dial(t, start(t, api.Options{Hub: api.Hub{
+		History: func(p api.HistoryParams) api.History {
+			asked = p
+			return api.History{Rows: []api.HistoryRow{{ID: "a", Agent: "claude", Cwd: "/w/app", Project: "app", Excerpt: "fix it", Last: last, Resume: "cd /w/app && claude --resume a", Here: true}}, More: true}
+		},
+	}}))
+	var raw json.RawMessage
+	const want = `{"rows":[{"id":"a","agent":"claude","cwd":"/w/app","project":"app","excerpt":"fix it","last":"2026-12-01T10:00:00Z","resume":"cd /w/app \u0026\u0026 claude --resume a","here":true}],"more":true}`
+	if err := c.Call("history.search", nil, &raw); err != nil || string(raw) != want {
+		t.Errorf("history.search = %s (%v), want %s", raw, err, want)
+	}
+	if want := (api.HistoryParams{Limit: api.HistoryLimit}); asked != want {
+		t.Errorf("asked %+v, want %+v", asked, want)
+	}
+	full := api.HistoryParams{Query: "hook", Cwd: "/w/app", Limit: api.HistoryLimitMax, Before: last}
+	if err := c.Call("history.search", full, nil); err != nil || asked != full {
+		t.Errorf("asked %+v (%v), want %+v", asked, err, full)
+	}
+	for _, p := range []map[string]any{{"cwd": "rel"}, {"limit": -1}, {"limit": api.HistoryLimitMax + 1}, {"before": "yesterday"}} {
+		if err := c.Call("history.search", p, nil); !errors.Is(err, api.ErrBadRequest) {
+			t.Errorf("history.search(%v) = %v, want bad_request", p, err)
 		}
 	}
 }

@@ -59,6 +59,8 @@ type Hub struct {
 	// Hooks is the Claude Code hooks of the user and, with cwd, of the
 	// repository holding it, in the order user, project, local.
 	Hooks func(cwd string) []Hook
+	// History is a page of the past agent sessions; p.Limit is always set.
+	History func(p HistoryParams) History
 }
 
 // RelayNoteParams is relay.note.set's request; On is required.
@@ -218,4 +220,40 @@ type GuardWhy struct {
 	Level    string `json:"level,omitempty"`
 	Layer    string `json:"layer,omitempty"`
 	Allowed  bool   `json:"allowed,omitempty"`
+}
+
+// The limit of a history.search page: the default when the request has none
+// and the most it may ask for.
+const (
+	HistoryLimit    = 50
+	HistoryLimitMax = 200
+)
+
+// HistoryParams are the request of history.search. An empty Query lists every
+// session, Before keeps the ones last active earlier, and Cwd only marks rows.
+type HistoryParams struct {
+	Query  string    `json:"query,omitempty"`
+	Cwd    string    `json:"cwd,omitempty"`
+	Limit  int       `json:"limit,omitempty"`
+	Before time.Time `json:"before,omitzero"`
+}
+
+// History is the history.search result; More is true when rows were left out.
+type History struct {
+	Rows []HistoryRow `json:"rows"`
+	More bool         `json:"more"`
+}
+
+// HistoryRow is one past session. Excerpt is its first prompt with credentials
+// masked, Resume the shell line that resumes it, and Here whether it ran inside
+// the repository of the request's cwd.
+type HistoryRow struct {
+	ID      string    `json:"id"`
+	Agent   string    `json:"agent"`
+	Cwd     string    `json:"cwd"`
+	Project string    `json:"project"`
+	Excerpt string    `json:"excerpt"`
+	Last    time.Time `json:"last"`
+	Resume  string    `json:"resume"`
+	Here    bool      `json:"here,omitempty"`
 }

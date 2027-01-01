@@ -9,10 +9,12 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"sync"
 	"time"
 
 	"github.com/alvaroofernaandez/aval/internal/agent/guard"
+	"github.com/alvaroofernaandez/aval/internal/agent/history"
 	"github.com/alvaroofernaandez/aval/internal/agent/lessons"
 	"github.com/alvaroofernaandez/aval/internal/core/agentcfg"
 	"github.com/alvaroofernaandez/aval/internal/core/api"
@@ -22,6 +24,7 @@ import (
 	"github.com/alvaroofernaandez/aval/internal/core/secrets"
 	"github.com/alvaroofernaandez/aval/internal/core/update"
 	"github.com/alvaroofernaandez/aval/internal/devmode"
+	"github.com/alvaroofernaandez/aval/internal/relay"
 	"github.com/alvaroofernaandez/aval/internal/relay/adapter/facts"
 	"github.com/alvaroofernaandez/aval/internal/relay/adapter/statefs"
 )
@@ -32,6 +35,7 @@ import (
 // `aval restore --list` and `aval dev ls`. store is the keychain, taken at each call.
 func coreHub(c cmdIO, home string, store func() secrets.Store) api.Hub {
 	backups := &backupsCache{}
+	sessions := &historyCache{}
 	return api.Hub{
 		GuardLevels:    func(cwd string) api.GuardLevels { return hubGuardLevels(c, home, cwd) },
 		GuardWhy:       func(cwd, command string) api.GuardWhy { return hubGuardWhy(c, home, cwd, command) },
@@ -80,7 +84,8 @@ func coreHub(c cmdIO, home string, store func() secrets.Store) api.Hub {
 			us, _, _ := resolveUI(uiFlags{}, c.env, config.Path(c.env, home, runtime.GOOS))
 			return update.CachedWith(current, us.UpdateCheck).Latest, update.LastCheck()
 		},
-		Hooks: func(cwd string) []api.Hook { return hubHooks(home, cwd) },
+		Hooks:   func(cwd string) []api.Hook { return hubHooks(home, cwd) },
+		History: func(p api.HistoryParams) api.History { return sessions.search(c, home, p) },
 	}
 }
 
@@ -195,6 +200,40 @@ func (c *backupsCache) list(home string) ([]api.Backup, error) {
 	}
 	c.runs = kept
 	return out, err
+}
+
+// historyCache keeps the session index between calls: a hub read saves no
+// file, and reading every transcript again takes tens of seconds.
+type historyCache struct {
+	mu  sync.Mutex
+	idx history.Index
+}
+
+// current is the index brought up to date; it starts from the one `aval history` saved.
+func (h *historyCache) current(c cmdIO, home string) history.Index {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.idx.Version == 0 {
+		h.idx = history.Load(historyCachePath(home, c))
+	}
+	h.idx, _ = history.Build(h.idx, historyRoots(c, home), relay.Redact)
+	return h.idx
+}
+
+// search is history.search: one page of the sessions `aval history` searches.
+func (h *historyCache) search(c cmdIO, home string, p api.HistoryParams) api.History {
+	// One more than the page tells whether any was left out.
+	found := history.Search(h.current(c, home), history.Query{Text: p.Query, Before: p.Before, Limit: p.Limit + 1})
+	out := api.History{More: len(found) > p.Limit}
+	root := ""
+	if p.Cwd != "" {
+		root = relayRootOf(p.Cwd)
+	}
+	for _, r := range found[:min(len(found), p.Limit)] {
+		here := root != "" && (r.Cwd == root || strings.HasPrefix(r.Cwd, root+string(filepath.Separator)))
+		out.Rows = append(out.Rows, api.HistoryRow{ID: r.ID, Agent: "claude", Cwd: r.Cwd, Project: r.Project, Excerpt: r.Excerpt, Last: r.Last.UTC(), Resume: r.Resume, Here: here})
+	}
+	return out
 }
 
 // hubSandboxes lists the dev-mode sandboxes, as `aval dev ls`.

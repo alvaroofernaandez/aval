@@ -262,7 +262,7 @@ func TestHubReadOnlyLeavesHomeAndRepoByteIdentical(t *testing.T) {
 	c := hubCore(t, env, store)
 	before := snapshot(t, repo, home)
 
-	for _, m := range []string{"guard.levels", "secrets.ls", "relay.status", "relay.log", "doctor.run", "notes.ls", "lessons.ls", "backups.ls", "dev.ls", "update.check", "hooks.ls"} {
+	for _, m := range []string{"guard.levels", "secrets.ls", "relay.status", "relay.log", "doctor.run", "notes.ls", "lessons.ls", "backups.ls", "dev.ls", "update.check", "hooks.ls", "history.search"} {
 		var raw json.RawMessage
 		if err := c.Call(m, api.CwdParams{Cwd: repo}, &raw); err != nil {
 			t.Errorf("%s: %v", m, err)
@@ -485,5 +485,70 @@ func TestCoreGuardWhyGivesTheHookVerdict(t *testing.T) {
 	var raw json.RawMessage
 	if err := c.Call("guard.why", api.GuardWhyParams{Command: "ls"}, &raw); err != nil || string(raw) != `{"decision":"allow"}` {
 		t.Errorf("guard.why(ls) = %s (%v), want {\"decision\":\"allow\"}", raw, err)
+	}
+}
+
+func TestCoreHistorySearchPagesMarksAndNeverSaves(t *testing.T) {
+	env, projects, cache := historyEnv(t)
+	repo := t.TempDir()
+	writeFile(t, filepath.Join(repo, ".git", "HEAD"), "ref: refs/heads/main\n")
+	if r := runIn(t, env, "", "history", "hook"); r.code != 0 {
+		t.Fatalf("aval history: exit %d, %q", r.code, r.stderr)
+	}
+	saved := snapshot(t, cache)
+	if len(saved) == 0 {
+		t.Fatal("aval history saved no index")
+	}
+	// Newer than the saved index: the core has to read it without saving.
+	writeFile(t, filepath.Join(projects, "-repo", "n1.jsonl"), historyLine("2026-12-05T10:00:00Z", filepath.Join(repo, "sub"), "rename the widget"))
+	writeFile(t, filepath.Join(projects, "-repo2", "n2.jsonl"), historyLine("2026-12-04T10:00:00Z", repo+"-other", "rename the other one"))
+	c := hubCore(t, env, secrets.NewMemory())
+
+	for _, tc := range []struct {
+		name string
+		p    api.HistoryParams
+		ids  string
+		more bool
+	}{
+		{"all, newest first", api.HistoryParams{}, "n1 n2 a1 s1 a2", false},
+		{"a page", api.HistoryParams{Limit: 1}, "n1", true},
+		{"an exact page", api.HistoryParams{Limit: 5}, "n1 n2 a1 s1 a2", false},
+		{"the next page", api.HistoryParams{Limit: 1, Before: time.Date(2026, 12, 5, 10, 0, 0, 0, time.UTC)}, "n2", true},
+		{"a typo", api.HistoryParams{Query: "chnagelog"}, "a2", false},
+		{"no match", api.HistoryParams{Query: "kubernetes"}, "", false},
+	} {
+		var got api.History
+		if err := c.Call("history.search", tc.p, &got); err != nil {
+			t.Errorf("%s: %v", tc.name, err)
+			continue
+		}
+		var ids []string
+		for _, r := range got.Rows {
+			ids = append(ids, r.ID)
+		}
+		if strings.Join(ids, " ") != tc.ids || got.More != tc.more || got.Rows == nil {
+			t.Errorf("%s: %q more %v, want %q more %v", tc.name, ids, got.More, tc.ids, tc.more)
+		}
+	}
+
+	var got api.History
+	if err := c.Call("history.search", api.HistoryParams{Cwd: filepath.Join(repo, ".git"), Limit: 2}, &got); err != nil || len(got.Rows) != 2 {
+		t.Fatalf("history.search with a cwd = %+v (%v), want two rows", got, err)
+	}
+	want := api.HistoryRow{ID: "n1", Agent: "claude", Cwd: filepath.Join(repo, "sub"), Project: "sub", Excerpt: "rename the widget",
+		Last: time.Date(2026, 12, 5, 10, 0, 0, 0, time.UTC), Resume: "cd " + filepath.Join(repo, "sub") + " && claude --resume n1", Here: true}
+	if got.Rows[0] != want || got.Rows[1].Here {
+		t.Errorf("rows = %+v\nwant %+v and no here on the sibling directory", got.Rows, want)
+	}
+	if !reflect.DeepEqual(saved, snapshot(t, cache)) {
+		t.Error("history.search changed the cache of aval history")
+	}
+}
+
+func TestCoreHistorySearchWithoutTranscriptsIsEmpty(t *testing.T) {
+	c := hubCore(t, map[string]string{"HOME": t.TempDir()}, secrets.NewMemory())
+	var raw json.RawMessage
+	if err := c.Call("history.search", nil, &raw); err != nil || string(raw) != `{"rows":[],"more":false}` {
+		t.Errorf("history.search = %s (%v), want no rows", raw, err)
 	}
 }

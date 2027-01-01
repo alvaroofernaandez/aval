@@ -34,7 +34,7 @@ One PR: `feat/core-history-search`. Worktree `.claude/worktrees/history-search`.
 ## Tasks
 
 - [x] **T1** `internal/agent/history`: skip subagents, `Before`, the blank-query listing
-- [ ] **T2** `history.search`: the Hub seam, the handler, the wiring and the protocol row
+- [x] **T2** `history.search`: the Hub seam, the handler, the wiring and the protocol row
 
 ## Out of scope
 
