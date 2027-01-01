@@ -1,0 +1,36 @@
+{
+  "title": "history.search: past sessions for the app",
+  "lang": "es",
+  "slides": [
+    {"layout": "cover", "eyebrow": "plan · #499", "title": "La app encuentra y retoma cualquier conversación anterior", "lede": "aval-desktop podrá pedir al core la lista de sesiones pasadas, buscar en ellas y saber cómo retomarlas.", "note": "Desbloquea el #41 de desktop."},
+    {"layout": "statement", "eyebrow": "Primero, una palabra", "title": "El índice es la ficha de cada conversación", "lede": "Guarda la carpeta, la fecha, el primer mensaje y las palabras que escribiste. Buscar en las fichas evita releer las conversaciones enteras."},
+    {"layout": "cards", "eyebrow": "El problema", "title": "Hoy el historial no sirve para una lista", "items": [
+      {"title": "Exige una palabra", "text": "aval history no sabe enseñar las últimas sesiones sin buscar algo.", "tone": "warn"},
+      {"title": "Mezcla ayudantes", "text": "1042 de 1648 fichas medidas son de subagentes, no conversaciones tuyas.", "tone": "warn"},
+      {"title": "Da órdenes rotas", "text": "Claude Code rechaza retomar la ficha de un subagente.", "tone": "warn"}
+    ]},
+    {"layout": "steps", "eyebrow": "Cómo funciona", "title": "Una pregunta, una página de resultados", "items": [
+      {"title": "Pedir", "text": "La app envía un texto, o nada para ver las más recientes."},
+      {"title": "Poner al día", "text": "El core lee solo las conversaciones que han cambiado."},
+      {"title": "Responder", "text": "Devuelve hasta 50 filas y dice si quedan más.", "tone": "good"},
+      {"title": "Seguir", "text": "La app pide las anteriores a la última fecha que vio.", "tone": "good"}
+    ]},
+    {"layout": "timeline", "eyebrow": "Un ejemplo", "title": "Retomar lo de ayer", "items": [
+      {"tag": "09:00", "title": "Abre el historial", "text": "Ve primero las últimas; las de este repositorio van marcadas."},
+      {"tag": "09:01", "title": "Escribe chnagelog", "text": "Aun con la errata, aparece la sesión del changelog.", "tone": "good"},
+      {"tag": "09:02", "title": "La retoma", "text": "La fila trae la orden exacta para continuar.", "tone": "good"}
+    ]},
+    {"layout": "section", "eyebrow": "Parte dos", "title": "Por dentro: cómo se construye", "lede": "Se reutiliza la búsqueda de aval history; el core la expone."},
+    {"layout": "table", "eyebrow": "Decisiones", "title": "Por qué se hace así", "columns": ["Decidimos", "Porque", "En vez de"], "rows": [
+      ["Quitar los subagentes del índice", "No se pueden retomar", "Filtrarlos solo en la app"],
+      ["Guardar el índice en memoria", "La primera lectura midió 41 s; al día, 0,09 s", "Releer en cada pregunta"],
+      ["No escribir la caché", "Las lecturas del core no escriben archivos", "Que el core la guarde"]
+    ]},
+    {"layout": "checklist", "eyebrow": "Límites", "title": "Lo que se mantiene y lo que falta", "items": [
+      {"title": "No escribe nada", "text": "Un test comprueba que la caché no cambia.", "tone": "good"},
+      {"title": "La primera lectura sin caché es lenta", "text": "Hacerla más rápida queda fuera de este plan.", "tone": "warn"},
+      {"title": "Solo Claude Code", "text": "Otros agentes llegarán sin cambiar el protocolo.", "tone": "muted"}
+    ]},
+    {"layout": "closing", "eyebrow": "Siguiente paso", "title": "Primero limpiar el índice, después exponerlo", "lede": "Un PR con dos tareas, cada una con su test primero."}
+  ]
+}
